@@ -92,7 +92,7 @@ export function GiftCardFace({
         aria-hidden
       >
         <span
-          className={`text-[22px] leading-tight font-semibold tabular-nums${claimed ? "line-through" : ""}`}
+          className={`text-ds-title-2 leading-tight font-semibold tabular-nums${claimed ? "line-through" : ""}`}
         >
           {amount}
         </span>

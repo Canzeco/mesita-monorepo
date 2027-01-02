@@ -54,7 +54,7 @@ export function ProductsPage() {
     <div className={PAGE} data-guest-products>
       <PhoneMesitaHeader />
       <header className="flex flex-col items-center px-4 pt-16 pb-14 text-center lg:px-8 lg:pt-[120px] lg:pb-24">
-        <h1 className="text-[52px] leading-[54px] font-bold tracking-[-0.045em] text-balance lg:text-[96px] lg:leading-[100px]">
+        <h1 className="text-ds-money-large font-bold text-balance lg:text-ds-display">
           {t(`${P}.title`)}
         </h1>
         <nav
@@ -166,7 +166,7 @@ function ProductSection({
       {of !== "app" && of !== "capital" ? (
         <p
           className={cn(
-            "mt-3 max-w-[560px] text-[17px] leading-6 text-balance lg:text-[19px] lg:leading-7",
+            "mt-3 max-w-[560px] text-ds-body text-balance lg:text-ds-body lg:leading-7",
             dark ? "text-ds-on-dark-muted" : "text-ds-muted",
           )}
         >
@@ -175,7 +175,7 @@ function ProductSection({
       ) : null}
       {/* Pato's two lines for the Guide (2026-12-30, MESITA-8161). */}
       {of === "guide" ? (
-        <p className="text-ds-muted mt-1 max-w-[560px] text-[17px] leading-6 text-balance lg:text-[19px] lg:leading-7">
+        <p className="text-ds-muted mt-1 max-w-[560px] text-ds-body text-balance lg:text-ds-body lg:leading-7">
           {t(`${P}.guide.who`)}
         </p>
       ) : null}

@@ -23,7 +23,7 @@ export function PanelAddPlace() {
   return (
     <Link
       href="/add"
-      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-[16px] leading-[22px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
+      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-ds-callout font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
       data-panel-add
     >
       <Plus
@@ -43,7 +43,7 @@ function AddYours() {
   return (
     <Link
       href="/add"
-      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg my-3 flex min-h-16 shrink-0 items-center gap-3 py-2.5 pr-4 pl-2.5 text-[15px] leading-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg my-3 flex min-h-16 shrink-0 items-center gap-3 py-2.5 pr-4 pl-2.5 text-ds-subhead font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
       data-search-add-yours
     >
       <span className="bg-ds-tint text-ds-on-tint flex size-11 shrink-0 items-center justify-center rounded-full">
@@ -113,7 +113,7 @@ export function SearchListPanel({
       {heading === undefined ? null : heading === "guide" ? (
         <h1 className="sr-only">{t("guest.title.discover")}</h1>
       ) : (
-        <h1 className="text-ds-ink shrink-0 pt-3 pb-1 text-[17px] leading-[22px] font-bold tracking-[-0.01em] text-balance md:sr-only">
+        <h1 className="text-ds-ink shrink-0 pt-3 pb-1 text-ds-body font-bold text-balance md:sr-only">
           {t("guest.title.city", heading)}
         </h1>
       )}
@@ -132,13 +132,13 @@ export function SearchListPanel({
       ) : places.length === 0 ? (
         failed ? null : none ? (
           <div className="flex flex-col items-center gap-3 px-2 pt-6 pb-8 text-center">
-            <p className="text-ds-muted text-[15px] leading-5">
+            <p className="text-ds-muted text-ds-subhead">
               {t(`guest.search.kinds.none.${none}`)}
             </p>
             <button
               type="button"
               onClick={onShowAll}
-              className="bg-ds-fill text-ds-ink focus-visible:ring-ds-ink h-11 cursor-pointer rounded-full px-5 text-[15px] font-semibold outline-none focus-visible:ring-2"
+              className="bg-ds-fill text-ds-ink focus-visible:ring-ds-ink h-11 cursor-pointer rounded-full px-5 text-ds-subhead font-semibold outline-none focus-visible:ring-2"
             >
               {t("guest.search.kinds.showAll")}
             </button>
@@ -155,12 +155,12 @@ export function SearchListPanel({
               <span className="bg-ds-tint text-ds-ink flex size-16 items-center justify-center rounded-full">
                 <Plus className="size-8" strokeWidth={2.4} aria-hidden />
               </span>
-              <span className="text-foreground text-[22px] leading-7 font-extrabold tracking-[-0.02em]">
+              <span className="text-foreground text-ds-title-2 leading-7 font-bold">
                 {cityName
                   ? t("guest.search.add.nothingIn", { city: cityName })
                   : t("guest.search.add.nothing")}
               </span>
-              <span className="bg-ds-tint text-ds-ink flex min-h-12 items-center rounded-full px-5 text-[15px] leading-5 font-bold">
+              <span className="bg-ds-tint text-ds-ink flex min-h-12 items-center rounded-full px-5 text-ds-subhead font-bold">
                 {t("guest.addYours")}
               </span>
             </Link>

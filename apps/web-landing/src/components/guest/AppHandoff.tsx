@@ -13,10 +13,10 @@ export function AppHandoff({ link }: { link: string }) {
   return (
     <div className="flex flex-1 flex-col" data-app-handoff>
       <div className="guest-web bg-background flex flex-col items-center gap-2 px-4 pt-10 text-center lg:pt-16">
-        <p className="text-base">{t("guest.handoff.title")}</p>
+        <p className="text-ds-callout">{t("guest.handoff.title")}</p>
         <a
           href={link}
-          className="text-foreground text-[15px]/5 font-medium underline underline-offset-4"
+          className="text-foreground text-ds-subhead font-semibold underline underline-offset-4"
         >
           {t("guest.handoff.open")}
         </a>

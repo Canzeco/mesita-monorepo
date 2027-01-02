@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { cardFacts } from "./place-card";
 
 const TAG =
-  "inline-flex h-6 items-center gap-1 rounded-full px-2 text-[12px] leading-4 font-semibold whitespace-nowrap";
+  "inline-flex h-6 items-center gap-1 rounded-full px-2 text-ds-caption-1 font-semibold whitespace-nowrap";
 
 /** Premier in pink, Partner in green; nothing for a place that is neither. */
 export function PlaceTags({

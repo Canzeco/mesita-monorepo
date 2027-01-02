@@ -22,7 +22,7 @@ export function SearchAreaFailed({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-2 rounded-full border px-4 text-[12px]/4 font-semibold transition active:scale-[0.98]"
+        className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-2 rounded-full border px-4 text-ds-caption-1 font-semibold transition active:scale-[0.98]"
       >
         <RotateCw className="h-3.5 w-3.5" aria-hidden />
         {t("guest.search.tryAgain")}

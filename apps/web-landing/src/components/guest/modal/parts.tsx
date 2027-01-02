@@ -69,15 +69,15 @@ export function IconTile({
 
 /** The main action: 52px, black, full width (no wine, MESITA-6952). */
 const PRIMARY =
-  "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md px-4 text-base font-bold transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-ds-md px-4 text-ds-callout font-bold transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60";
 export const PRIMARY_INK = `${PRIMARY} bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink`;
 export const PRIMARY_PINK = `${PRIMARY} bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink`;
 /** The quiet second action: grey, full width. */
 export const GHOST =
-  "flex h-12 w-full items-center justify-center rounded-ds-md bg-ds-fill px-4 text-[15px] font-bold text-ds-ink transition outline-none hover:bg-ds-fill-strong focus-visible:ring-2 focus-visible:ring-ds-ink";
+  "flex h-12 w-full items-center justify-center rounded-ds-md bg-ds-fill px-4 text-ds-subhead font-bold text-ds-ink transition outline-none hover:bg-ds-fill-strong focus-visible:ring-2 focus-visible:ring-ds-ink";
 
 const PILL =
-  "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-ds-ink px-3 text-[15px]/5 font-bold whitespace-nowrap text-ds-on-dark";
+  "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-ds-ink px-3 text-ds-subhead font-bold whitespace-nowrap text-ds-on-dark";
 
 function Pill({
   href,
@@ -139,7 +139,7 @@ export function QrRow() {
   return (
     <div className="rounded-ds-lg bg-ds-fill hidden items-center gap-4 p-3 md:flex">
       <AppQr size={56} className="p-2" />
-      <p className="text-ds-muted text-[15px] leading-5">
+      <p className="text-ds-muted text-ds-subhead">
         {t("guest.apps.scan")}
       </p>
     </div>

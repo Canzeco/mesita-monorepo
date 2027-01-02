@@ -26,7 +26,7 @@ import { placeKind } from "./search-pins";
 // the word. The web sells nothing. SearchMapCard.tsx puts it by the pin.
 
 const BUTTON =
-  "flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-[15px] leading-5 font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2";
+  "flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-ds-subhead font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2";
 
 export function MapPlaceCard({
   place,
@@ -63,14 +63,14 @@ export function MapPlaceCard({
               className="object-cover"
             />
           ) : (
-            <span className="text-ds-ink flex size-full items-center justify-center text-[32px] leading-none font-semibold select-none">
+            <span className="text-ds-ink flex size-full items-center justify-center text-ds-title-1 leading-none font-semibold select-none">
               {placeholder.kind === "emoji"
                 ? placeholder.emoji
                 : placeholder.text}
             </span>
           )}
         </span>
-        <span className="text-ds-muted flex min-w-0 flex-1 flex-col text-[13px] leading-[18px]">
+        <span className="text-ds-muted flex min-w-0 flex-1 flex-col text-ds-footnote">
           {/* The name's link covers the photo and the facts. */}
           <Link
             href={placeHref(place.slug || place.id)}
@@ -78,7 +78,7 @@ export function MapPlaceCard({
             onClick={() => {
               if (place.ad === true) notePremierAd(place.id, "tap");
             }}
-            className="text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-md mr-9 truncate text-[17px] leading-6 font-bold outline-none after:absolute after:inset-0 focus-visible:after:ring-2"
+            className="text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-md mr-9 truncate text-ds-body font-bold outline-none after:absolute after:inset-0 focus-visible:after:ring-2"
           >
             {place.name}
           </Link>
@@ -130,7 +130,7 @@ export function MapPlaceCard({
               data-prepay
             >
               {prepay}
-              <span className="bg-ds-paper text-ds-buy-credits-ink rounded-full px-2 text-[13px] leading-6 font-bold">
+              <span className="bg-ds-paper text-ds-buy-credits-ink rounded-full px-2 text-ds-footnote font-bold">
                 {bonus}
               </span>
             </a>

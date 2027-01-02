@@ -25,7 +25,7 @@ const ICON_BUTTON = cn(
 
 /** Contact in the open menu, drawn as the language under it. */
 const SECOND_ROW =
-  "text-ds-on-dark focus-visible:ring-ds-pink-200 flex h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-[17px] font-semibold tracking-[-0.01em] transition-colors outline-none hover:bg-white/10 focus-visible:ring-2";
+  "text-ds-on-dark focus-visible:ring-ds-pink-200 flex h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-ds-body font-semibold transition-colors outline-none hover:bg-white/10 focus-visible:ring-2";
 
 /** THE PHONE'S MESITA HEADER (MESITA-6847, MESITA-6921): below lg only, a
  *  56px `ink` band (MESITA-7442, as the wide top bar): the word "mesita."
@@ -85,7 +85,7 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
               onClick={close}
               aria-current={lit === tab ? "page" : undefined}
               className={cn(
-                "flex min-h-[68px] items-center justify-between border-b border-white/15 text-[30px] leading-9 font-bold tracking-[-0.04em]",
+                "flex min-h-[68px] items-center justify-between border-b border-white/15 text-ds-title-1 font-bold",
                 "focus-visible:ring-ds-pink-200 outline-none focus-visible:ring-2",
                 lit === tab ? "text-ds-pink-200" : "text-ds-on-dark",
               )}
@@ -108,7 +108,7 @@ export function PhoneMesitaHeader({ className }: { className?: string }) {
             <Mail aria-hidden className="size-[17px]" />
             {t("guest.apps.investors.raise.send")}
           </button>
-          <LanguageSwitch className="h-11 text-[17px]" />
+          <LanguageSwitch className="h-11 text-ds-body" />
         </div>
       </dialog>
     </header>

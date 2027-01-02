@@ -29,16 +29,16 @@ export function WalletPlaceView({
         {photo ? (
           <SizedImg src={photo} size="card" alt="" className="rounded-ds-md aspect-[3/2] w-full object-cover" />
         ) : null}
-        <h1 className="text-[22px]/7 font-semibold text-balance break-words">{t("guest.wallet.line", { place: name })}</h1>
-        <p className="text-muted-foreground text-[15px]/5">{t("guest.wallet.soon")}</p>
+        <h1 className="text-ds-title-2 font-semibold text-balance break-words">{t("guest.wallet.line", { place: name })}</h1>
+        <p className="text-muted-foreground text-ds-subhead">{t("guest.wallet.soon")}</p>
         <Link
           href={href}
-          className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-base font-semibold"
+          className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-ds-callout font-semibold"
         >
           {t("guest.wallet.place")}
         </Link>
         {walletLink ? (
-          <a href={walletLink} className="text-foreground text-[15px]/5 font-medium underline underline-offset-4">
+          <a href={walletLink} className="text-foreground text-ds-subhead font-semibold underline underline-offset-4">
             {t("guest.wallet.open")}
           </a>
         ) : null}

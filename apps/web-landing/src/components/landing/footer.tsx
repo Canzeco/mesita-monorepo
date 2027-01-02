@@ -28,12 +28,12 @@ function Footer({ sectionsAt = "/", lang = "en" }: { sectionsAt?: string; lang?:
         >
           <MesitaLogo className="h-6 w-auto" />
         </Link>
-        <p className="text-muted-foreground text-[12px]">
+        <p className="text-muted-foreground text-ds-caption-1">
           {w.footer.tagline}
         </p>
         <nav
           aria-label={w.footer.label}
-          className="text-muted-foreground flex flex-wrap items-center gap-4 text-[12px]"
+          className="text-muted-foreground flex flex-wrap items-center gap-4 text-ds-caption-1"
         >
           {[...sections, ...LEGAL_LINKS].map((link) => (
             <Link

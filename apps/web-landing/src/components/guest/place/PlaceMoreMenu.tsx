@@ -47,7 +47,7 @@ export function usePlaceMoreMenu(
       onClose={close}
       ariaLabel={`${place.name}: ${t("moreOptions")}`}
     >
-      <p className="truncate px-4 pt-4 pb-3 text-base font-extrabold">
+      <p className="truncate px-4 pt-4 pb-3 text-ds-callout font-bold">
         {place.name}
       </p>
       <ul>
@@ -63,8 +63,8 @@ export function usePlaceMoreMenu(
               <Store className="size-[19px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold">{t("claim")}</span>
-              <span className="text-ds-muted block text-[13px] font-normal">
+              <span className="block text-ds-subhead font-bold">{t("claim")}</span>
+              <span className="text-ds-muted block text-ds-footnote font-normal">
                 {t("claimSub")}
               </span>
             </span>
@@ -90,10 +90,10 @@ export function usePlaceMoreMenu(
               <Crown className="size-[19px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold">
+              <span className="block text-ds-subhead font-bold">
                 {t("upgrade")}
               </span>
-              <span className="text-ds-muted block text-[13px] font-normal">
+              <span className="text-ds-muted block text-ds-footnote font-normal">
                 {t("upgradeSub")}
               </span>
             </span>

@@ -102,11 +102,11 @@ export function PhotoPage({
         ) : null}
         <div className="flex items-end justify-between gap-14 px-5 pt-40 pb-6 md:p-10 lg:p-14">
           <div className="flex min-w-0 flex-col gap-3 md:gap-5">
-            <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:leading-none md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
+            <h1 className="text-ds-money-large font-bold text-balance md:text-ds-money-huge md:leading-none lg:text-ds-money-huge xl:text-ds-money-huge">
               {title}
             </h1>
             {line ? (
-              <p className="text-ds-on-dark/80 md:text-ds-on-dark max-w-[620px] text-[17px] leading-[1.45] text-pretty md:text-[17px] md:leading-[1.4] lg:text-[22px]">
+              <p className="text-ds-on-dark/80 md:text-ds-on-dark max-w-[620px] text-ds-body text-pretty md:text-ds-body lg:text-ds-title-2">
                 {line}
               </p>
             ) : null}
@@ -116,7 +116,7 @@ export function PhotoPage({
                   <a
                     key={store.id}
                     href={store.href}
-                    className="bg-ds-paper text-ds-ink focus-visible:ring-ds-paper flex h-12 items-center justify-center rounded-full px-6 text-base font-bold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                    className="bg-ds-paper text-ds-ink focus-visible:ring-ds-paper flex h-12 items-center justify-center rounded-full px-6 text-ds-callout font-bold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                     data-store-button
                   >
                     {t(`guest.apps.${store.id}`)}
@@ -128,7 +128,7 @@ export function PhotoPage({
               // No pulsing "on its way" dot: the app reads as available
               // (MESITA-6828).
               <p
-                className="border-ds-paper/20 bg-ds-paper/10 mt-2 inline-flex w-fit max-w-full items-start gap-3 rounded-(--ds-radius-lg) border px-4 py-2 text-[15px] leading-5 font-semibold backdrop-blur-md md:hidden"
+                className="border-ds-paper/20 bg-ds-paper/10 mt-2 inline-flex w-fit max-w-full items-start gap-3 rounded-(--ds-radius-lg) border px-4 py-2 text-ds-subhead font-semibold backdrop-blur-md md:hidden"
                 data-soon-chip
               >
                 {soon}
@@ -148,7 +148,7 @@ export function PhotoPage({
                     ) : null}
                     <Link
                       href={`/${page}`}
-                      className="text-ds-on-dark/60 hover:text-ds-on-dark focus-visible:ring-ds-paper flex min-h-11 items-center rounded-(--ds-radius-xs) px-1 text-[13px] outline-none first:-ml-1 focus-visible:ring-2"
+                      className="text-ds-on-dark/60 hover:text-ds-on-dark focus-visible:ring-ds-paper flex min-h-11 items-center rounded-(--ds-radius-xs) px-1 text-ds-footnote outline-none first:-ml-1 focus-visible:ring-2"
                     >
                       {t(`guest.apps.${page}`)}
                     </Link>
@@ -162,7 +162,7 @@ export function PhotoPage({
               size={152}
               className="rounded-(--ds-radius-xl) border-0 p-4"
             />
-            <p className="text-center text-[15px] leading-5 text-balance">
+            <p className="text-center text-ds-subhead text-balance">
               {live ? t("guest.getApp.scan") : soon}
             </p>
           </div>

@@ -82,7 +82,7 @@ function AskInApp({
       <CloseButton onClick={onClose} dark />
       <div className="bg-ds-ink relative h-[104px] shrink-0">
         {place ? (
-          <span className="bg-ds-paper/10 text-ds-on-dark absolute top-[18px] left-6 max-w-[calc(100%-96px)] truncate rounded-full px-3 py-2 text-[13px] font-bold">
+          <span className="bg-ds-paper/10 text-ds-on-dark absolute top-[18px] left-6 max-w-[calc(100%-96px)] truncate rounded-full px-3 py-2 text-ds-footnote font-bold">
             {place}
           </span>
         ) : null}
@@ -92,10 +92,10 @@ function AskInApp({
       </div>
       <div className="flex flex-col gap-4 px-6 pt-10 pb-6">
         <div className="flex flex-col gap-2">
-          <h2 className="text-ds-ink text-[22px] leading-7 font-extrabold tracking-[-0.02em]">
+          <h2 className="text-ds-ink text-ds-title-2 leading-7 font-bold">
             {title}
           </h2>
-          <p className="text-ds-muted text-[15px] leading-[22px]">
+          <p className="text-ds-muted text-ds-subhead">
             {t(`guest.appAsk.${kind}Line`, { place })}
           </p>
         </div>
@@ -104,10 +104,10 @@ function AskInApp({
             <FeatureIcon aria-hidden className="size-[19px]" strokeWidth={2} />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-ds-ink text-[15px] font-bold">
+            <span className="text-ds-ink text-ds-subhead font-bold">
               {t(`guest.apps.listing.${feature}.title`)}
             </span>
-            <span className="text-ds-muted text-[15px] leading-5">
+            <span className="text-ds-muted text-ds-subhead">
               {t(`guest.apps.listing.${feature}.line`)}
             </span>
           </span>

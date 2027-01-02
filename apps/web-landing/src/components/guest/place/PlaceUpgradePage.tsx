@@ -149,7 +149,7 @@ export function PlaceUpgradePage({
 
         {state.kind === "failed" ? (
           <div className="border-border bg-card rounded-ds-md flex flex-col items-center gap-3 border px-4 py-8 text-center">
-            <p className="text-foreground text-base font-semibold">
+            <p className="text-foreground text-ds-callout font-semibold">
               {t("upgradeLoadFailed")}
             </p>
             <button
@@ -158,7 +158,7 @@ export function PlaceUpgradePage({
                 setState({ kind: "loading" });
                 void load();
               }}
-              className="text-foreground min-h-11 px-3 text-[15px]/5 font-semibold underline underline-offset-4"
+              className="text-foreground min-h-11 px-3 text-ds-subhead font-semibold underline underline-offset-4"
             >
               {t("tryAgain")}
             </button>
@@ -235,10 +235,10 @@ function UpgradeBody({
         <span className="rounded-ds-md bg-ds-fill text-ds-ink mb-2 flex size-14 items-center justify-center">
           <Crown className="size-7" strokeWidth={2} aria-hidden />
         </span>
-        <p className="text-ds-ink text-[17px]/[22px] font-extrabold tracking-[-0.01em]">
+        <p className="text-ds-ink text-ds-body font-bold">
           {t("upgradeAlreadyTitle")}
         </p>
-        <p className="text-ds-muted max-w-[40ch] text-[15px] leading-relaxed">
+        <p className="text-ds-muted max-w-[40ch] text-ds-subhead leading-relaxed">
           {view.until ? `${t("upgradeNow", { date: day(view.until) })} ` : ""}
           {t("upgradeAlready")}
         </p>
@@ -246,7 +246,7 @@ function UpgradeBody({
           <button
             type="button"
             onClick={() => setMore(true)}
-            className="text-ds-ink mt-2 min-h-11 px-3 text-[15px]/5 font-semibold underline underline-offset-4"
+            className="text-ds-ink mt-2 min-h-11 px-3 text-ds-subhead font-semibold underline underline-offset-4"
           >
             {t("upgradeMore")}
           </button>
@@ -293,14 +293,14 @@ function UpgradeBody({
         className="rounded-ds-xl bg-ds-ink text-ds-on-dark flex flex-col gap-3 overflow-hidden p-5"
         data-place-upgrade-plan
       >
-        <span className="bg-ds-paper/15 inline-flex items-center gap-2 self-start rounded-full px-3 py-1 text-[13px] font-bold">
+        <span className="bg-ds-paper/15 inline-flex items-center gap-2 self-start rounded-full px-3 py-1 text-ds-footnote font-bold">
           <Crown className="size-3.5" strokeWidth={2.2} aria-hidden />
           {t("upgradePlan")}
         </span>
-        <p className="text-[28px] leading-[30px] font-extrabold tracking-[-0.02em]">
+        <p className="text-ds-title-1 font-bold">
           {t("upgradeLead")}
         </p>
-        <p className="text-ds-on-dark/85 text-[15px]">
+        <p className="text-ds-on-dark/85 text-ds-subhead">
           {t("upgradeAnyone")}
         </p>
       </div>
@@ -308,18 +308,18 @@ function UpgradeBody({
       {pack ? (
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span
-            className="text-ds-ink text-[34px] font-extrabold tracking-[-0.03em]"
+            className="text-ds-ink text-ds-large-title font-bold"
             data-place-upgrade-price
           >
             {usdCents(pack.priceCents)}
           </span>
-          <span className="text-ds-muted text-[15px]">
+          <span className="text-ds-muted text-ds-subhead">
             {t("upgradeForYear")}
           </span>
         </p>
       ) : null}
       <ul className="flex flex-col gap-2">
-        <li className="text-ds-ink flex items-start gap-3 text-[15px] leading-5">
+        <li className="text-ds-ink flex items-start gap-3 text-ds-subhead">
           <Check
             className="text-ds-ink mt-0.5 size-4 shrink-0"
             strokeWidth={2.6}
@@ -328,7 +328,7 @@ function UpgradeBody({
           {t("upgradePerk")}
         </li>
         {view.level > 0 && view.until ? (
-          <li className="text-ds-ink flex items-start gap-3 text-[15px] leading-5">
+          <li className="text-ds-ink flex items-start gap-3 text-ds-subhead">
             <Check
               className="text-ds-ink mt-0.5 size-4 shrink-0"
               strokeWidth={2.6}
@@ -348,7 +348,7 @@ function UpgradeBody({
             {error ? (
               <p
                 role="alert"
-                className="text-ds-danger text-[15px]/5 font-semibold"
+                className="text-ds-danger text-ds-subhead font-semibold"
               >
                 {error}
               </p>
@@ -367,21 +367,21 @@ function UpgradeBody({
                 price: usdCents(pack.priceCents),
               })}
             </button>
-            <p className="text-ds-muted text-center text-[13px] leading-[18px]">
+            <p className="text-ds-muted text-center text-ds-footnote">
               {t("upgradeStripe")}
             </p>
           </div>
         </>
       ) : (
         <p
-          className="rounded-ds-lg bg-ds-fill text-ds-muted px-4 py-4 text-center text-[15px]/5"
+          className="rounded-ds-lg bg-ds-fill text-ds-muted px-4 py-4 text-center text-ds-subhead"
           role="status"
         >
           {t(REFUSED[pack?.code ?? ""] ?? "upgradeClosed")}
         </p>
       )}
 
-      <p className="text-ds-muted text-center text-[12px] leading-relaxed">
+      <p className="text-ds-muted text-center text-ds-caption-1 leading-relaxed">
         {noRefund ?? t("upgradeNoRefund")} {t("upgradeTerms")}
       </p>
 
@@ -426,11 +426,11 @@ function PurchaseNote({
       ) : null}
       <div className="min-w-0 flex-1">
         {title ? (
-          <p className="text-[17px]/[22px] font-extrabold tracking-[-0.01em]">
+          <p className="text-ds-body font-bold">
             {title}
           </p>
         ) : null}
-        <p className="text-[15px]/5">{line}</p>
+        <p className="text-ds-subhead">{line}</p>
       </div>
     </div>
   );

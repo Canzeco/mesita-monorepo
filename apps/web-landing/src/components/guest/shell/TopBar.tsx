@@ -53,7 +53,7 @@ export function TopBar() {
       />
       <div className="relative z-10 flex items-center gap-2">
         <LanguageSwitch />
-        <ContactPill className="h-10 px-5 text-[15px]" />
+        <ContactPill className="h-10 px-5 text-ds-subhead" />
       </div>
     </header>
   );
@@ -80,7 +80,7 @@ function Pages({
             href={href}
             aria-current={on ? "page" : undefined}
             className={cn(
-              "text-ds-on-dark flex h-10 items-center rounded-full px-4 text-[15px] leading-5 font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors xl:px-[18px]",
+              "text-ds-on-dark flex h-10 items-center rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap transition-colors xl:px-[18px]",
               FOCUS,
               on ? "bg-white/15" : "hover:bg-white/10",
             )}
@@ -102,7 +102,7 @@ function ContactPill({ className }: { className: string }) {
       type="button"
       onClick={() => openContact("general")}
       className={cn(
-        "bg-ds-tint text-ds-on-tint flex shrink-0 cursor-pointer items-center rounded-full font-bold tracking-[-0.01em] whitespace-nowrap transition-opacity hover:opacity-90",
+        "bg-ds-tint text-ds-on-tint flex shrink-0 cursor-pointer items-center rounded-full font-bold whitespace-nowrap transition-opacity hover:opacity-90",
         FOCUS,
         className,
       )}
@@ -129,7 +129,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
       lang={code}
       onClick={() => chooseLanguage(code)}
       className={cn(
-        "text-ds-on-dark flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-[15px] font-semibold tracking-[-0.01em] transition-colors hover:bg-white/10",
+        "text-ds-on-dark flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-ds-subhead font-semibold transition-colors hover:bg-white/10",
         FOCUS,
         className,
       )}

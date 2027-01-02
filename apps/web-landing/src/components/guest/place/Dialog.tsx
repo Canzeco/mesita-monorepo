@@ -58,7 +58,7 @@ export function PlaceFlash({ text }: { text: string | null }) {
       className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4"
       role="status"
     >
-      <span className="bg-foreground text-background shadow-ds-float rounded-full px-4 py-2 text-[15px]/5 font-semibold">
+      <span className="bg-foreground text-background shadow-ds-float rounded-full px-4 py-2 text-ds-subhead font-semibold">
         {text}
       </span>
     </div>

@@ -244,11 +244,11 @@ export function PlaceContactPage({
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="text-ds-ink block truncate text-[15px] font-bold">
+                      <span className="text-ds-ink block truncate text-ds-subhead font-bold">
                         {row.label}
                       </span>
                       {row.sub ? (
-                        <span className="text-ds-muted block truncate text-[13px]">
+                        <span className="text-ds-muted block truncate text-ds-footnote">
                           {row.sub}
                         </span>
                       ) : null}
@@ -264,7 +264,7 @@ export function PlaceContactPage({
             })}
           </ul>
         ) : (
-          <p className="border-border bg-card text-muted-foreground rounded-ds-md border px-4 py-6 text-center text-[15px]/5">
+          <p className="border-border bg-card text-muted-foreground rounded-ds-md border px-4 py-6 text-center text-ds-subhead">
             {t("contactNone")}
           </p>
         )}

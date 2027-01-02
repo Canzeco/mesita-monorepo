@@ -7,13 +7,13 @@
 export const WRAP =
   "mx-auto w-[calc(100%-40px)] max-w-[1200px] lg:w-[calc(100%-80px)]";
 export const PAGE =
-  "guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col text-[17px] leading-7";
+  "guest-web bg-ds-paper text-ds-ink flex min-h-full flex-col text-ds-body leading-7";
 export const H2 =
-  "text-[38px] leading-[1.04] font-bold tracking-[-0.036em] text-balance lg:text-[clamp(36px,4.2vw,60px)]";
-export const SMALL = "text-ds-muted text-[15px] leading-[22px]";
+  "text-ds-large-title font-bold text-balance lg:text-[clamp(36px,4.2vw,60px)]";
+export const SMALL = "text-ds-muted text-ds-subhead";
 
 const BUTTON =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-4 text-[17px] leading-6 font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 active:opacity-ds-pressed";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-4 text-ds-body font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 active:opacity-ds-pressed";
 export const PINK_BUTTON = `${BUTTON} bg-ds-tint text-ds-on-tint hover:opacity-90`;
 
 /** The Mesita page's buttons (MESITA-8127): one size, set by the row that
@@ -21,7 +21,7 @@ export const PINK_BUTTON = `${BUTTON} bg-ds-tint text-ds-on-tint hover:opacity-9
 export const BUTTON_ROW =
   "mt-6 grid w-full max-w-[320px] grid-cols-2 gap-3 lg:max-w-[340px]";
 const ROW_BUTTON =
-  "flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full px-1 text-[16px] leading-[22px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 active:opacity-ds-pressed lg:text-[17px]";
+  "flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full px-1 text-ds-callout font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 active:opacity-ds-pressed lg:text-ds-body";
 export const ROW_PINK = `${ROW_BUTTON} bg-ds-tint text-ds-on-tint hover:opacity-90`;
 /** Black: the stores, and Contact beside a pink button (Pato, 2026-12-29,
  *  MESITA-8149: "get in touch, different colors"; it was white). */

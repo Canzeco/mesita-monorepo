@@ -104,7 +104,7 @@ function Bar({ host }: { host: string }) {
       <span className="bg-ds-ink/20 size-2.5 rounded-full" />
       <span className="bg-ds-ink/20 size-2.5 rounded-full" />
       <span className="bg-ds-ink/20 size-2.5 rounded-full" />
-      <span className="bg-ds-paper text-ds-muted mx-auto flex h-6 items-center gap-1.5 rounded-full px-14 text-[13px] leading-4">
+      <span className="bg-ds-paper text-ds-muted mx-auto flex h-6 items-center gap-1.5 rounded-full px-14 text-ds-footnote">
         <Lock className="size-3" />
         {host}
       </span>
@@ -155,7 +155,7 @@ export function WebComputer(props: Props) {
     <Laptop {...props}>
       <div className="flex h-full flex-col text-left">
         <Bar host="mesita.ai" />
-        <div className="bg-ds-ink text-ds-on-dark relative flex h-12 flex-none items-center justify-between px-5 text-[13px] font-semibold">
+        <div className="bg-ds-ink text-ds-on-dark relative flex h-12 flex-none items-center justify-between px-5 text-ds-footnote font-semibold">
           <Wordmark className="h-[19px]" />
           <span className="absolute inset-x-0 flex justify-center gap-1">
             {SITE_MENU.map((name, i) => (
@@ -188,7 +188,7 @@ export function WebComputer(props: Props) {
             className="absolute -top-[264px] left-0 h-[1056px] w-[1690px] max-w-none"
           />
           <div className="bg-ds-paper border-ds-separator absolute inset-y-0 left-0 flex w-[330px] flex-col border-r px-4">
-            <span className="bg-ds-fill text-ds-muted mt-3 mb-1.5 flex h-11 flex-none items-center gap-2 rounded-full pr-1 pl-3.5 text-[14px]">
+            <span className="bg-ds-fill text-ds-muted mt-3 mb-1.5 flex h-11 flex-none items-center gap-2 rounded-full pr-1 pl-3.5 text-ds-subhead">
               <Search className="size-4" />
               <span className="flex-1">Search places</span>
               <span className="bg-ds-paper text-ds-ink flex h-9 items-center gap-1 rounded-full px-3 font-semibold">
@@ -210,16 +210,16 @@ export function WebComputer(props: Props) {
                   }}
                 />
                 <span className="min-w-0">
-                  <span className="block text-[17px] leading-[22px] font-semibold">
+                  <span className="block text-ds-body font-semibold">
                     {name}
                   </span>
-                  <span className="text-ds-muted block truncate text-[13px] leading-[18px]">
+                  <span className="text-ds-muted block truncate text-ds-footnote">
                     {what}
                   </span>
                 </span>
               </span>
             ))}
-            <span className="border-ds-separator -mx-4 mt-auto flex h-14 flex-none items-center justify-center gap-2 border-t text-[16px] font-semibold">
+            <span className="border-ds-separator -mx-4 mt-auto flex h-14 flex-none items-center justify-center gap-2 border-t text-ds-callout font-semibold">
               <Plus className="text-ds-pink-700 size-5" strokeWidth={2.5} />
               Add a place
             </span>
@@ -236,10 +236,10 @@ function Screen() {
       <Bar host="business.mesita.ai" />
       <div className="flex min-h-0 flex-1">
         <div className="bg-ds-ink flex w-[184px] flex-none flex-col gap-1 border-r border-white/15 px-2.5 py-[18px]">
-          <span className="text-ds-on-dark px-3 pb-2.5 text-[17px] leading-[22px] font-bold">
+          <span className="text-ds-on-dark px-3 pb-2.5 text-ds-body font-bold">
             Mesita
           </span>
-          <span className="text-ds-on-dark mb-2 flex h-11 items-center gap-2.5 rounded-xl bg-white/10 px-2 text-[15px] font-semibold">
+          <span className="text-ds-on-dark mb-2 flex h-11 items-center gap-2.5 rounded-xl bg-white/10 px-2 text-ds-subhead font-semibold">
             <Image
               src="/guest/screens/terraza.webp"
               alt=""
@@ -254,7 +254,7 @@ function Screen() {
             <span
               key={name}
               className={cn(
-                "flex h-10 items-center gap-3 rounded-full px-3 text-[15px]",
+                "flex h-10 items-center gap-3 rounded-full px-3 text-ds-subhead",
                 i === 0
                   ? "bg-ds-pink-950 text-ds-pink-200 font-semibold"
                   : "text-ds-on-dark-muted",
@@ -263,7 +263,7 @@ function Screen() {
               <Icon className="size-[18px]" />
               {name}
               {soon && (
-                <span className="ml-auto rounded-full bg-white/10 px-2 text-[11px] leading-[18px]">
+                <span className="ml-auto rounded-full bg-white/10 px-2 text-ds-caption-2">
                   Soon
                 </span>
               )}
@@ -272,10 +272,10 @@ function Screen() {
         </div>
         <div className="bg-ds-page flex min-w-0 flex-1 flex-col">
           <div className="bg-ds-ink text-ds-on-dark px-6 py-[18px]">
-            <span className="block text-[22px] leading-7 font-bold">
+            <span className="block text-ds-title-2 leading-7 font-bold">
               Activity
             </span>
-            <span className="mt-3 flex rounded-[14px] bg-white/10 p-1 text-[13px] leading-[18px] font-semibold">
+            <span className="mt-3 flex rounded-[14px] bg-white/10 p-1 text-ds-footnote font-semibold">
               {TABS.map((name) => (
                 <span
                   key={name}
@@ -293,17 +293,17 @@ function Screen() {
             <div className="bg-ds-paper divide-ds-separator grid grid-cols-4 divide-x rounded-2xl">
               {STATS.map(([name, value]) => (
                 <span key={name} className="px-[18px] py-3.5">
-                  <span className="text-ds-muted block text-[13px] leading-[18px]">
+                  <span className="text-ds-muted block text-ds-footnote">
                     {name}
                   </span>
-                  <span className="mt-0.5 block text-[22px] leading-7 font-bold tabular-nums">
+                  <span className="mt-0.5 block text-ds-title-2 leading-7 font-bold tabular-nums">
                     {value}
                   </span>
                 </span>
               ))}
             </div>
             <div className="bg-ds-paper overflow-hidden rounded-2xl">
-              <span className={cn(ROW, "text-ds-muted h-9 text-[13px]")}>
+              <span className={cn(ROW, "text-ds-muted h-9 text-ds-footnote")}>
                 <span>Guest</span>
                 <span>Voucher</span>
                 <span className="text-right">Paid</span>
@@ -314,7 +314,7 @@ function Screen() {
                   key={guest}
                   className={cn(
                     ROW,
-                    "border-ds-separator h-[38px] border-t text-[15px] tabular-nums",
+                    "border-ds-separator h-[38px] border-t text-ds-subhead tabular-nums",
                   )}
                 >
                   <span className="font-semibold">{guest}</span>

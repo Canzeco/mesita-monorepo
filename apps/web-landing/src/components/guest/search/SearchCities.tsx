@@ -62,7 +62,7 @@ export function SearchCities({
         className={cn(
           "focus-visible:ring-primary inline-flex items-center",
           "h-11 max-w-[42vw] rounded-full",
-          "bg-ds-paper text-ds-ink border-ds-border gap-2 border px-3 text-[15px]/5 font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.98]",
+          "bg-ds-paper text-ds-ink border-ds-border gap-2 border px-3 text-ds-subhead font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.98]",
         )}
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
@@ -178,10 +178,10 @@ function CitiesPanel({
             <X aria-hidden className="size-[18px]" strokeWidth={2.2} />
           </button>
           <div className="flex flex-col gap-1 pr-12">
-            <h2 className="text-ds-ink text-[22px] leading-7 font-extrabold tracking-[-0.02em]">
+            <h2 className="text-ds-ink text-ds-title-2 leading-7 font-bold">
               {t("guest.search.cities.title")}
             </h2>
-            <p className="text-ds-muted text-[15px]/5">
+            <p className="text-ds-muted text-ds-subhead">
               {t("guest.search.cities.hint")}
             </p>
           </div>
@@ -201,7 +201,7 @@ function CitiesPanel({
               aria-selected={on}
               onClick={() => setContinentId(c.id)}
               className={cn(
-                "focus-visible:ring-ds-ink h-9 shrink-0 rounded-full px-4 text-[13px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                "focus-visible:ring-ds-ink h-9 shrink-0 rounded-full px-4 text-ds-footnote font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
                 on
                   ? "bg-ds-ink text-ds-on-dark"
                   : "border-ds-border bg-ds-paper text-ds-ink hover:bg-ds-fill border",
@@ -244,8 +244,8 @@ function CitiesPanel({
                     }}
                     title={t(country.labelKey)}
                     className={cn(
-                      "hover:bg-muted focus-visible:ring-primary text-foreground rounded-ds-sm flex h-12 w-full items-center gap-3 px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
-                      on ? "font-bold" : "font-medium",
+                      "hover:bg-muted focus-visible:ring-primary text-foreground rounded-ds-sm flex h-12 w-full items-center gap-3 px-2 text-left text-ds-subhead transition outline-none focus-visible:ring-2",
+                      on ? "font-bold" : "font-semibold",
                     )}
                   >
                     <CountryFlag countryId={country.id} />

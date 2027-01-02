@@ -33,16 +33,16 @@ export function GetAppBar() {
         />
       </span>
       <p className="flex min-w-0 flex-1 flex-col">
-        <span className="text-ds-ink truncate text-[15px] leading-5 font-bold">
+        <span className="text-ds-ink truncate text-ds-subhead font-bold">
           {t("guest.appBar.title")}
         </span>
-        <span className="text-ds-muted text-[13px] leading-[18px]">
+        <span className="text-ds-muted text-ds-footnote">
           {t("guest.appBar.line")}
         </span>
       </p>
       <a
         href={GET_APP_HREF}
-        className="focus-visible:ring-primary bg-ds-ink text-ds-on-dark flex h-11 shrink-0 items-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="focus-visible:ring-primary bg-ds-ink text-ds-on-dark flex h-11 shrink-0 items-center rounded-full px-5 text-ds-subhead font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         {t("guest.appBar.get")}
       </a>
