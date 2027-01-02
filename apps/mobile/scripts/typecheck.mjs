@@ -10,7 +10,9 @@
 //      imports were held to Mesita's tree in step 1; a guest href among them
 //      is never on a path Business opens.
 //   3. wallet/: the same for Mesita Wallet, whose tree is a part of Mesita's: a
-//      shared href its tree lacks is hidden there (lib/app-features.ts).
+//      shared href its tree lacks is hidden there (lib/app-features.ts). The
+//      routes both guest apps have (shared/src/routes, MESITA-8069) are held to
+//      this tree too: one that opens a screen Wallet lacks fails here.
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -25,7 +27,7 @@ let failed = false;
 for (const [app, own] of [
   ["consumer", null],
   ["business", /^(?!\.\.\/)[^\s].*\(\d+,\d+\): error TS/],
-  ["wallet", /^(?!\.\.\/)[^\s].*\(\d+,\d+\): error TS/],
+  ["wallet", /^(?!\.\.\/(?!shared\/src\/routes\/))[^\s].*\(\d+,\d+\): error TS/],
 ]) {
   const cwd = `${root}${app}`;
   const types = run(cwd, "npx", ["expo", "customize", "tsconfig.json"]);

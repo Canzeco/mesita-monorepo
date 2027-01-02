@@ -5,7 +5,9 @@
 // Three route trees, one per store app (docs/mobile-app/two-apps.md):
 // consumer/src/app is Mesita's, business/src/app Mesita Business's, wallet/src/app
 // Mesita Wallet's. The guest apps' never import features/business (business/src/features/business); each is a
-// route layer like the other, and shared/src imports neither.
+// route layer like the other, and shared/src imports neither. A route Mesita and
+// Mesita Wallet both have is written once in shared/src/routes (MESITA-8069), a
+// route layer too: each app's file under src/app only names it.
 //
 // Every zone below is generated from FEATURES, the one ordered list: a feature
 // imports only features above it, and only through their index.ts.
@@ -40,13 +42,16 @@ const FEATURES = [
 const APP_LAYOUT = {
   shared: "./shared/src",
   routes: { consumer: "./consumer/src/app", business: "./business/src/app", wallet: "./wallet/src/app" },
+  /** The routes Mesita and Mesita Wallet both have. */
+  sharedRoutes: "./shared/src/routes",
   business: "./business/src/features/business",
 };
 
-function zones({ shared: src, routes, business }) {
+function zones({ shared: src, routes, sharedRoutes, business }) {
   const at = (path) => `${src}/${path}`;
   const feature = (name) => (name === "business" ? business : at(`features/${name}`));
-  const ROUTES = Object.values(routes);
+  const APPS = Object.values(routes);
+  const ROUTES = [...APPS, sharedRoutes];
   const out = [
     ...ROUTES.flatMap((dir) =>
       FEATURES.map((name) => ({
@@ -62,8 +67,13 @@ function zones({ shared: src, routes, business }) {
       message: "A guest app's routes never import Business: its pages are the Mesita Business app's (business/, docs/mobile-app/two-apps.md).",
     })),
     ...ROUTES.flatMap((target) =>
-      ROUTES.filter((from) => from !== target).map((from) => ({ target, from, message: "One app's routes never import the other's." })),
+      APPS.filter((from) => from !== target).map((from) => ({ target, from, message: "One app's routes never import another's: a route both guest apps have is written once in shared/src/routes." })),
     ),
+    {
+      target: routes.business,
+      from: sharedRoutes,
+      message: "shared/src/routes holds the guest apps' routes: Mesita Business has its own.",
+    },
     ...ROUTES.map((from) => ({
       target: at("components"),
       from,
@@ -143,10 +153,11 @@ const FULL_MODAL = {
 // _layout.tsx under app/ exports RouteError as its ErrorBoundary, so a render
 // error shows that screen's error state and is reported, while the tab bar
 // and the screens around it keep working. Expo Router's own + files are not
-// screens.
+// screens. An app's file that names a route of shared/src/routes passes on
+// that one's.
 const ROUTE_ERROR = {
   selector:
-    "Program:not(:has(ExportSpecifier[local.name='RouteError'][exported.name='ErrorBoundary']))",
+    "Program:not(:has(ExportSpecifier[local.name='RouteError'][exported.name='ErrorBoundary'])):not(:has(ExportNamedDeclaration[source.value=/^@\\u002froutes\\u002f/] > ExportSpecifier[local.name='ErrorBoundary'][exported.name='ErrorBoundary']))",
   message:
     'Every route and layout catches its own crash: add `export { RouteError as ErrorBoundary } from "@/features/auth";`.',
 };
@@ -168,8 +179,8 @@ const NOT_CONSUMER = {
 
 /** The flat-config entries that enforce the layer rule on `layout` (APP_LAYOUT). */
 export function layers(layout = APP_LAYOUT) {
-  const { shared: src, routes, business } = layout;
-  const ROUTES = Object.values(routes);
+  const { shared: src, routes, sharedRoutes, business } = layout;
+  const ROUTES = [...Object.values(routes), sharedRoutes];
   const feature = (name) => (name === "business" ? business : `${src}/features/${name}`);
   const files = (dir) => [`${dir}/*.ts`, `${dir}/*.tsx`, `${dir}/**/*.ts`, `${dir}/**/*.tsx`];
   const all = [...files(src), ...ROUTES.flatMap(files), ...files(business)];

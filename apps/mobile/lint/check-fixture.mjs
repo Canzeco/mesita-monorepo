@@ -22,6 +22,7 @@ const eslint = new ESLint({
     ...layers({
       shared: "./lint/fixture/src",
       routes: { consumer: "./lint/fixture/src/app", business: "./lint/fixture/src/app-business" },
+      sharedRoutes: "./lint/fixture/src/routes",
       business: "./lint/fixture/src/features/business",
     }),
     { settings: { "import/resolver": { typescript: { project: "lint/fixture/tsconfig.json" } } } },

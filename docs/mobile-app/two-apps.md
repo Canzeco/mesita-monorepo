@@ -22,7 +22,7 @@
 - `consumer/` is Mesita: its `package.json`, `app.config.ts`, `eas.json`, Expo Workflows (`.eas/`), Maestro flows, icon, permission strings (`locales/`) and route tree (`src/app`).
 - `wallet/` is Mesita Wallet: the same files, its own, and nothing else. A route there renders a screen of `shared/`; nothing under `wallet/` draws one.
 - `business/` is Mesita Business: its `package.json`, `app.config.ts`, `eas.json`, icon, route tree (`src/app`), the Business feature (`src/features/business`) and the Business console's words (`src/generated/business`).
-- **`shared/` is the shared folder** (Pato, 2026-12-30, MESITA-8174: the wallet is "exactamente el mismo"): Mesita's Wallet and Me tabs and Mesita Wallet's draw the same files, `my-wallet-screen.tsx` and `me-screen.tsx`. A page both apps have is written once, there; what differs is a prop its route passes or a switch in `app-features.ts`.
+- **`shared/` is the shared folder** (Pato, 2026-12-30, MESITA-8174: the wallet is "exactamente el mismo"): Mesita's Wallet and Me tabs and Mesita Wallet's draw the same files, `my-wallet-screen.tsx` and `me-screen.tsx`. A page both apps have is written once, there; what differs is a prop its route passes or a switch in `app-features.ts`. A route both apps have with the same body is written once too, in `shared/src/routes/` under the same path; each app's file under `src/app` is one line that names it (`export { default, ErrorBoundary } from "@/routes/…"`), since Expo Router reads the tree from the files (MESITA-8069). The startup (`_layout.tsx` at the root), the tab bar and `+native-intent.tsx` stay each app's own.
 - `shared/` is what all import, not a package of its own: `src/` (every other feature, components, lib, theme, generated), `assets/` (fonts, splash, icons, pictures), `plugins/`, and `app-config.js`, the Expo config each `app.config.ts` calls with what is their own.
 - The workspace root holds the tooling all share: lint, the scripts, jest's tests across the app (`test/`), and the commands (`pnpm check` runs every app).
 
@@ -75,7 +75,7 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 ## Checks
 
-`pnpm check`, from `apps/mobile`, is CI for every app. `pnpm typecheck` types each file against its own app's routes (`scripts/typecheck.mjs`): in `consumer/`, Mesita's tree for its routes, `shared/` and `test/`; in `wallet/` and `business/`, each one's own tree. `pnpm export` exports each app's bundle into its `dist/`. `pnpm install-check` runs `expo install --check` in each app. `lint/check-top-band.mjs` holds every tree. `pnpm start`, `pnpm start:wallet` and `pnpm start:business` start each app's development server.
+`pnpm check`, from `apps/mobile`, is CI for every app. `pnpm typecheck` types each file against its own app's routes (`scripts/typecheck.mjs`): in `consumer/`, Mesita's tree for its routes, `shared/` and `test/`; in `wallet/` and `business/`, each one's own tree. The routes of `shared/src/routes/` are held to both guest trees, so one that opens a page Mesita Wallet lacks fails there. `pnpm export` exports each app's bundle into its `dist/`. `pnpm install-check` runs `expo install --check` in each app. `lint/check-top-band.mjs` holds every tree. `pnpm start`, `pnpm start:wallet` and `pnpm start:business` start each app's development server.
 
 ## Still to do outside the repo
 
