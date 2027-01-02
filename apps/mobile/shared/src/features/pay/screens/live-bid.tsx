@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
+import { features } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
@@ -16,8 +17,8 @@ import { useBids, useNow } from "../use-bids";
  *  Buy Credits. */
 export function LiveBid({ onPress }: { onPress: () => void }) {
   const t = useT();
-  const { data } = useBids(true).query;
-  const live = data ? liveBid(data.bids) : null;
+  const { data } = useBids(features.bids).query;
+  const live = features.bids && data ? liveBid(data.bids) : null;
   const now = useNow(useIsFocused() && !!live);
   if (!data || !live) return null;
   const size = bidSizeKey(live);

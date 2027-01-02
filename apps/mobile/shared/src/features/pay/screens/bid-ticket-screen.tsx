@@ -9,6 +9,7 @@ import type { FootButton } from "@/components/task-foot";
 import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { features } from "@/lib/app-features";
 import { clock, moment } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
@@ -129,7 +130,7 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
 
   const buttons: FootButton[] = live
     ? [
-        { label: t("tickets.look.openLive"), onPress: onBid },
+        ...(features.bids ? [{ label: t("tickets.look.openLive"), onPress: onBid }] : []),
         ...(bid.accepting ? [] : [{ label: t("bids.live.cancel"), kind: "line" as const, busy: cancel.isPending, onPress: askCancel }]),
       ]
     : bidCredited(status) && winnerId
@@ -139,7 +140,9 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
         ]
       : status === "disputed"
         ? [{ label: t("tickets.look.getHelp"), kind: "line", onPress: onHelp }]
-        : [
+        : !features.bids
+          ? []
+          : [
             // Seeded with this one's amount and places, but for a refunded bid.
             { label: t("bids.ended.again"), onPress: status === "refunded" ? onBid : () => onAgain(bid.id) },
             ...(status === "failed" ? [{ label: t("bids.card.title"), kind: "line" as const, onPress: onCards }] : []),

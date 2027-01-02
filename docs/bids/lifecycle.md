@@ -1,5 +1,7 @@
 # The bid lifecycle
 
+> **Not in the MVP** (MESITA-8235): bids are [switched off](launching-bids.md). This is how they work when on.
+
 One bid from Send to its end: the states, who moves them, the clock, the money, what goes wrong and who is told. The rules behind each part are in the other topics of this folder.
 
 ## The bid in ten lines

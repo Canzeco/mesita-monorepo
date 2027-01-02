@@ -12,7 +12,7 @@ Key words: a **gate** is the app-wide state (starting, update required, onboardi
 | --- | --- |
 | **Guide** tab (`/`) | The location box, the families row, one column of place cards |
 | **Search** tab | A Google map with a search bar, family chips and a card rail |
-| **Pay** tab | Pay Bill at every place, an open bill and the live bid |
+| **Pay** tab | Pay Bill at every place and an open bill |
 | **Wallet** tab | Buy Credits and Pay Bill, then the guest's cards in one stack, then Add card |
 | **Me** tab | The guest's card and eight tiles, two over two rows of three (Profile, Liked, Reservations, Tickets, Notifications, Business, which opens business.mesita.ai, Feedback, Settings) |
 | Over the tabs | Scan; the place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place; Location |

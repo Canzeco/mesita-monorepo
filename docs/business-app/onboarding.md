@@ -35,7 +35,7 @@ Known gaps in the path as it stands:
 **Missing next steps**
 
 - After the claim, a later visit to Profile does not say what comes next. The only pointer to money is the blue **Activate** box on the menu's Partner row.
-- With one place, every later sign-in lands on the place's first page (Bids, or Customers while the `bids` flag is off), never on the step still open.
+- With one place, every later sign-in lands on the place's first page (Customers), never on the step still open.
 - A claim checked by hand sends nothing when Mesita approves or rejects it. The owner has to come back and look at Places.
 - Back from Stripe with the account still in review, the page asks the owner to reload; nothing checks again by itself.
 - A voucher can be switched On with no live Prepaid capacity (a new Partner account starts without one), and then sells nothing.

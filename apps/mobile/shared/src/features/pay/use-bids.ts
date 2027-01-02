@@ -13,7 +13,9 @@ import { BIDS_KEY, liveBid, readBids, secondsLeftAt, takesBidNow, wholePct, type
  *  that accepts shows within this. */
 const LIVE_READ_MS = 5_000;
 
-/** The one query of the bid screens: the rules, the places and the bids. */
+/** The one query of the bid screens: the rules, the places and the bids. Every
+ *  way in to a new bid asks for it only with `features.bids` on; a bid's ticket
+ *  reads it while `bidTickets` is. */
 export function useBids(enabled = true) {
   const location = useActiveLocation();
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
@@ -21,7 +23,7 @@ export function useBids(enabled = true) {
   const query = useQuery({
     queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
     queryFn: ({ signal }) => readBids(at, signal),
-    enabled: enabled && features.bids,
+    enabled: enabled && features.bidTickets,
     // A location that lands late keeps the last answer on screen while the
     // new one is read, so Bid Credits never drops out (MESITA-7643).
     placeholderData: keepPreviousData,
@@ -33,7 +35,7 @@ export function useBids(enabled = true) {
 /** Starts the bids read when the app opens (MESITA-7643), so Pay already
  *  has it for a live bid's row. */
 export function useWarmBids(): void {
-  useBids();
+  useBids(features.bids);
 }
 
 /** The guest's saved cards, read again when the screen comes back to the
@@ -59,7 +61,7 @@ export function useNow(on: boolean, ms = 1000): number {
  *  Bonus and the Bid card on the place's Buy Credits page. False while the
  *  `bids` flag is off or they are not read yet. */
 export function useTakesBids(placeId: string): boolean {
-  const on = !!placeId;
+  const on = features.bids && !!placeId;
   const { query } = useBids(on);
   return on && query.data ? takesBidNow(placeId, query.data.places) : false;
 }

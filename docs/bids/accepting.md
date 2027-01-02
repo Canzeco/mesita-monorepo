@@ -1,5 +1,7 @@
 # Accepting a bid and the charge
 
+> **Not in the MVP** (MESITA-8235): bids are [switched off](launching-bids.md). This is how they work when on.
+
 A place accepts a bid by hand, and only its owner or an editor can: an Accept takes a guest's money, gives 30% or 40% of the price again as bonus credit, and cannot be undone. A place that does not want a bid answers Not now instead ([Not now](#not-now)).
 
 ## Who accepts

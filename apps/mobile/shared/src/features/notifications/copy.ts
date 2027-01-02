@@ -66,13 +66,14 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   // MESITA-6767: a bid that ended, and a won bid's credit, open the bid's
   // ticket.
   const bidId = kind === "bid_ended" || kind === "credit_arrived" ? routeId(payload, "bid_id") : null;
-  if (bidId && features.bids) return { bidId };
+  if (bidId && features.bidTickets) return { bidId };
   // MESITA-7131: locked credit and everything after it open the Refund; a
   // changed bank account, where a guest who did not change it writes.
   const refundId = kind === "credit_locked" ? routeId(payload, "key") : kind in REFUND_LINE ? routeId(payload, "refund_id") : null;
   if (refundId) return { refundId };
   if (kind === "bank_changed") return { contact: true };
-  // MESITA-7607: bids opened, the one row a guest who asked gets: Send a bid.
+  // MESITA-7607: bids opened, the one row a guest who asked gets: Send a bid,
+  // or Buy Credits while bids are off.
   if (kind === "bids_open") return { sendBid: true };
   // MESITA-7124: locked credit opens the place's card; an ended account, the
   // place's Payments page in Business.

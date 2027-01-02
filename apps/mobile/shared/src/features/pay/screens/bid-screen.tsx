@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
-import { useNavigation } from "expo-router";
+import { Redirect, useNavigation } from "expo-router";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { StatusBox } from "@/components/status-box";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { BUY_CREDITS, features } from "@/lib/app-features";
 import { clock } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -49,7 +50,14 @@ type BidDoors = {
  *  `bids` flag: off, the screen says Bids are not available yet. `placeId`:
  *  the place whose Buy Credits page opened it (MESITA-7775); Send a bid
  *  starts with it picked, where it can take a bid now. */
-export function BidScreen({ againId, placeId, onAddCard, onHow, onTicket, onPayBill, onBuy }: { againId?: string; placeId?: string } & BidDoors) {
+export function BidScreen(props: BidScreenProps) {
+  // Bid Credits is off (MESITA-8235): an old link opens Buy Credits.
+  return features.bids ? <BidOpen {...props} /> : <Redirect href={BUY_CREDITS} />;
+}
+
+type BidScreenProps = { againId?: string; placeId?: string } & BidDoors;
+
+function BidOpen({ againId, placeId, onAddCard, onHow, onTicket, onPayBill, onBuy }: BidScreenProps) {
   const t = useT();
   const { query, at } = useBids();
   const copy = useErrorCopy(query.error);

@@ -7,7 +7,8 @@
 // Small Bid", the bonus, what the place owes, what it answered (Not now, or
 // the guest's card declined here) and the ticket's status (MESITA-7662).
 // Every figure is the server's. The live bids stay out of the list: they are
-// the card on top. The export has both.
+// the card on top. The export has both. While Bid Credits is off (`bidsOn`
+// false, MESITA-8235) the live card and How it works are not drawn: past bids only.
 
 import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useMemo, useState } from "react";
@@ -88,7 +89,7 @@ function exportRow(b: PlaceBid): string[] {
   ];
 }
 
-export function PastBidsPanel({ placeId, data: sent, period, canAccept }: { placeId: string; data: PlaceBids; period: MonitorPeriod | null; canAccept: boolean }) {
+export function PastBidsPanel({ placeId, data: sent, period, canAccept, bidsOn }: { placeId: string; data: PlaceBids; period: MonitorPeriod | null; canAccept: boolean; bidsOn: boolean }) {
   const t = useT();
   // What the page shows: the server's answer, or a later re-read of it. The
   // re-read is the panel's own, never router.refresh nor a remount: a failed
@@ -172,7 +173,7 @@ export function PastBidsPanel({ placeId, data: sent, period, canAccept }: { plac
         </button>
       </MonitorToolbar>
 
-      <LiveBids placeId={placeId} initial={data} canAccept={canAccept} rows={rows} openId={openId} open={open} close={close} onEnded={() => void reread()} />
+      <LiveBids placeId={placeId} initial={data} canAccept={canAccept} on={bidsOn} rows={rows} openId={openId} open={open} close={close} onEnded={() => void reread()} />
 
       <AnalyticsCard
         rows={[
@@ -201,7 +202,7 @@ export function PastBidsPanel({ placeId, data: sent, period, canAccept }: { plac
         <TableFoot shown={rows.length} total={Math.max(rows.length, stats.ended)} more={Boolean(next)} busy={loadingOlder} error={olderError} onOlder={() => void loadOlder()} />
       </MonitorCard>
 
-      <HowBidsWork />
+      {bidsOn ? <HowBidsWork /> : null}
     </div>
   );
 }

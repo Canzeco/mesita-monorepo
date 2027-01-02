@@ -9,7 +9,7 @@ Where a guest finds a new place, on the web and on the phone, and which app has 
 | For | Finding a place, reading about it, adding one | Finding a place, and prepaying there | Holding credits, buying more, paying the bill |
 | Sign-in | None, ever | Always; signed out it shows only sign-in | Always |
 | Places it shows | Every Mesita place, on a map | Every place, and the guest's own cards | Only the guest's own places |
-| Money | Only the price of adding a place, and Premier | Credits, bills, gifts and bids | Credits, bills and gifts |
+| Money | Only the price of adding a place, and Premier | Credits, bills and gifts (bids are [switched off](../bids/launching-bids.md)) | Credits, bills and gifts |
 
 All three talk to the same backend, so a place, its photos and its hours are the same everywhere, and a guest's account and credits are the same in both apps. An owner signs in at business.mesita.ai, which is another site.
 
@@ -21,7 +21,7 @@ The bar is **Guide · Search · Pay · Wallet · Me**, on the phone and in a bro
 | --- | --- |
 | **Guide** | The list of places, the families and the location. It answers `/`, and its icon is Mesita's mark. The code and other Docs call it Home |
 | **Search** | The map, the search bar and the places on it |
-| **Pay** | Pay Bill's list of every place, and an open bill or a live bid over it ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
+| **Pay** | Pay Bill's list of every place, and an open bill over it ([The Pay tab](../pay-bill/mobile-pay-tab.md)) |
 | **Wallet** | Buy Credits, Pay Bill, the guest's cards and Add card: the same page as Mesita Wallet's ([The Wallet](wallet-buy-pay.md#the-wallet)) |
 | **Me** | The profile, liked places, reservations, tickets, notifications and settings |
 

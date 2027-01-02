@@ -11,7 +11,7 @@
   "ownerOnly": "Only the owner can sign the Partner agreement or request capacity.",
   "agreementAbout": "Your agreement with Mesita to sell prepaid balance.",
   "agreementNewVersion": "A new version is ready to sign.",
-  "agreementNewOwner": "This place has a new owner. Sign the Partner agreement to sell vouchers and bids again.",
+  "agreementNewOwner": "This place has a new owner. Sign the Partner agreement to sell vouchers again.",
   "agreementOwes": "Guests hold {{amount}} of prepaid balance at this place. This place keeps honoring it.",
   "pickAmount": "Pick an amount.",
   "termsChangedOpen": "The terms changed while this was open. Read them below and send again.",

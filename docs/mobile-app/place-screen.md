@@ -1,6 +1,6 @@
 # The place screen
 
-The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is where a guest decides: it shows who the place is, whether it is open, and the ways to act (Reserve and Buy Credits, which holds Bid where the place takes bids). It matches the shared web place screen (`packages/place-profile`) detail for detail, and `scripts/token-parity.ts` checks the tokens ([Token parity](token-parity.md)). The place's data model is [Places](../places/README.md); what its money buttons do is [The money screens](buy-and-pay-screens.md).
+The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is where a guest decides: it shows who the place is, whether it is open, and the ways to act (Reserve and Buy Credits). It matches the shared web place screen (`packages/place-profile`) detail for detail, and `scripts/token-parity.ts` checks the tokens ([Token parity](token-parity.md)). The place's data model is [Places](../places/README.md); what its money buttons do is [The money screens](buy-and-pay-screens.md).
 
 ## What it shows
 

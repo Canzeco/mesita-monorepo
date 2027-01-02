@@ -90,8 +90,7 @@ export default function TermsPage() {
           The place sells you the credits, not Mesita. Your payment is charged
           on that place&apos;s own Stripe account, and Mesita does not hold it. You get
           what you paid as credit you can use right away, plus the bonus shown
-          before you pay, which arrives 3 hours later, or 1 hour later when a
-          place accepts your bid. At a place the app marks as in test mode, card payments are tests and no real money moves.
+          before you pay, which arrives 3 hours later. At a place the app marks as in test mode, card payments are tests and no real money moves.
         </p>
         <p>
           <strong className="text-foreground">

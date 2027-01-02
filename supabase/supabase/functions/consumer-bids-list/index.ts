@@ -4,7 +4,8 @@
 // 50), each with its catalog status (Live · Paid, bonus pending · Completed ·
 // Expired · Cancelled · Failed), the falling bonus now while it is live, and
 // the numbers the send screen shows (`rules`). Behind the `bids` flag: off,
-// 404 not_available. Read by the phone's Pay › Bid Credits and Tickets › Bids
+// a guest with bids reads them with no place to send one to, and a guest with
+// none gets 404 not_available (MESITA-8235). Read by the phone's Pay › Bid Credits and Tickets › Bids
 // (MESITA-6543).
 //
 // MESITA-6543 (Bids 2): it also lists the places that take a bid now (Pick

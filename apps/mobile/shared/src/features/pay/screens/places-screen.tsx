@@ -9,7 +9,7 @@ import { DarkHeader } from "@/components/dark-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { CARDS_PATH } from "@/lib/app-features";
+import { CARDS_PATH, features } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
@@ -112,8 +112,8 @@ export function PlacesScreen({
   // warmed, asked only on Buy Credits. Flag off, not read yet or failed:
   // none, and every card keeps its two voucher buttons. A place with no bid
   // of either size left takes none (takesBidNow): no Bid button there.
-  const bids = useBids(door === "prepay").query.data;
-  const takesBids = (id: string) => takesBidNow(id, bids?.places ?? []);
+  const bids = useBids(features.bids && door === "prepay").query.data;
+  const takesBids = (id: string) => features.bids && takesBidNow(id, bids?.places ?? []);
   const loading = pages.isLoading;
   const failed = pages.isError && shown.length === 0;
   const onRetry = () => void pages.refetch();

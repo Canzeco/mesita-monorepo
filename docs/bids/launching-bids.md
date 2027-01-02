@@ -1,12 +1,30 @@
-# Bids are live, and how to close them
+# Bids are switched off, and how to bring them back
 
-Bids are in the MVP (Pato, 2026-12-21: "return bids system", "yes, both for the mvp"). Migration `20270209090000_bids_live.sql` (MESITA-7601) sets the `bids` flag true; it undoes `20270201090000_bids_off.sql`, which had kept them off since 2026-12-13. The Coming soon promo (MESITA-7224) is gone from the phone (MESITA-7599). Since MESITA-7662 (Pato, 2026-12-22) a bid is fixed: two sizes, a bonus that never moves, 10 minutes, Not now or Accept; production held no bid when the rule changed. This page says what is on, the whole system in one read, what is left after the switch, and how to close them.
+> **Not in the MVP** (Pato, 2027-01-02, MESITA-8235). Migration `20270212012000_bids_off_mvp.sql` sets the `bids` flag false. Nothing was deleted. **To bring it back:** a migration sets the flag true, `bids` goes to true for Mesita in `apps/mobile/shared/src/lib/app-features.ts`, and the other steps are in [Future › Bid Credits](../future/bids.md#steps-to-bring-it-back).
 
-## What a guest sees
+Bids have been off, on and off: off on 2026-12-13 (`20270201090000_bids_off.sql`), on since 2026-12-21 (`20270209090000_bids_live.sql`, MESITA-7601), off again on 2027-01-02. Production held no bid at the last switch. This page says what is off, what still runs, and the whole system in one read.
 
-- **Buy Credits** offers Bid after the three vouchers, on the Offers page of a place the bids read lists with a bid left; it opens Send a bid (`/pay/bid`) with that place picked. Pay has no Bid Credits tile and no card has a Bid Bonus (MESITA-7775).
-- **Tell me when it's ready** is gone with the Coming soon page (MESITA-7599), and its list with it (MESITA-7602, [The promo's list](#the-promos-list)).
-- **Places** see Bids in Business, on the web. The team's push goes to the Mesita Business phone app, or, while that app is paused, to the owner's Mesita app.
+## What is off
+
+- **Sending, accepting, Not now and changing the card** answer 404 `not_available` (`consumer-bid-send`, `business-bid-accept`, `business-bid-decline`, `consumer-bid-card`), and the team gets no bid push.
+- **The phone** has no Bid in Buy Credits, no Send a bid, Pick places or How it works, and no live bid on Pay. `/pay/bid`, `/pay/bid-how` and an old `bids_open` notification open Buy Credits. Builds installed before this already hide Bid, since the server lists no place that takes one.
+- **Business on the web** has no Bid Credits row in Partner › Prepaid Vouchers, and no live bids, How it works or count in Activity.
+- **mesita.ai** says Mesita Bids is not available yet, on the thesis page.
+
+## What still runs
+
+Money and records never depend on the flag:
+
+| What | How |
+| --- | --- |
+| The guest's Cancel | `consumer-bid-cancel` is never gated |
+| A bid past its time, or an Accept left halfway | the crons `expire-bids` and `settle-wallet` finish it |
+| Credit already won | spendable as before; a bonus still waiting lands on time; a refund or a dispute takes it back |
+| The guest's bid tickets | Tickets shows Bids to a guest who has any. `consumer-bids-list` answers their bids with no places, and 404 to a guest with none |
+| The place's past bids | Activity › Vouchers shows them at a place that was sent any. `business-bid-list` answers `live: []` with the history and the numbers, and 404 to a place with none; its `live` scope answers 404 |
+| The place's money | its Vouchers, Customers and Payouts records do not read the flag |
+| Mesita's view | Admin › Activity › Bids lists every bid |
+| The place's own Bids setting, and `bid_config` | kept as they were |
 
 ## Why one city first was the plan
 
@@ -18,7 +36,7 @@ While bids were off, the Coming soon page's **Tell me when it's ready** button s
 
 It ran once on 2026-12-21, after the switch: production held 0 guests in `bid_interest`, so it told nobody and sent nothing. Then the list went (MESITA-7602): the Edge Functions `consumer-bid-interest-get`, `consumer-bid-interest-save` and `admin-bid-interest-notify` are deleted from the repo and the cloud, with `_shared/wallet/bid-interest.ts` and the admin FAQ that counted the guests waiting. Once that deploy was live, migration `20270211100000_bid_interest_drop.sql` dropped the table and SQL `bid_interest_tell` (MESITA-7615), still with 0 rows; it waited for the deploy because a migration may drop only what the deployed functions no longer use. The same PR took `bid_interest` off the account close's personal rows (`delete-history-free.ts`).
 
-What stays: the notification kind `bids_open` (one per guest at most), in the kind list, the table's check and its one-per-guest index. Nothing writes the kind now. Its push switch `bids_open` and its sentence in `push-text.ts` stayed at first, then went too (MESITA-7954): no sender asked the switch or read the sentence, and the phone never read either, since it writes the row's words from its own catalog. The phone draws the row (MESITA-7607): Me › Notifications shows it in the app's language, and a tap on the row or on the push opens Pay › Send a bid ([Me › Notifications](../notifications/me-notifications.md)).
+What stays: the notification kind `bids_open` (one per guest at most), in the kind list, the table's check and its one-per-guest index. Nothing writes the kind now. Its push switch `bids_open` and its sentence in `push-text.ts` stayed at first, then went too (MESITA-7954): no sender asked the switch or read the sentence, and the phone never read either, since it writes the row's words from its own catalog. The phone draws the row (MESITA-7607): Me › Notifications shows it in the app's language, and a tap on the row or on the push opens Send a bid, or Buy Credits while bids are off ([Me › Notifications](../notifications/me-notifications.md)).
 
 ## The whole system in one read
 
@@ -35,21 +53,14 @@ What stays: the notification kind `bids_open` (one per guest at most), in the ki
 | The money | the place gets 95% and Mesita 5% once fee collection is on | [Mesita's fee on bids](mesitas-fee.md) |
 | Mesita's view | every bid, each place's answer and the money | [Admin › Activity › Bids](../admins/bids.md) |
 
-## After the switch
+## What must hold before they return
 
-Each still holds, because a bid fails without it:
+A bid fails without each of these:
 
-1. **Pushes reach phones.** A place has 10 minutes to answer and learns of a bid only by push. The Mesita Business phone app is paused (MESITA-8132), so it reaches the owner's Mesita app and opens the bid on business.mesita.ai; no phone has been seen to receive one yet.
+1. **Pushes reach phones.** A place has 10 minutes to answer and learns of a bid only by push. The Mesita Business phone app is paused (MESITA-8132), so the push reaches the owner's Mesita app and opens the bid on business.mesita.ai; no phone has been seen to receive one yet.
 2. **Places can be charged into.** A bid goes only to a place with Commerce on, its Stripe account charging, card payments on, its Bids switch on (`place_settings.bids`, on by default) and room in its balance limit for the bid's full credit.
 3. **The fee.** Mesita's 5% is collected only while `money_config.collect_fee` is on; the Bids pages follow it (MESITA-7595).
 
-Then, in this order:
-
-1. The migration reaches the cloud in the session that merges it (I-5).
-2. The guest landing says Bid Credits is live (MESITA-7600), merged with this switch.
-3. The guests in `bid_interest` are told: done 2026-12-21, 0 guests ([The promo's list](#the-promos-list)).
-4. The two `consumer-bid-interest-*` functions and the sender are deleted: done (MESITA-7602). The table and `bid_interest_tell` are dropped: done (MESITA-7615).
-
 ## Closing them
 
-A migration sets `feature_flags.bids` to false ([Feature flags](../operations/feature-flags.md)), or Admin › Flags. Every bid door then answers 404 except the guest's Cancel, so a live bid can always be taken back.
+A migration sets `feature_flags.bids` to false ([Feature flags](../operations/feature-flags.md)); no console page does it. Before it runs, read that no bid is `live` or `accepting`, or let the minute cron finish them. Never cancel or edit a bid by hand.

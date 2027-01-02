@@ -393,17 +393,20 @@ async function readBidPlaceNames(admin: SupabaseClient, ids: string[]): Promise<
 
 /** consumer-bids-list's body: the guest's bids, newest first, the numbers
  *  the send screen shows, and (MESITA-6543) the places Pick places lists
- *  and the names of the places on the bids. */
+ *  and the names of the places on the bids. With the `bids` flag off
+ *  (MESITA-8235) a guest who has bids still reads them, for their tickets,
+ *  with no place to send one to; a guest who has none gets 404. */
 export async function listGuestBids(admin: SupabaseClient, userId: string, nowMs = Date.now(), at: Coords | null = null): Promise<Response> {
-  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const on = await flagOn(admin, "bids");
   const { data, error } = await admin.from("wallet_bids").select(BID_COLUMNS).eq("consumer_id", userId)
     .order("created_at", { ascending: false }).limit(50);
   if (error) throw new Error(`wallet_bids: ${error.message}`);
   const rows = (data ?? []) as unknown as BidRow[];
+  if (!on && rows.length === 0) return json(NOT_AVAILABLE, 404);
   const rules = await readRules(admin);
   const [places, takers] = await Promise.all([
     bidPlaceLinks(admin, rows.map((r) => r.id)),
-    readBidPlaces(admin, userId, at, paymentsLivemode(), rules),
+    on ? readBidPlaces(admin, userId, at, paymentsLivemode(), rules) : [],
   ]);
   const named = new Set<string>();
   for (const links of places.values()) links.forEach((l) => named.add(l.place_id));

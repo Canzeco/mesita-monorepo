@@ -195,7 +195,7 @@ let handledTap: string | null = null;
  *  (MESITA-7738); a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
  *  credit_arrived, with a bid id) opens the bid's ticket; a push with a refund
  *  id (MESITA-7131) opens that Refund; bids_open (MESITA-7607) opens Send a
- *  bid; every other push
+ *  bid, or Buy Credits while bids are off; every other push
  *  opens Notifications. A route by its text only: this
  *  layer does not import the Business screens. */
 function tappedPushPath(data: unknown): string {
@@ -204,13 +204,14 @@ function tappedPushPath(data: unknown): string {
     && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/business/place/${d.place_id}/bids?open=${d.bid_id}`;
   }
-  if (features.bids && (d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
+  if (features.bidTickets && (d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/tickets/bid?id=${d.bid_id}`;
   }
   // MESITA-7131: locked credit and every notice of a Refund open it.
   if (typeof d.refund_id === "string" && UUID.test(d.refund_id)) return `/tickets/refund?id=${d.refund_id}`;
-  // MESITA-7607: bids opened, Send a bid.
-  if (features.bids && d.kind === "bids_open") return "/pay/bid";
+  // MESITA-7607: bids opened, Send a bid; Buy Credits while bids are off. Mesita
+  // Wallet never had bids.
+  if (features.bidTickets && d.kind === "bids_open") return features.bids ? "/pay/bid" : "/pay/places?door=prepay";
   return "/me/notifications";
 }
 

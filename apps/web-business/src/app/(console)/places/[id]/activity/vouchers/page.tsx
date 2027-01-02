@@ -14,11 +14,11 @@ export const metadata = { get title() { return word("common.label.vouchers"); } 
 // MESITA-8036: the bids live here too, under the period and over the
 // vouchers: the live ones to answer first, then every bid sent here. Bids had
 // a page of their own (MESITA-6781), and its address redirects here with its
-// ?open=. Behind the `bids` flag: off, this is the vouchers alone.
+// ?open=. While the `bids` flag is off (out of the MVP, MESITA-8235) only the
+// past bids show, and only at a place that was sent one.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  const bids = (await flagOn("bids")) ? <Bids placeId={id} searchParams={searchParams} /> : null;
-  return <MonitorPage placeId={id} kind="vouchers" page="vouchers" searchParams={searchParams} afterPeriod={bids} />;
+  return <MonitorPage placeId={id} kind="vouchers" page="vouchers" searchParams={searchParams} afterPeriod={<Bids placeId={id} searchParams={searchParams} />} />;
 }
 
 /** The place's bids. Any member reads them (business-bid-list); Accept is the
@@ -26,11 +26,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
  *  it greyed (MESITA-6944). */
 async function Bids({ placeId, searchParams }: { placeId: string; searchParams: SearchParams }) {
   const period = await pagePeriod(await searchParams);
-  const [r, identity] = await Promise.all([getBids(placeId, null, period), getIdentityCached()]);
+  const [r, identity, bidsOn] = await Promise.all([getBids(placeId, null, period), getIdentityCached(), flagOn("bids")]);
   if (!r.ok) return r.code === "not_available" ? null : <MonitorError code={r.code} error={r.error} retryHref={placeTabHref(placeId, "vouchers")} />;
   const me = identity.ok ? identity.data.places.find((p) => p.place_id === placeId && p.state === "owner") : undefined;
   // Mesita staff accept at any place, even one they are an editor of
   // (business-bid-accept's placeAccess puts staff first).
   const canAccept = (identity.ok && identity.data.isSuperAdmin) || me?.role === "owner" || me?.role === "editor";
-  return <PastBidsPanel placeId={placeId} data={r.data} period={period} canAccept={canAccept} />;
+  return <PastBidsPanel placeId={placeId} data={r.data} period={period} canAccept={canAccept} bidsOn={bidsOn} />;
 }
