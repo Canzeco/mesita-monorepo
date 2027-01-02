@@ -1,5 +1,6 @@
 // Writes shared/src/components/icon-nodes.ts from shared/assets/icons/*.svg, so `Icon` can
-// draw each one at any stroke weight. `--check` fails when the file is stale.
+// draw each one at any stroke weight. `--check` fails when the file is stale, or when
+// an icon is named in no source file (MESITA-8045): delete its .svg and run it again.
 //
 //   node scripts/sync-icons.mjs [--check]
 
@@ -67,12 +68,31 @@ ${lines.join("\n")}
 } satisfies Record<string, IconShape>;
 `;
 
+/** Every quoted word in the apps' sources, where an icon is asked for by name. */
+function namedInSource() {
+  const words = new Set();
+  for (const app of ["shared", "consumer", "business", "wallet"]) {
+    const src = join(root, "..", app, "src");
+    for (const file of readdirSync(src, { recursive: true })) {
+      if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file) || join(src, file) === to) continue;
+      for (const [, word] of readFileSync(join(src, file), "utf8").matchAll(/["'`]([a-z0-9-]+)["'`]/g)) words.add(word);
+    }
+  }
+  return words;
+}
+
 if (process.argv.includes("--check")) {
   if (readFileSync(to, "utf8") !== text) {
     console.error("ICONS STALE: src/components/icon-nodes.ts differs from assets/icons. Run: node scripts/sync-icons.mjs");
     process.exit(1);
   }
-  console.log(`icons: ${files.length} in sync`);
+  const named = namedInSource();
+  const unused = files.map((file) => file.slice(0, -4)).filter((name) => !named.has(name));
+  if (unused.length > 0) {
+    console.error(`ICONS UNUSED: no source names ${unused.join(", ")}. Delete each .svg from shared/assets/icons, then run: node scripts/sync-icons.mjs`);
+    process.exit(1);
+  }
+  console.log(`icons: ${files.length} in sync, all used`);
 } else {
   writeFileSync(to, text);
   console.log(`icons: wrote ${files.length}`);
