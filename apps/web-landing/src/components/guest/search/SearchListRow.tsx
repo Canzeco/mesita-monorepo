@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { Heart, Share2 } from "lucide-react";
 import Link from "next/link";
 import { PremierRosette, SizedImage } from "@mesita/place-profile";
-import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import { isReservable } from "@mesita/place-profile/lib/place-profile-actions";
 
 import { buttonLook } from "@/components/ui/button";
@@ -24,6 +23,7 @@ import { SeenBeacon } from "../home/SeenBeacon";
 import { usePlaceCopy } from "../place/copy";
 import { useSharePlace } from "../place/use-share-place";
 import { isPlainClick } from "./plain-click";
+import { PREPAY_STACK, PrepayWords } from "./PrepayWords";
 import { isLocated, placeKind } from "./search-pins";
 
 // ONE PLACE IN THE GUIDE'S LIST (MESITA-8156, MESITA-8176): a rounded photo,
@@ -33,7 +33,7 @@ import { isLocated, placeKind } from "./search-pins";
 //
 // From md ONE ROW IS OPEN and the rest are slim (Pato, MESITA-8261). A slim
 // row is a small photo, the name, the price, kind and zone, and the hours over
-// "Prepay +20%". The open one is a large photo with a big name and the place's
+// "Prepay · Up to 20%". The open one is a large photo with a big name and the place's
 // buttons: Reserve, Prepay, like and share. Premier is a seal by the name.
 // The open row is the selected place, or the list's first while none is.
 //
@@ -62,7 +62,7 @@ function OpenRowActions({ place }: { place: Place }) {
   const words = usePlaceCopy();
   const { onShare, sheet } = useSharePlace(place.name, place.slug || place.id);
   const { partner, pct } = placeKind(place);
-  const prepay = `${t("guest.search.prepay")} ${bonusPctWords(pct)}`;
+  const prepay = `${t("guest.search.prepay")}, ${t("guest.search.upToPct", { pct: String(pct) })}`;
   return (
     <span className="relative z-20 mt-3 hidden flex-col items-start gap-1 self-start md:flex min-[87.5rem]:mt-4">
       <span className="flex flex-wrap gap-2 empty:hidden">
@@ -83,10 +83,13 @@ function OpenRowActions({ place }: { place: Place }) {
               words: prepay,
               place: place.name,
             })}
-            className={buttonLook("buy", { size: "medium" })}
+            className={buttonLook("buy", {
+              size: "medium",
+              className: PREPAY_STACK,
+            })}
             data-prepay
           >
-            {prepay}
+            <PrepayWords pct={pct} />
           </a>
         ) : null}
       </span>
@@ -122,7 +125,8 @@ function SlimStatus({ place, className }: { place: Place; className: string }) {
       <PlaceOpenLine place={place} />
       {partner ? (
         <span className="text-ds-status-green-ink font-semibold whitespace-nowrap">
-          {t("guest.search.prepay")} {bonusPctWords(pct)}
+          {t("guest.search.prepay")} ·{" "}
+          {t("guest.search.upToPct", { pct: String(pct) })}
         </span>
       ) : null}
     </span>

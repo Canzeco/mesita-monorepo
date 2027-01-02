@@ -16,7 +16,6 @@ import {
   MAP_MINIMAL_STYLES,
   MAP_PIN_CURSOR,
 } from "@/lib/map-defaults";
-import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import type { Coords } from "@/lib/use-user-location";
 import { useT } from "@/i18n/useT";
@@ -147,12 +146,14 @@ export function SearchMapCanvas({
             mark: mark.kind === "emoji" ? mark.emoji : mark.text,
             premier: kind.premier,
             held,
-            bonus: kind.partner ? bonusPctWords(kind.pct) : null,
+            bonus: kind.partner
+              ? t("guest.search.upToPct", { pct: String(kind.pct) })
+              : null,
             z: pinZ(kind, held, rank) + 1,
           },
         ];
       }),
-    [located, selectedId],
+    [located, selectedId, t],
   );
 
   return (

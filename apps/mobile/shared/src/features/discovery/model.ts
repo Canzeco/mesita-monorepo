@@ -49,6 +49,10 @@ export type CatalogPlace = {
   closesAt?: string | null;
   timezone: string | null;
   distanceKm: number | null;
+  /** The neighborhood, on the card after the distance (MESITA-8274). */
+  zone?: string | null;
+  /** The three counts under the facts, null when not known (MESITA-8274). */
+  counts?: { google: number | null; instagram: number | null; facebook: number | null };
   isPremier: boolean;
   isAd: boolean;
   /** Reserve shows when the place takes reservations and has a phone. */
@@ -105,8 +109,8 @@ type Facts = {
   kind: string | null;
   price: string | null;
   open: { now: boolean; when: string | null } | null;
-  /** Kilometres only. The neighborhood stays off the card (MESITA-5041). */
-  distance: string | null;
+  /** "2.6 km · Centro": either one alone when the other is missing. */
+  where: string | null;
 };
 
 /** The words after Open or Closed. Tomorrow drops the clock so the row
@@ -136,7 +140,9 @@ function openFactOf(
 /** A card's lines. A fact that is missing drops; nothing is guessed. The
  *  web's cardFacts with enrichPlaceOverview's fallbacks. */
 export function factsOf(p: CatalogPlace): Facts {
-  const kind = p.category?.trim() && p.category.trim().toLowerCase() !== "undefined" ? p.category : null;
+  const category = p.category?.trim();
+  // Half a card is narrow: "Mexican restaurant" reads "Mexican" (MESITA-8274).
+  const kind = category && category.toLowerCase() !== "undefined" ? category.replace(/\s+restaurant$/i, "") : null;
   const km = p.distanceKm;
   // Rounded before the choice, so 9.95 to 9.99 read "10 km", never "10.0 km".
   const tenths = km === null ? 0 : Math.round(km * 10) / 10;
@@ -150,7 +156,7 @@ export function factsOf(p: CatalogPlace): Facts {
     // range. The place screen keeps the range.
     price: formatPlacePriceLevelSymbols(p.priceLevel),
     open: openFactOf(p),
-    distance,
+    where: [distance, p.zone?.trim()].filter(Boolean).join(" · ") || null,
   };
 }
 

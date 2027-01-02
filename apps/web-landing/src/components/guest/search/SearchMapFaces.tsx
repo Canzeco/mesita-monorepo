@@ -3,7 +3,7 @@
 // A PLACE'S PHOTO ON THE MAP (MESITA-8156, MESITA-8176): laid over its
 // marker's white disc (search-map-icons.ts), which keeps the tap. The ring is
 // white, gold for Premier; the tapped one wears an ink outline. A Partner
-// carries its own bonus, "+N%", in green under the photo. A marker's icon cannot hold a remote picture, so this is an overlay. A photo that fails
+// carries its best bonus, "Up to N%", in green under the photo. A marker's icon cannot hold a remote picture, so this is an overlay. A photo that fails
 // to load leaves the place's emoji or initial.
 //
 // The photos live in the markers' own pane, each one step over its disc
@@ -23,7 +23,7 @@ export type MapFace = {
   mark: string;
   premier: boolean;
   held: boolean;
-  /** The Partner's bonus as words ("+20%"), or nothing. */
+  /** The Partner's bonus as words ("Up to 20%"), or nothing. */
   bonus: string | null;
   /** Its place in the markers' stack. */
   z: number;
@@ -45,7 +45,7 @@ type Maps = {
 };
 
 const PILL =
-  "absolute top-[38px] left-1/2 -translate-x-1/2 rounded-full bg-(--ds-buy-credits) px-2 text-ds-caption-1 font-bold whitespace-nowrap text-(--ds-on-buy-credits) shadow-ds-card";
+  "absolute top-[38px] left-1/2 -translate-x-1/2 rounded-full bg-(--ds-buy-credits) px-1 text-ds-caption-2 font-bold whitespace-nowrap text-(--ds-on-buy-credits) shadow-ds-card";
 
 function faceElement(face: MapFace): HTMLElement {
   const el = document.createElement("div");

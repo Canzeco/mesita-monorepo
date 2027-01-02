@@ -10,7 +10,7 @@ export default function HomeLayout() {
   return (
     <Stack screenOptions={headerOptions}>
       {/* Dark words over Home's white band (MESITA-6967). */}
-      <Stack.Screen name="index" options={{ title: t("app.label.guide"), headerShown: false, statusBarStyle: "dark" }} />
+      <Stack.Screen name="index" options={{ title: t("app.label.home"), headerShown: false, statusBarStyle: "dark" }} />
     </Stack>
   );
 }

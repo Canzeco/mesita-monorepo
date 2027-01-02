@@ -115,6 +115,7 @@
       "listLabel": "Lugares en el mapa",
       "partner": "Partner",
       "prepay": "Prepay",
+      "upToPct": "Hasta {{pct}}%",
       "closeCard": "Cerrar",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",

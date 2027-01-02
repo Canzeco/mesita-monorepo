@@ -216,6 +216,7 @@ export type PlaceProfileCatalogKey =
   | "wordBonus"
   | "wordOffersAt"
   | "wordPrepayUpTo"
+  | "wordUpToPct"
   | "wordTheRestaurant";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
@@ -399,6 +400,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBonus: "Bonus",
     wordOffersAt: "Offers at {place}: {offers}",
     wordPrepayUpTo: "Prepay up to",
+    wordUpToPct: "Up to {pct}%",
     wordTheRestaurant: "The restaurant",
   },
   "es-MX": {
@@ -580,6 +582,7 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     wordBonus: "Bonus",
     wordOffersAt: "Offers at {place}: {offers}",
     wordPrepayUpTo: "Prepay up to",
+    wordUpToPct: "Hasta {pct}%",
     wordTheRestaurant: "El restaurante",
   },
 };

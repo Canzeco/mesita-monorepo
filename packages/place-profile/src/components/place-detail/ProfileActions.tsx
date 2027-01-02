@@ -23,7 +23,6 @@ import { mesitaRowState, prepayPct } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY } from "../../lib/money";
 import { creditsRow } from "../../lib/credits-row";
 import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
-import { bonusPctWords } from "../../lib/offers";
 import { buildDirectionsUrl } from "../../lib/maps-link";
 import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 
@@ -34,7 +33,7 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 //   [ Like ] [ Maps ] [ Contact ] [ Share ] [ More ]     dark grey, glyph over label
 //   [            Credits            MX$120 ]              pinned, only with credit here
 //   [ Reserve ]                                          pinned, solid buttons
-//   [ Prepay (+10%) ]                                   or [ Bid (+30%) ], blue
+//   [ Prepay / Up to 20% ]                               or [ Bid (+30%) ], blue
 //
 // More is the fifth tile (Pato, 2026-12-28, MESITA-8120: "never put the ...
 // always simply put the more"; it said Claim since MESITA-7221). It opens the
@@ -274,11 +273,11 @@ export function ProfileActions({
  *  MESITA-7659 put it in place of the Buy Credits button). Reserve is black,
  *  the row's full width, shown where the place takes bookings (or the guest
  *  holds a table here: then it says Booking or Booked and the time). Directly
- *  under it, with its width, height, corner and gap, "Prepay" and a small
- *  tag with the percent, "+10%", green with dark words (Pato, 2026-12-30,
- *  MESITA-8176: the action first; it said "+10% Buy Bonus"). The tag is the
- *  highest bonus among the vouchers on sale here, and the button
- *  opens the buy page. With
+ *  under it, with its width, height, corner and gap, "Prepay" over a
+ *  small "Up to 20%", green with dark words, as on the phone. NEVER A FLAT
+ *  "+20%" (Pato, 2027-01-02, MESITA-8276: "that is a lie"): the number is the
+ *  highest bonus among the vouchers on sale here, and a smaller one gives
+ *  less. The button opens the buy page. With
  *  neither button nothing is drawn. */
 export function MesitaActions({
   place,
@@ -323,8 +322,8 @@ export function MesitaActions({
       {buyPct > 0 ? (
         <div className="grid grid-cols-1 gap-2" data-bonus-strip>
           <BonusButton
-            pct={buyPct}
             word={t("wordPrepay")}
+            upTo={t("wordUpToPct", { pct: buyPct })}
             onClick={onBuy}
             ariaLabel={t("wordPrepayAtSpoken", { place: place.name, pct: buyPct })}
             mark={needsApp(actions, "offers")}
@@ -355,16 +354,16 @@ const RESERVE_BUTTON = "bg-ds-ink text-ds-on-dark";
 const BUY_BUTTON = "bg-ds-buy-credits text-ds-on-buy-credits";
 
 /** THE PREPAY BUTTON (MESITA-8176): Reserve's 52px,
- *  corner and type, the word first, then the percent in a small white tag. */
+ *  corner and type, the word over its small "Up to N%". */
 function BonusButton({
-  pct,
   word,
+  upTo,
   onClick,
   ariaLabel,
   mark,
 }: {
-  pct: number;
   word: string;
+  upTo: string;
   onClick?: () => void;
   ariaLabel: string;
   mark: boolean;
@@ -376,13 +375,13 @@ function BonusButton({
       aria-label={ariaLabel}
       data-bonus-button="buy"
       className={cn(
-        "relative flex h-13 min-w-0 items-center justify-center gap-ds-sm rounded-ds-lg px-2 text-ds-subhead font-bold whitespace-nowrap transition hover:opacity-90 active:scale-[0.99]",
+        "relative flex h-13 min-w-0 flex-col items-center justify-center rounded-ds-lg px-2 text-ds-subhead font-bold whitespace-nowrap transition hover:opacity-90 active:scale-[0.99]",
         BUY_BUTTON,
       )}
     >
       {mark ? <NeedsAppMark /> : null}
-      <span className="truncate">{word}</span>
-      <span className="bg-ds-paper text-ds-buy-credits-ink shrink-0 rounded-ds-full px-2 py-0.5 text-ds-footnote font-bold tabular-nums">{bonusPctWords(pct)}</span>
+      <span className="max-w-full truncate">{word}</span>
+      <span className="max-w-full truncate text-ds-caption-1 font-normal tabular-nums">{upTo}</span>
     </button>
   );
 }
