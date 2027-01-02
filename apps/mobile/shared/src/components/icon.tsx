@@ -56,7 +56,7 @@ const CHECK = "M10.54 16.2 6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 
 export function PremierSeal({
   size = 20,
   color = colors.premier,
-  check = colors.onInk,
+  check = colors.premierInk,
 }: {
   size?: number;
   color?: string;

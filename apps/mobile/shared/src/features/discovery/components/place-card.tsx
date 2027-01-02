@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Line } from "react-native-svg";
 
-import { Icon, type IconName } from "@/components/icon";
+import { Icon, type IconName, PremierSeal } from "@/components/icon";
 import { Text } from "@/components/text";
 import i18n from "@/lib/i18n/config";
 import { notePremierAd } from "@/lib/track";
@@ -182,21 +182,21 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   );
 }
 
-/** Premier, pink, and Partner, green, each with its mark. */
+/** Premier, gold, and Partner, green, each with the seal in dark (MESITA-8270). */
 function Tags({ premier, partner }: { premier: boolean; partner: boolean }) {
   if (!premier && !partner) return null;
   return (
     <View style={styles.tags}>
-      {premier ? <Tag icon="star-filled" word={placeWord("wordPremier")} ground={colors.reserve} ink={colors.ink} /> : null}
-      {partner ? <Tag icon="card" word={placeWord("wordPartner")} ground={colors.prepay} ink={colors.onPrepay} /> : null}
+      {premier ? <Tag word={placeWord("wordPremier")} ground={colors.premierGold} ink={colors.premierInk} /> : null}
+      {partner ? <Tag word={placeWord("wordPartner")} ground={colors.prepay} ink={colors.onPrepay} /> : null}
     </View>
   );
 }
 
-function Tag({ icon, word, ground, ink }: { icon: IconName; word: string; ground: string; ink: string }) {
+function Tag({ word, ground, ink }: { word: string; ground: string; ink: string }) {
   return (
     <View style={[styles.tag, { backgroundColor: ground }]} accessible accessibilityLabel={word}>
-      <Icon strokeWidth={2} name={icon} size={12} color={ink} />
+      <PremierSeal size={12} color={ink} check={ground} />
       <Text numberOfLines={1} style={[styles.tagWord, { color: ink }]}>{word}</Text>
     </View>
   );

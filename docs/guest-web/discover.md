@@ -14,8 +14,8 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 | --- | --- | --- |
 | Normal | its round photo in a white ring | no tag |
 | Partner | that photo with "+N%" in green under it | the green **Partner** tag |
-| Premier | its photo in a pink ring | the pink **Premier** tag |
-| Premier + Partner | the pink ring and the "+N%" | both tags |
+| Premier | its photo in a gold ring | the gold **Premier** tag |
+| Premier + Partner | the gold ring and the "+N%" | both tags |
 
 **The room rule** (`pickPhotoPins`): a place is its photo wherever the photo has room at this zoom, the better ranked place first. A place without room, or with no photo, is a dot (ink, or green for a Partner) until the visitor zooms in. Premier always keeps its disc, with its emoji when it has no photo.
 

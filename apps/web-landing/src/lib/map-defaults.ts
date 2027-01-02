@@ -128,9 +128,9 @@ const MAP_WHITE = DS_COLOR.paper;
 export const MAP_NORMAL_PIN: MapPinLook = { fill: MAP_INK, stroke: MAP_WHITE, strokeWeight: 2, radius: 6, size: MAP_PIN_HIT_SIZE };
 /** A Mesita Partner: 22px, voucher green. */
 export const MAP_PARTNER_PIN: MapPinLook = { fill: DS_COLOR["buy-credits"], stroke: MAP_WHITE, strokeWeight: 3, radius: 9.5, size: MAP_PIN_HIT_SIZE };
-/** A Premier place: a 48px white disc in a pink ring, its photo laid on it
+/** A Premier place: a 48px white disc in a gold ring, its photo laid on it
  *  (SearchMapFaces). */
-export const MAP_PREMIER_PIN: MapPinLook = { fill: MAP_WHITE, stroke: DS_COLOR.tint, strokeWeight: 3, radius: 22.5, size: 60 };
+export const MAP_PREMIER_PIN: MapPinLook = { fill: MAP_WHITE, stroke: DS_COLOR["premier-gold"], strokeWeight: 3, radius: 22.5, size: 60 };
 /** You. The system's `map-you`: the one blue on the screen. */
 export const MAP_YOU_PIN: MapPinLook = { fill: DS_COLOR["map-you"], stroke: MAP_WHITE, strokeWeight: 1.25, radius: 7, size: MAP_PIN_HIT_SIZE };
 /** How much the tapped pin grows; it keeps its colour (MESITA-7136). */

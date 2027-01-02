@@ -43,12 +43,12 @@ export const PROFILE_STATS_GRID_CLASS = "grid min-w-0 flex-1 grid-cols-3 gap-2";
 /** The facts: outlined boxes, 8px apart, wrapping. */
 export const PROFILE_FACTS_ROW_CLASS = "flex flex-wrap items-center gap-2";
 
-/** PINK, DARK WORDS (Pato, 2026-12-22, MESITA-7659): the cards' Premier pill,
- *  one line; it was gold (MESITA-5095). */
+/** GOLD, DARK WORDS (Pato, 2027-01-02, MESITA-8270): the cards' Premier pill,
+ *  one line; it was pink (MESITA-7659). */
 function PremierFact({ className }: { className?: string }) {
   return (
-    <ProfileFact data-profile-premier className={cn("border-ds-tint bg-ds-tint text-ds-on-tint whitespace-nowrap", className)}>
-      <PremierRosette decorative className="h-4 w-4" fill="var(--ds-ink)" check="var(--ds-paper)" />
+    <ProfileFact data-profile-premier className={cn("border-ds-premier-gold bg-ds-premier-gold text-ds-premier-ink whitespace-nowrap", className)}>
+      <PremierRosette decorative className="h-4 w-4" fill="var(--ds-premier-ink)" check="var(--ds-premier-gold)" />
       {PREMIER_TAG}
     </ProfileFact>
   );

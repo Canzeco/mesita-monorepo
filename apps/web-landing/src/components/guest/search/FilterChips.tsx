@@ -1,8 +1,8 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
-import { CreditCard, LayoutGrid } from "lucide-react";
-import { PremierRosette } from "@mesita/place-profile";
+import { LayoutGrid } from "lucide-react";
+import { PartnerRosette, PremierRosette } from "@mesita/place-profile";
 
 import { useT } from "@/i18n/useT";
 import type { FamilyKey } from "@/lib/place-families";
@@ -56,7 +56,7 @@ export function FilterChips({
       onClick={onClick}
       data-family-on={(isFamily && on) || undefined}
       className={cn(
-        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-1.5 md:px-0 md:py-0.5 md:text-ds-footnote",
+        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group text-ds-subhead md:text-ds-footnote flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-1.5 md:px-0 md:py-0.5",
         on
           ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
           : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
@@ -100,25 +100,14 @@ export function FilterChips({
         "premier",
         kind === "premier",
         () => pick("premier"),
-        <PremierRosette
-          decorative
-          className="size-[18px] md:size-6"
-          fill="var(--ds-tint)"
-        />,
+        <PremierRosette decorative className="size-[18px] md:size-6" />,
         t("guest.search.kinds.premier"),
       )}
       {chip(
         "partner",
         kind === "partner",
         () => pick("partner"),
-        <CreditCard
-          aria-hidden
-          className={cn(
-            "text-ds-positive size-[18px] md:size-6",
-            kind === "partner" && "text-(--ds-buy-credits)",
-          )}
-          strokeWidth={2.4}
-        />,
+        <PartnerRosette className="size-[18px] md:size-6" />,
         t("guest.search.kinds.partner"),
       )}
       {FILTERABLE_PLACE_FAMILIES.map(({ key, emoji }) =>
@@ -126,7 +115,10 @@ export function FilterChips({
           key,
           family === key,
           () => toggleMapFamily(key),
-          <span aria-hidden className="text-ds-body leading-none md:text-ds-title-2">
+          <span
+            aria-hidden
+            className="text-ds-body md:text-ds-title-2 leading-none"
+          >
             {emoji}
           </span>,
           t(`guest.search.families.${key}`),

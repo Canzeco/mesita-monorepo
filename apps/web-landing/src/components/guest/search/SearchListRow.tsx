@@ -251,7 +251,6 @@ export function SearchListRow({
               <PremierRosette
                 decorative
                 className="size-5"
-                fill="var(--ds-tint)"
               />
               <span className="sr-only">{t("home.card.premierTag")}</span>
             </span>
