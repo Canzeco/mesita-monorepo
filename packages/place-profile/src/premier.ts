@@ -8,13 +8,6 @@
 // Premier place tagged "Premier"; owners read Pro "shows up higher" and Max
 // "shows up highest". The ranking's multipliers stay internal.
 
-/** The plan behind each `boost_tier`. */
-export const PREMIER_LEVELS: Readonly<Record<1 | 2, string>> = {
-  // MESITA-6696: Premier is one plan; 2 (Max) is only old days running out.
-  1: "Premier",
-  2: "Max",
-};
-
 /** The place's Premier tier, 0 when it is not Premier. An absent or odd
  *  `boost_tier` reads as 0: understating beats promising a mark that is not
  *  there. */

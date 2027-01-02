@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PlaceMoney } from "../place-detail";
-import { offerSlides, prepayPreviewPct, previewOrder, previewVoucherOf } from "./offers";
+import { offerSlides, previewOrder, previewVoucherOf } from "./offers";
 import { mesitaRowState, PREPAY_PAUSED } from "./mesita-row";
 
 const BASE: PlaceMoney = {
@@ -115,10 +115,6 @@ describe("the Prepay preview", () => {
     expect(previewVoucherOf({ sell: ["voucher_200"] })).toBe("voucher_200");
     expect(previewVoucherOf({ sell: [] })).toBeNull();
     expect(previewVoucherOf({ sell: ["voucher_5000"], vouchers_on_sale: false })).toBeNull();
-    // "Prepay N%" is that voucher's bonus.
-    const pct = { voucher_200: 10, voucher_1000: 20, voucher_5000: 20 };
-    expect(prepayPreviewPct({ sell: ["voucher_200", "voucher_5000"], voucher_pct: pct })).toBe(20);
-    expect(prepayPreviewPct({ sell: ["voucher_200", "voucher_1000"], voucher_pct: pct })).toBe(10);
   });
 
   it("walks Admin's preview order and never hides a voucher on a bad order (MESITA-5158)", () => {

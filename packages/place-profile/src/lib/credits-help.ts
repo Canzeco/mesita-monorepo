@@ -75,11 +75,6 @@ export function creditsOwedBy(locale: string | null | undefined, place: string |
   return placeProfileWord(locale, "creditsOwedBy", { place: name });
 }
 
-const ENGLISH = creditsHelp("en");
-
-/** The in-person rule in English. */
-export const IN_PERSON: { readonly title: string; readonly text: string } = ENGLISH.inPerson;
-
 /** THE TWO LEGAL LINES (MESITA-5655, Genesis B6): the no-refund statement and
  *  the invoice line, in English and Spanish. The server sends them from
  *  money_config.checkout_copy (Admin › Offers edits them, MESITA-5600) on the
@@ -134,4 +129,4 @@ export function checkoutLines(
 }
 
 /** Settings › FAQs, in English. */
-export const CREDITS_FAQS: readonly { q: string; a: string }[] = ENGLISH.faqs;
+export const CREDITS_FAQS: readonly { q: string; a: string }[] = creditsHelp("en").faqs;
