@@ -34,9 +34,10 @@
 //
 // A MAP FIRST (MESITA-8176, Pato: "quiero que sea un mapa. No me gustaria que
 // sea como un catalogo de lugares muertos"). From md, a white panel is the
-// left half, from the header to the floor (Pato, MESITA-8197): the search
-// field and All cities, the line of cities, the filters, the list and Add a
-// place. The map is the other half, with nothing over it. On a phone, the map fills the screen, the search field and the chips over the
+// left half (Pato, MESITA-8197): the search field, the filters, the list and
+// Add a place. The map is the other half, with nothing over it. The line of
+// cities and All cities go across the page over both, since a city moves both
+// (MESITA-8260). On a phone, the map fills the screen, the search field and the chips over the
 // top and the list in a sheet over the foot (use-phone-sheet.ts). A tapped pin
 // or row shows the place's card on the map (MapPlaceCard.tsx).
 
@@ -591,17 +592,20 @@ export function SearchClient({
     </div>
   );
 
-  // THE PANEL'S TOP, FROM md (MESITA-8197): the field with All cities at its
-  // right, then the cities in one line. Drawn before the page knows it is wide,
-  // so the server sends the city links.
-  const panelBar = (
+  // THE CITIES, FROM md (MESITA-8260, Pato's pick of five designs): one line
+  // across the page, over the list and the map, with All cities at its end.
+  // Drawn before the page knows it is wide, so the server sends the city links.
+  const cityBand = (
     <div
-      className="hidden shrink-0 items-center gap-2.5 px-5 pt-[18px] md:flex lg:px-8"
-      data-search-bar-row={wide || undefined}
+      className="border-ds-separator bg-ds-paper hidden h-(--cities) shrink-0 items-center gap-4 border-b pr-5 md:flex lg:pr-8"
+      data-city-band
     >
-      <div className="bg-ds-fill has-[input:focus]:ring-ds-ink flex h-[52px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
-        {wide ? field : null}
-      </div>
+      <CityLine
+        activeId={named?.id ?? null}
+        order={cityOrder}
+        hrefOf={hrefOf}
+        onPick={pickCity}
+      />
       <CityMenu
         activeId={named?.id ?? null}
         order={cityOrder}
@@ -612,158 +616,164 @@ export function SearchClient({
         areas={areas.rows.filter(isArea)}
         busy={areas.busy}
         onArea={(area) => void goToLocation(area, areas)}
-        // The words need the narrow bar's whole width.
-        className={querying ? "max-lg:hidden" : undefined}
       />
+    </div>
+  );
+
+  // The panel's top from md: the search field alone.
+  const panelBar = (
+    <div
+      className="hidden shrink-0 items-center px-5 pt-[18px] md:flex lg:px-8"
+      data-search-bar-row={wide || undefined}
+    >
+      <div className="bg-ds-fill has-[input:focus]:ring-ds-ink flex h-[52px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
+        {wide ? field : null}
+      </div>
     </div>
   );
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" data-search-grid>
       <PhoneMesitaHeader />
-      {/* `--sheet-peek`: how much of a phone's lowered sheet shows. The map
+      {/* `--cities`: the height of the line of cities, lower on a phone on its
+          side. All cities opens under it, inside this box. */}
+      <div className="relative flex min-h-0 flex-1 flex-col [--cities:57px] [@media(max-height:499px)]:[--cities:45px]">
+        {cityBand}
+        {/* `--sheet-peek`: how much of a phone's lowered sheet shows. The map
           ends there, so Google's own mark stays in sight. */}
-      <div className="bg-ds-fill relative min-h-0 flex-1 [--panel:50%] [--sheet-peek:236px] max-md:overflow-clip">
-        <div
-          ref={mapFrameRef}
-          inert={raised}
-          className="absolute inset-x-0 top-0 bottom-(--sheet-peek) isolate overflow-hidden md:bottom-0 md:left-(--panel)"
-        >
-          <SearchMap
-            apiKey={apiKey}
-            places={catalog}
-            dots={mapDots}
-            userLocation={userLocation}
-            chosenLocation={opening ?? chosen}
-            selectedId={selectedId}
-            searching={catalogLoading}
-            cameraIntent={cameraIntent ?? openingIntent}
-            card={
-              selectedPlace ? (
-                <MapPlaceCard place={selectedPlace} onClose={closeCard} />
-              ) : null
-            }
-            onTapPlacePin={handleTapPlacePin}
-            onTapMap={() => setSelectedId(null)}
-            onFirstViewport={onFirstViewport}
-            onMapFailed={handleMapFailed}
-            onUserViewport={onUserViewport}
-            onCameraMoveStart={clearPendingReload}
-          />
-        </div>
-        {wide ? null : phoneTop}
-        <section
-          ref={panelRef}
-          aria-label={t("guest.search.listLabel")}
-          className={cn(
-            "bg-ds-paper md:border-ds-separator absolute flex min-h-0 flex-col md:inset-y-0 md:left-0 md:z-20 md:w-(--panel) md:border-r",
-            resultsOpen
-              ? "max-md:inset-0 max-md:z-[25] max-md:pt-[66px]"
-              : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-[26px] motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
-            !resultsOpen &&
-              !raised &&
-              "max-md:[transform:translateY(calc(100%_-_var(--sheet-peek)))] max-md:touch-none",
-          )}
-          {...sheetProps}
-          // A mouse drags the sheet, never a link or a photo out of it.
-          onDragStart={(e) => {
-            if (asSheet) e.preventDefault();
-          }}
-          // The Tab key may land on a row below the peek.
-          onFocusCapture={(e) => {
-            if (
-              asSheet &&
-              e.target.matches(":focus-visible") &&
-              e.target.closest("[data-search-list]")
-            )
-              setRaised(true);
-          }}
-          data-search-panel
-        >
-          {asSheet ? (
-            <button
-              type="button"
-              onClick={() => setRaised((v) => !v)}
-              aria-expanded={raised}
-              aria-label={t(`guest.search.sheet.${raised ? "map" : "list"}`)}
-              className="focus-visible:ring-ds-ink flex h-11 w-full shrink-0 cursor-pointer touch-none items-center justify-center rounded-t-[26px] outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
-              data-sheet-handle
-            >
-              <span
-                aria-hidden
-                className="bg-ds-separator h-[5px] w-10 rounded-full"
-              />
-            </button>
-          ) : null}
-          {panelBar}
-          {/* Away while the visitor types: the results are not one city's. */}
-          {wide && resultsOpen ? null : (
-            <CityLine
-              activeId={named?.id ?? null}
-              order={cityOrder}
-              hrefOf={hrefOf}
-              onPick={pickCity}
+        <div className="bg-ds-fill relative min-h-0 flex-1 [--panel:50%] [--sheet-peek:236px] max-md:overflow-clip">
+          <div
+            ref={mapFrameRef}
+            inert={raised}
+            className="absolute inset-x-0 top-0 bottom-(--sheet-peek) isolate overflow-hidden md:bottom-0 md:left-(--panel)"
+          >
+            <SearchMap
+              apiKey={apiKey}
+              places={catalog}
+              dots={mapDots}
+              userLocation={userLocation}
+              chosenLocation={opening ?? chosen}
+              selectedId={selectedId}
+              searching={catalogLoading}
+              cameraIntent={cameraIntent ?? openingIntent}
+              card={
+                selectedPlace ? (
+                  <MapPlaceCard place={selectedPlace} onClose={closeCard} />
+                ) : null
+              }
+              onTapPlacePin={handleTapPlacePin}
+              onTapMap={() => setSelectedId(null)}
+              onFirstViewport={onFirstViewport}
+              onMapFailed={handleMapFailed}
+              onUserViewport={onUserViewport}
+              onCameraMoveStart={clearPendingReload}
             />
-          )}
-          {/* The filters' room is kept until the page knows it is wide. */}
-          {!wide ? (
-            <div className="border-ds-separator hidden h-[107px] shrink-0 border-b md:block" />
-          ) : resultsOpen ? null : (
-            <div className="border-ds-separator flex h-[107px] shrink-0 border-b">
-              {filterRow}
-            </div>
-          )}
-          {fetchFailed ? (
-            <div className="shrink-0 px-4 py-2 md:px-5 lg:px-8">
-              <SearchAreaFailed onRetry={retryCatalog} />
-            </div>
-          ) : null}
-          {resultsOpen ? (
-            <div
-              className="flex min-h-0 flex-1 flex-col pb-2"
-              data-search-results
-            >
-              <SearchResultsPanel
-                matches={matches}
-                rows={suggest.rows}
-                busy={suggest.busy}
-                failed={suggest.failed}
-                onSelect={handlePickResult}
-                onOpen={openPlace}
-                onOpenMesita={(row) => {
-                  suggest.newSession();
-                  if (row.mesita) {
-                    router.push(placeHref(row.mesita.slug || row.mesita.id), {
-                      scroll: false,
-                    });
-                  }
-                }}
-                onAdd={(row) => void startAdd(row)}
-                onLocation={(row) => void goToLocation(row, suggest)}
-                onClearSearch={() => setQuery("")}
-              />
-            </div>
-          ) : (
-            <>
-              <SearchListPanel
-                places={catalog}
-                wide={wide}
-                kind={kind}
-                family={family !== null}
-                onShowAll={showAll}
-                cityName={city?.name ?? null}
-                heading={heading}
-                loading={catalogLoading}
-                failed={fetchFailed}
-                selectedId={selectedId}
-                selectFirst={wide && !mapFailed}
-                scrolls={wide || raised}
-                onSelect={select}
-              />
-              {nothingHere ? null : <PanelAddPlace />}
-            </>
-          )}
-        </section>
+          </div>
+          {wide ? null : phoneTop}
+          <section
+            ref={panelRef}
+            aria-label={t("guest.search.listLabel")}
+            className={cn(
+              "bg-ds-paper md:border-ds-separator absolute flex min-h-0 flex-col md:inset-y-0 md:left-0 md:z-20 md:w-(--panel) md:border-r",
+              resultsOpen
+                ? "max-md:inset-0 max-md:z-[25] max-md:pt-[66px]"
+                : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-[26px] motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
+              !resultsOpen &&
+                !raised &&
+                "max-md:[transform:translateY(calc(100%_-_var(--sheet-peek)))] max-md:touch-none",
+            )}
+            {...sheetProps}
+            // A mouse drags the sheet, never a link or a photo out of it.
+            onDragStart={(e) => {
+              if (asSheet) e.preventDefault();
+            }}
+            // The Tab key may land on a row below the peek.
+            onFocusCapture={(e) => {
+              if (
+                asSheet &&
+                e.target.matches(":focus-visible") &&
+                e.target.closest("[data-search-list]")
+              )
+                setRaised(true);
+            }}
+            data-search-panel
+          >
+            {asSheet ? (
+              <button
+                type="button"
+                onClick={() => setRaised((v) => !v)}
+                aria-expanded={raised}
+                aria-label={t(`guest.search.sheet.${raised ? "map" : "list"}`)}
+                className="focus-visible:ring-ds-ink flex h-11 w-full shrink-0 cursor-pointer touch-none items-center justify-center rounded-t-[26px] outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+                data-sheet-handle
+              >
+                <span
+                  aria-hidden
+                  className="bg-ds-separator h-[5px] w-10 rounded-full"
+                />
+              </button>
+            ) : null}
+            {panelBar}
+            {/* The filters' room is kept until the page knows it is wide. */}
+            {!wide ? (
+              <div className="border-ds-separator hidden h-[107px] shrink-0 border-b md:block" />
+            ) : resultsOpen ? null : (
+              <div className="border-ds-separator flex h-[107px] shrink-0 border-b">
+                {filterRow}
+              </div>
+            )}
+            {fetchFailed ? (
+              <div className="shrink-0 px-4 py-2 md:px-5 lg:px-8">
+                <SearchAreaFailed onRetry={retryCatalog} />
+              </div>
+            ) : null}
+            {resultsOpen ? (
+              <div
+                className="flex min-h-0 flex-1 flex-col pb-2"
+                data-search-results
+              >
+                <SearchResultsPanel
+                  matches={matches}
+                  rows={suggest.rows}
+                  busy={suggest.busy}
+                  failed={suggest.failed}
+                  onSelect={handlePickResult}
+                  onOpen={openPlace}
+                  onOpenMesita={(row) => {
+                    suggest.newSession();
+                    if (row.mesita) {
+                      router.push(placeHref(row.mesita.slug || row.mesita.id), {
+                        scroll: false,
+                      });
+                    }
+                  }}
+                  onAdd={(row) => void startAdd(row)}
+                  onLocation={(row) => void goToLocation(row, suggest)}
+                  onClearSearch={() => setQuery("")}
+                />
+              </div>
+            ) : (
+              <>
+                <SearchListPanel
+                  places={catalog}
+                  wide={wide}
+                  kind={kind}
+                  family={family !== null}
+                  onShowAll={showAll}
+                  cityName={city?.name ?? null}
+                  heading={heading}
+                  loading={catalogLoading}
+                  failed={fetchFailed}
+                  selectedId={selectedId}
+                  selectFirst={wide && !mapFailed}
+                  scrolls={wide || raised}
+                  onSelect={select}
+                />
+                {nothingHere ? null : <PanelAddPlace />}
+              </>
+            )}
+          </section>
+        </div>
       </div>
       <LocalDialog
         open={adding !== null}

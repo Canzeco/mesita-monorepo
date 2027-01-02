@@ -21,15 +21,16 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 
 ## From `md`: the panel and the clean map
 
-**The panel** is the page's left half, from the header to the floor, white, with no margin (Pato, MESITA-8197). From its top:
+**The cities** are one line across the page, under the header and over both the list and the map (Pato, MESITA-8260): a flag and a name each, sliding sideways, with **All cities** always in sight at its end.
 
-- **The search field**, with **All cities** at its right.
-- **The cities**, one line that slides, a flag and a name each (`CityLine.tsx`).
+**The panel** is the page's left half under that line, down to the floor, white, with no margin (Pato, MESITA-8197). From its top:
+
+- **The search field**.
 - **The filters**, circles in one line that slides.
 - **The list**, scrolling.
 - **Add a place**, at its foot, to `/add`.
 
-While the visitor types, results replace the cities, the filters and the list.
+While the visitor types, results replace the filters and the list.
 
 The map is the other half and stays clean: only its places, its ring, the card, Google's mark and, at the foot's right, the zoom buttons, which reload the map.
 
@@ -80,7 +81,7 @@ From `md` it sits under its pin, over or beside it when there is no room, always
 The list is fixed in `lib/cities.ts`: the phone app's 24 cities (MESITA-7137, MESITA-7467) under three continents, no counts. No city in China is listed, because Mesita is blocked there. Each wears its country's flag, drawn in `CountryFlag.tsx` because Windows has no flag emoji.
 
 - **From `md`, the line of cities** (`CityLine.tsx`): all 24, those with places first (Monterrey when the counts are missing), a line under the one the map is in. Each is a real link to its page, in the HTML (MESITA-8167).
-- **From `md`, All cities** (`CityMenu.tsx`) is a quick search (MESITA-8194): a **City or area** field takes the bar's place, over every city by continent, Mexico first (MESITA-7403), over the whole panel. Typing filters by city or country, accents ignored, then lists the areas Google finds (`isArea`: no address or business). The arrow keys and Enter work; Escape, its X or a click outside closes it.
+- **From `md`, All cities** (`CityMenu.tsx`) is a quick search (MESITA-8194): it opens under the line, over the list and the map, a **City or area** field and every city by continent, Mexico first (MESITA-7403). Typing filters by city or country, accents ignored, then lists the areas Google finds (`isArea`: no address or business). The arrow keys and Enter work; Escape, its X or a click outside closes it.
 - **Below `md`, the city modal** (`CitiesModal`), opened by the city button: a pill per continent, then a grid of its cities.
 
 A pick frames the city's circle and loads exactly that circle (MESITA-6912): a city is its centre and a circle that covers it (`radiusKm`, 25 km unless the city names a wider one). The address becomes the city's, in place: Back leaves the Guide, and the map, filter and list stay (MESITA-8167). Once the visitor moves the map, the city marked is the listed one the map's middle is in, else none (a phone's button says "Cities").
