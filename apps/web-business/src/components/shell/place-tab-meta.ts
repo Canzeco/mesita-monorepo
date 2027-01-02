@@ -8,7 +8,6 @@ import {
   BankIcon,
   CalendarCheckIcon,
   ChartBarIcon,
-  CodeIcon,
   CreditCardIcon,
   EyeIcon,
   HeartIcon,
@@ -67,11 +66,10 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   payments: { get label() { return word("tabs.label.partner"); }, icon: HandshakeIcon },
   // The place's own Mesita card (MESITA-7758): not available yet, its page says so.
   card: { get label() { return word("tabs.label.card"); }, icon: CreditCardIcon },
-  // Coming soon pages, the same at every place (MESITA-8162).
+  // Partner's Google: coming soon, the same at every place (MESITA-8162, MESITA-8255).
   google: { get label() { return word("tabs.label.google"); }, icon: GoogleLogoIcon },
-  developers: { get label() { return word("tabs.label.developers"); }, icon: CodeIcon },
-  // Settings (MESITA-7660): the place's team (MESITA-7554) and, for its
-  // owner, Transfer and Remove.
+  // Settings (MESITA-7660): the place's team (MESITA-7554), for its
+  // owner Transfer and Remove, and Developers (MESITA-8255).
   settings: { get label() { return word("profile.label.settings"); }, icon: GearSixIcon },
   admin: { get label() { return word("tabs.label.admin"); }, icon: ShieldCheckIcon },
 };
