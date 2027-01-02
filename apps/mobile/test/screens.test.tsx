@@ -19,7 +19,7 @@ import { applyUpdate, UpdateView } from "@/features/auth/screens/update-screen";
 import { LocationProvider } from "@/features/discovery/location-context";
 import { SearchScreen } from "@/features/discovery/screens/search-screen";
 import { HomeView, type HomeState } from "@/features/discovery/screens/home-view";
-import { homeChips, POINT_BAR } from "@/features/discovery/families";
+import { POINT_BAR } from "@/features/discovery/filters";
 import { BankAccountCard } from "@/features/settings/components/bank-account-card";
 import { MeView, type MeState } from "@/features/settings/screens/me-screen";
 
@@ -53,9 +53,9 @@ const home: HomeState[] = [
 ];
 test.each(home)("Home: $kind", async (state) => {
   const view = await render(
-    <HomeView state={state} location={{ lat: 19.41, lng: -99.16, name: "Roma" }} chips={homeChips()} chip="all" onChip={nothing} segments={POINT_BAR} lens="nearby" onLens={nothing} listKey="nearby:"
+    <HomeView state={state} location={{ lat: 19.41, lng: -99.16, name: "Roma" }} kind="all" onKind={nothing} segments={POINT_BAR} lens="nearby" onLens={nothing} listKey="nearby:"
       isSaved={() => true} onSave={nothing} onShare={nothing} onGenerate={nothing} rank={null} showScores more={false} loadingMore={false} moreFailed={false} onMore={nothing} refreshing={false} onRefresh={nothing} onRetry={nothing} refreshFailed={false} generation={0} onEnd={nothing}
-      onOpenPlace={nothing} onReserve={nothing} onOffers={nothing} onChooseLocation={nothing} onMenu={nothing} onAdd={nothing} />,
+      onOpenPlace={nothing} onReserve={nothing} onOffers={nothing} onChooseLocation={nothing} onAdd={nothing} />,
   );
   expect(view.toJSON()).not.toBeNull();
 });
@@ -94,7 +94,7 @@ test("sign-in and the shared states", async () => {
     <ErrorState key="5" message="No." />,
     <QueryClientProvider key="7" client={queryClient}>
       <LocationProvider>
-        <SearchScreen onMenu={nothing} onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
+        <SearchScreen onOpen={nothing} onReserve={nothing} onOffers={nothing} onAdd={nothing} />
       </LocationProvider>
     </QueryClientProvider>,
   ]) {

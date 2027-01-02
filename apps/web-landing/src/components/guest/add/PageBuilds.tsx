@@ -136,11 +136,10 @@ ${each(
 const PILL =
   "flex h-full items-center justify-center gap-1 text-ds-caption-2 font-semibold";
 
-/** A plate with something on it. The food is drawn, so its colours are its
- *  own. */
+/** A plate with something on it. The food wears the system's own colours. */
 function Dish({ children }: { children: ReactNode }) {
   return (
-    <span className="bg-ds-pink-100 flex flex-1 items-center justify-center rounded-[8px]">
+    <span className="bg-ds-pink-100 flex flex-1 items-center justify-center rounded-ds-sm">
       <svg width="26" height="26" viewBox="0 0 26 26" className="block">
         <circle cx="13" cy="13" r="11.5" className="fill-ds-paper" />
         <circle
@@ -190,17 +189,17 @@ export function PageBuilds({
       <Clock className="size-3" strokeWidth={2.5} />
       {t("guest.addPlace.card.hours")}
     </span>,
-    <span key="menu" className="flex h-full gap-1.5">
+    <span key="menu" className="flex h-full gap-2">
       <Dish>
-        <circle cx="13" cy="13" r="6" fill="#7b3306" />
+        <circle cx="13" cy="13" r="6" className="fill-ds-status-amber-ink" />
         <path
           d="M13 10.5c-1.3-1.5-3.6-.4-3.2 1.5.3 1.4 1.8 2.3 3.2 3.5 1.4-1.2 2.9-2.1 3.2-3.5.4-1.9-1.9-3-3.2-1.5z"
-          fill="#fef3c6"
+          className="fill-ds-status-amber"
         />
       </Dish>
       <Dish>
-        <path d="M8 11c1-4 5-5 8-3s4 5 2 8-6 4-8 2-3-4-2-7z" fill="#fef3c6" />
-        <circle cx="13.5" cy="12.5" r="3" fill="#fabc00" />
+        <path d="M8 11c1-4 5-5 8-3s4 5 2 8-6 4-8 2-3-4-2-7z" className="fill-ds-status-amber" />
+        <circle cx="13.5" cy="12.5" r="3" className="fill-ds-premier-gold" />
       </Dish>
       <Dish>
         <path d="M7 17l11-7v7z" className="fill-ds-pink-500" />
@@ -226,7 +225,7 @@ export function PageBuilds({
         strokeWidth="4"
         className="stroke-ds-paper"
       />
-      <rect x="124" y="0" width="34" height="8" rx="2" fill="#cdeec4" />
+      <rect x="124" y="0" width="34" height="8" rx="2" className="fill-ds-map-park" />
       <circle
         cx="84"
         cy="9"

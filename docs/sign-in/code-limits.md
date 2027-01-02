@@ -30,6 +30,8 @@ If `limit_take` fails or throws for either limit, the code is sent anyway and `l
 
 ## What Supabase Auth adds
 
+Mesita Go adds a fourth fence before these three, an hourly limit for each visitor's address, since it asks for codes from its own server ([its door](../future/go-reservations.md#limits)).
+
 The hook receives no device id and no client IP, so per-device and per-IP protection is Supabase Auth's own rate limits, which stay on in the cloud: SMS sent per hour (project-wide), sign-ups and sign-ins per IP, token checks per IP, and one code per number every 60 seconds. They are set in the Supabase dashboard (Auth › Rate Limits), together with CAPTCHA protection; `config.toml` carries only the 60-second rule for the local stack.
 
 The logic is tested in Deno with the take, send and log steps passed in (`sign-in-code.test.ts`).

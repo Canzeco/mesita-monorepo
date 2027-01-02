@@ -6,7 +6,7 @@ Pato, 2026-12-14 (MESITA-6958): with few places, Nearby and Popular showed nearl
 
 ## Splitting it again
 
-- `SPLIT_POINT_BAR` in `apps/mobile/shared/src/features/discovery/families.ts` brings the phone's Nearby · Popular bar back; today it is false and the phone always asks `nearby`.
+- `SPLIT_POINT_BAR` in `apps/mobile/shared/src/features/discovery/filters.ts` brings the phone's Nearby · Popular bar back; today it is false and the phone always asks `nearby`.
 - The server reads the Proximity row for `nearby` and `popular` alike. A split needs a row for each in `FEED_KEYS` and `DEFAULT_FEEDS`, and the rank to choose it.
 
 ## The split-bar values

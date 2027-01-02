@@ -12,7 +12,7 @@ A **feed** is one list a guest sees, and one row of eleven numbers (Pato, 2026-1
 | Credits (`credits`) | Buy Credits and Gift Credits | TypeScript |
 | Pay (`pay`) | Pay Bill | TypeScript |
 
-A family chip narrows a feed through the Family gate; it is not a feed of its own.
+The filter bar (All · Premier · Partners) narrows a feed; Premier and Partners are not feeds of their own.
 
 ## The eleven numbers
 

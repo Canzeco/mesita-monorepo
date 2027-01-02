@@ -5,11 +5,11 @@ import { callFunction } from "./functions";
 
 export type DoorName = "premier" | "vouchers" | "gifts" | "add" | "reservations";
 
-/** The doors with no page yet. Premier's is `/premier`, a gift's `/g/<key>`. */
+/** The doors with no page yet. Premier's is `/premier`, Reservations'
+ *  `/reservations`, a gift's `/g/<key>`. */
 export const DOOR_PATHS: Readonly<Record<string, DoorName>> = {
   vouchers: "vouchers",
   add: "add",
-  reservations: "reservations",
 };
 
 /** Mesita Guide: where someone with no place chosen goes. */

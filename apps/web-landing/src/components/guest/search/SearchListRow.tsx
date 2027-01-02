@@ -7,6 +7,7 @@ import { PremierRosette, SizedImage } from "@mesita/place-profile";
 import { bonusPctWords } from "@mesita/place-profile/lib/offers";
 import { isReservable } from "@mesita/place-profile/lib/place-profile-actions";
 
+import { buttonLook } from "@/components/ui/button";
 import type { Place } from "@/lib/api/places";
 import { appBuyHref } from "@/lib/app-site";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
@@ -52,8 +53,6 @@ const OPEN_ROW = "md:items-stretch md:gap-5 md:py-5 xl:gap-6";
 const OPEN_FACE =
   "md:rounded-ds-xl md:h-auto md:min-h-[168px] md:w-36 lg:w-48 xl:w-64 min-[87.5rem]:min-h-[212px] min-[87.5rem]:w-76";
 
-const BUTTON =
-  "focus-visible:ring-ds-ink flex h-11 cursor-pointer items-center justify-center rounded-full px-5 text-[15px] leading-5 font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2";
 const ICON_BUTTON =
   "text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink flex size-11 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset";
 
@@ -70,9 +69,9 @@ function OpenRowActions({ place }: { place: Place }) {
         {isReservable(place) ? (
           <button
             type="button"
-            onClick={() => openAppDialog("reserve", place.name)}
-            aria-label={t("home.card.reserveInApp", { place: place.name })}
-            className={cn(BUTTON, "bg-ds-ink text-ds-on-dark")}
+            onClick={() => openAppDialog("reserve", place.name, place.id)}
+            aria-label={t("home.card.reserveAt", { place: place.name })}
+            className={buttonLook("dark", { size: "medium" })}
           >
             {t("common.label.reserve")}
           </button>
@@ -84,10 +83,7 @@ function OpenRowActions({ place }: { place: Place }) {
               words: prepay,
               place: place.name,
             })}
-            className={cn(
-              BUTTON,
-              "bg-(--ds-buy-credits) text-(--ds-on-buy-credits)",
-            )}
+            className={buttonLook("buy", { size: "medium" })}
             data-prepay
           >
             {prepay}

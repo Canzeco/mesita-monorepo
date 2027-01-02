@@ -1,12 +1,12 @@
 "use client";
 
+import { DIM, WINDOW } from "@/components/ui/window";
 import { useEffect, type ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 
 // A SMALL MODAL CARD for the place screens (MESITA-6437): the dots menu and
 // the Maps ask. A backdrop, Escape and a tap outside close it. Not a sheet,
-// and no animation. The Design canvas's sheet (MESITA-6948): white, 24px
-// corners, over a darker blurred backdrop.
+// and no animation. The design system's Window.
 export function PlaceDialog({
   open,
   onClose,
@@ -34,14 +34,14 @@ export function PlaceDialog({
         type="button"
         aria-label={t("common.label.close")}
         tabIndex={-1}
-        className="absolute inset-0 bg-[rgba(23,23,23,0.55)] backdrop-blur-[6px]"
+        className={`absolute inset-0 ${DIM}`}
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
-        className="rounded-ds-xl bg-ds-paper text-ds-ink shadow-ds-float relative w-full max-w-[400px] overflow-hidden"
+        className={`${WINDOW} w-full max-w-[400px]`}
       >
         {children}
       </div>
@@ -58,7 +58,7 @@ export function PlaceFlash({ text }: { text: string | null }) {
       className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4"
       role="status"
     >
-      <span className="bg-foreground text-background shadow-ds-float rounded-full px-4 py-2 text-ds-subhead font-semibold">
+      <span className="bg-ds-ink text-ds-on-dark shadow-ds-float rounded-full px-5 py-3 text-ds-subhead font-semibold">
         {text}
       </span>
     </div>

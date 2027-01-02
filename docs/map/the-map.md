@@ -8,7 +8,7 @@ How `consumer-places-list` turns the visible map into ranked pins and dots. The 
 
 - `lat, lng` is **the cross**: the sight in the vertical middle of the clear map, the point the ring is drawn around.
 - `bounds` is the **visible map**, so the zoom decides how wide the set is: a street close in, a city far out.
-- `familyKeys`, from a family chip, narrows the set through the Family gate. The guest picks no mode: the Map has its own row.
+- `kind` (`premier` or `partner`), from the filter bar, keeps only those places, over the whole rank before the cut (`_shared/discovery/map-kind.ts`). Installed phone builds send `familyKeys`, which narrows the set through the Family gate. The guest picks no mode: the Map has its own row.
 - A GET is 405. A POST without `google: true`, or without a valid centre, is 400 `web_search_only` (or `invalid_nearby` for a broken point). A sent `minReviews`, `prefer` or `placesScope` is ignored.
 - The endpoint is open: signed-out visitors get the same answer.
 

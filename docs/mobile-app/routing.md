@@ -9,7 +9,7 @@ The file tree under an app's `src/app` is its route table (Mesita's is `consumer
 2. **A task or an object opens above the tabs.** The place screen, a reservation, everything Pay opens (`pay/`: Method, the place lists, the QR) and every ticket (`tickets/`). They belong to no tab: Back returns to whoever opened them. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Settings › Back returns to Me (MESITA-6724).
 3. **A folder is one root screen.** Each root folder has its own `_layout.tsx` stack, so the root Stack's screen name exists and its guard applies once to the whole folder (`pay`, `tickets`, `reserve`, sign-in). Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
 4. **A passing choice is a window or a sheet.** Categories and Add card are root routes drawn as a window (a `transparentModal` fading in over the dimmed screen). Location is not one: its two pages, Location and Save an address, carry the drawn header and Back ([Home, Search and the cards](home-search-cards.md)). Smaller choices (a place's More menu, Pick places, a picker) are a `Sheet` inside their screen. A screen that changes another writes to that feature's context, provided at the root: Location writes to `discovery`'s.
-5. **A chip is a search param, never a route.** Home's lens and family chips, the ticket kinds (`?tab=`). So it deep-links and restores.
+5. **A chip is a search param, never a route.** Home's lens, the ticket kinds (`?tab=`). So it deep-links and restores.
 6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `pay/gift/[token]`).
 7. **Shareable objects keep one address on the web and in the app:** `/place/<id>`, `/reservation/<id>`, `/pay/join/<token>`, `/wallet/gift/<token>`, `/pay/receipt/<id>`. What mesita.ai shows at each is [Guest web › links](../guest-web/links.md); every shared link, with the app and without it, is [Links](../links/README.md).
 8. **A tap pushes; only Back, ✕ or a finished task pops.** A finished task that made something replaces itself with that thing, so Back never returns to a spent form.
@@ -51,7 +51,7 @@ consumer/src/app/
       guarantor.tsx           redirects to /me (MESITA-8238)
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)
   onboarding.tsx  update.tsx
-  categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
+  add-card.tsx                                window (Add card: Stripe's card sheet over the page that asked)
   location/                                   index (Location), save (Save an address)
   ask.tsx                                     only a redirect to Search, for old links
   scan.tsx                                    the camera, for a place's QR

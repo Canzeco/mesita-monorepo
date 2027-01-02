@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import Image from "next/image";
 
 import { useT } from "@/i18n/useT";
@@ -42,7 +43,7 @@ export function GetAppBar() {
       </p>
       <a
         href={GET_APP_HREF}
-        className="focus-visible:ring-primary bg-ds-ink text-ds-on-dark flex h-11 shrink-0 items-center rounded-full px-5 text-ds-subhead font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
+        className={buttonLook("primary", { size: "small" })}
       >
         {t("guest.appBar.get")}
       </a>

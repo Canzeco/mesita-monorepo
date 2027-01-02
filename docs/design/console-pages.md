@@ -77,15 +77,15 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/places/[id]/payments` | Partner | `(console)/places/[id]/payments` | page | Stripe, the Partner account and its balance limit, Buy Credits and Pay Bill; until the place is onboarded it shows the onboarding (`payments/OnboardingView.tsx`) |
 | `/places/[id]/payments/[view]` | Partner › Account · Prepaid Vouchers · Capital · QR | `(console)/places/[id]/payments/[view]` | page | The steps, then the accounts; what guests can buy; Growth capacity, or that Mesita Capital isn't available yet; the sheet with the place's QR |
 | `/places/[id]/card` | Partner › Card | `(console)/places/[id]/card` | page | The place's own card, not available yet |
-| `/places/[id]/payments/google` | Google | `(console)/places/[id]/payments/google` | page | Coming soon, at every place |
-| `/places/[id]/developers` | Developers | `(console)/places/[id]/developers` | page | Coming soon: Mesita's MCP and API |
+| `/places/[id]/payments/google` | Partner › Google | `(console)/places/[id]/payments/google` | page | Coming soon, at every place |
+| `/places/[id]/developers` | — | `next.config.ts` | redirect | to `settings/developers` |
 | `/places/[id]/general` | — | `next.config.ts` | redirect | to `profile#reservations`; the page is gone (MESITA-7443) |
 | `/places/[id]/admin` | Admin (menu, Mesita staff only) | `(console)/places/[id]/admin` | page | Staff tools for one place; 404 for anyone else |
 | `/places/[id]/all` | — | `next.config.ts` | redirect | to `profile`; the page is gone (MESITA-7236) |
 | `/places/[id]/onboard` | — | `(console)/places/[id]/onboard` | redirect | to Payments |
 | `/places/[id]/credits` | — | `(console)/places/[id]/credits` | redirect | to `payments/setup#credits-account` |
 | `/places/[id]/reservations` | — | `next.config.ts` | redirect | to `profile#reservations` |
-| `/places/[id]/settings/[view]` | Settings › Team · Place | `(console)/places/[id]/settings/[view]` | page | The place's team, and Leave this place for an editor or a viewer; for its owner, Transfer this place, Partner account, Terminate account and Remove this place (MESITA-7660, MESITA-7696) |
+| `/places/[id]/settings/[view]` | Settings › Team · Place · Developers | `(console)/places/[id]/settings/[view]` | page | The place's team, and Leave this place for an editor or a viewer; for its owner, Transfer this place, Partner account, Terminate account and Remove this place (MESITA-7660, MESITA-7696); Developers, coming soon: Mesita's MCP and API (MESITA-8255) |
 | `/places/[id]/settings/terminate` | Settings › Place › Terminate account | `(console)/places/[id]/settings/terminate` | page | Its owner's: how ending the Partner account works, and the button (MESITA-7751) |
 | `/places/[id]/settings`, `/places/[id]/team` | — | `next.config.ts` | redirect | to `settings/team` |
 | `/places/[id]/reviews` | — | `(console)/places/[id]/reviews` | redirect | to `profile#reviews` |

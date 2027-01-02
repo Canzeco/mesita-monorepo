@@ -54,9 +54,6 @@ export type Country = {
   id: string;
   /** i18n key of the country's name. */
   labelKey: string;
-  /** The country's colour (MESITA-6562); since MESITA-6705 each city wears
-   *  its country's flag instead, so the colour is the flag's fallback ring. */
-  color: string;
   cities: City[];
 };
 
@@ -75,7 +72,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "mx",
         labelKey: "guest.search.cities.mx",
-        color: "#2e7d4f",
         cities: [
           { id: "cdmx", name: "Ciudad de México", lat: 19.4326, lng: -99.1332, radiusKm: 30 },
           { id: "monterrey", name: "Monterrey", lat: 25.6866, lng: -100.3161 },
@@ -85,7 +81,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "us",
         labelKey: "guest.search.cities.us",
-        color: "#2f5fb3",
         cities: [
           { id: "new-york", name: "New York", lat: 40.7128, lng: -74.006 },
           { id: "los-angeles", name: "Los Angeles", lat: 34.0522, lng: -118.2437, radiusKm: 40 },
@@ -101,7 +96,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "ca",
         labelKey: "guest.search.cities.ca",
-        color: "#c0392b",
         cities: [
           { id: "toronto", name: "Toronto", lat: 43.6532, lng: -79.3832 },
         ],
@@ -115,7 +109,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "gb",
         labelKey: "guest.search.cities.gb",
-        color: "#5b3fa0",
         cities: [
           { id: "london", name: "London", lat: 51.5072, lng: -0.1276 },
         ],
@@ -123,7 +116,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "fr",
         labelKey: "guest.search.cities.fr",
-        color: "#1f5fbf",
         cities: [
           { id: "paris", name: "Paris", lat: 48.8566, lng: 2.3522 },
         ],
@@ -131,7 +123,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "it",
         labelKey: "guest.search.cities.it",
-        color: "#237a45",
         cities: [
           { id: "rome", name: "Rome", lat: 41.9028, lng: 12.4964 },
         ],
@@ -139,7 +130,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "de",
         labelKey: "guest.search.cities.de",
-        color: "#333333",
         cities: [
           { id: "berlin", name: "Berlin", lat: 52.52, lng: 13.405 },
         ],
@@ -147,7 +137,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "es",
         labelKey: "guest.search.cities.es",
-        color: "#c0392b",
         cities: [
           { id: "madrid", name: "Madrid", lat: 40.4168, lng: -3.7038 },
           { id: "barcelona", name: "Barcelona", lat: 41.3874, lng: 2.1686 },
@@ -156,7 +145,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "nl",
         labelKey: "guest.search.cities.nl",
-        color: "#d0611a",
         cities: [
           { id: "amsterdam", name: "Amsterdam", lat: 52.3676, lng: 4.9041 },
         ],
@@ -170,7 +158,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "jp",
         labelKey: "guest.search.cities.jp",
-        color: "#c0392b",
         cities: [
           { id: "tokyo", name: "Tokyo", lat: 35.6762, lng: 139.6503 },
         ],
@@ -178,7 +165,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "sg",
         labelKey: "guest.search.cities.sg",
-        color: "#d0611a",
         cities: [
           { id: "singapore", name: "Singapore", lat: 1.3521, lng: 103.8198 },
         ],
@@ -186,7 +172,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "id",
         labelKey: "guest.search.cities.id",
-        color: "#c0392b",
         cities: [
           { id: "bali", name: "Bali", lat: -8.6705, lng: 115.2126, radiusKm: 40 },
         ],
@@ -194,7 +179,6 @@ export const CONTINENTS: Continent[] = [
       {
         id: "ae",
         labelKey: "guest.search.cities.ae",
-        color: "#5b3fa0",
         cities: [
           { id: "dubai", name: "Dubai", lat: 25.2048, lng: 55.2708 },
         ],

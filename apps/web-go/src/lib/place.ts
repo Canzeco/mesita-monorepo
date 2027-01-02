@@ -1,5 +1,7 @@
 import { photoUrl } from "@mesita/place-profile/photo";
+import { isReservable } from "@mesita/place-profile/lib/place-profile-actions";
 import { callFunction } from "./functions";
+import type { WeeklyHours } from "./slots";
 
 /** What Go shows of a place, on top of every step. */
 export type GoPlace = {
@@ -10,6 +12,9 @@ export type GoPlace = {
   /** Its page on Mesita Guide. */
   href: string;
   timezone: string | null;
+  hours: WeeklyHours | null;
+  /** Whether Mesita can ask it for a table, as the server says. */
+  reservable: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -35,5 +40,7 @@ export async function readPlace(idOrSlug: string): Promise<GoPlace | null> {
     photo: photoUrl(picture(row.profile_photo) ?? picture(photos[0]), "card") ?? null,
     href: `https://mesita.ai/place/${encodeURIComponent(text(row.slug) || row.id)}`,
     timezone: text(row.timezone) || null,
+    hours: row.hours && typeof row.hours === "object" ? (row.hours as WeeklyHours) : null,
+    reservable: isReservable(row),
   };
 }

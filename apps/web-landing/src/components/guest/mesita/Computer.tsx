@@ -58,7 +58,7 @@ const VOUCHERS = [
   ["Elena", "Small Voucher", "MX$200", "+MX$10"],
 ] as const;
 
-const ROW = "grid grid-cols-[1.1fr_1.4fr_1fr_1fr] items-center px-[18px]";
+const ROW = "grid grid-cols-[1.1fr_1.4fr_1fr_1fr] items-center px-5";
 
 /** A drawn laptop around a screen laid out 960px wide and shrunk whole. */
 function Laptop({
@@ -81,17 +81,17 @@ function Laptop({
       data-computer
     >
       {/* The lid: a metal edge, a black bezel with the camera, the screen. */}
-      <div className="relative rounded-t-[22px] bg-[#0a0708] p-4 pt-5 shadow-[inset_0_0_0_2px_#8d8487,inset_0_0_0_4px_#2b2426,0_60px_90px_-36px_rgba(26,7,8,0.42)]">
-        <span className="absolute inset-x-0 top-[7px] mx-auto size-[7px] rounded-full bg-[#2b2426] shadow-[inset_0_0_0_1.5px_#4b4346]" />
-        <div className="rounded-[7px] shadow-[0_0_0_1px_#4b4346]">
+      <div className="relative rounded-t-[22px] bg-ds-device-body p-4 pt-5 shadow-[inset_0_0_0_2px_var(--ds-device-shine),inset_0_0_0_4px_var(--ds-device-frame),0_60px_90px_-36px_color-mix(in_srgb,var(--ds-ink)_42%,transparent)]">
+        <span className="absolute inset-x-0 top-[7px] mx-auto size-[7px] rounded-full bg-ds-device-frame shadow-[inset_0_0_0_1.5px_var(--ds-device-edge)]" />
+        <div className="rounded-[7px] shadow-[0_0_0_1px_var(--ds-device-edge)]">
           <div className="h-[600px] w-[960px] [zoom:0.62] overflow-hidden rounded-[11px]">
             {children}
           </div>
         </div>
       </div>
       {/* The base, seen from the front, with the notch that opens the lid. */}
-      <div className="relative h-[18px] w-full rounded-t-[3px] rounded-b-[16px] bg-[linear-gradient(#8d8487,#4b4346_18%,#2b2426_60%,#0c090a)] shadow-[0_24px_30px_-16px_rgba(26,7,8,0.4)]">
-        <span className="absolute inset-x-0 top-0 mx-auto h-2 w-[116px] rounded-b-[9px] bg-[linear-gradient(90deg,#1d181a,#3f383a_12%_88%,#1d181a)]" />
+      <div className="relative h-[18px] w-full rounded-t-[3px] rounded-b-[16px] bg-[linear-gradient(var(--ds-device-shine),var(--ds-device-edge)_18%,var(--ds-device-frame)_60%,var(--ds-device-body))] shadow-[0_24px_30px_-16px_color-mix(in_srgb,var(--ds-ink)_40%,transparent)]">
+        <span className="absolute inset-x-0 top-0 mx-auto h-2 w-[116px] rounded-b-[9px] bg-[linear-gradient(90deg,var(--ds-device-frame),var(--ds-device-edge)_12%_88%,var(--ds-device-frame))]" />
       </div>
     </div>
   );
@@ -100,11 +100,11 @@ function Laptop({
 /** A browser's bar over a screen, with the site's address. */
 function Bar({ host }: { host: string }) {
   return (
-    <div className="bg-ds-fill flex h-10 flex-none items-center gap-1.5 px-3.5">
+    <div className="bg-ds-fill flex h-10 flex-none items-center gap-2 px-4">
       <span className="bg-ds-ink/20 size-2.5 rounded-full" />
       <span className="bg-ds-ink/20 size-2.5 rounded-full" />
       <span className="bg-ds-ink/20 size-2.5 rounded-full" />
-      <span className="bg-ds-paper text-ds-muted mx-auto flex h-6 items-center gap-1.5 rounded-full px-14 text-ds-footnote">
+      <span className="bg-ds-paper text-ds-muted mx-auto flex h-6 items-center gap-2 rounded-full px-12 text-ds-footnote">
         <Lock className="size-3" />
         {host}
       </span>
@@ -162,8 +162,8 @@ export function WebComputer(props: Props) {
               <span
                 key={name}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5",
-                  i === 0 && "bg-white/15",
+                  "rounded-full px-4 py-2",
+                  i === 0 && "bg-ds-on-dark/15",
                 )}
               >
                 {name}
@@ -172,7 +172,7 @@ export function WebComputer(props: Props) {
           </span>
           <span className="flex items-center gap-4">
             <span>Español</span>
-            <span className="bg-ds-tint text-ds-on-tint rounded-full px-4 py-1.5">
+            <span className="bg-ds-tint text-ds-on-tint rounded-full px-4 py-2">
               Contact
             </span>
           </span>
@@ -188,7 +188,7 @@ export function WebComputer(props: Props) {
             className="absolute -top-[264px] left-0 h-[1056px] w-[1690px] max-w-none"
           />
           <div className="bg-ds-paper border-ds-separator absolute inset-y-0 left-0 flex w-[330px] flex-col border-r px-4">
-            <span className="bg-ds-fill text-ds-muted mt-3 mb-1.5 flex h-11 flex-none items-center gap-2 rounded-full pr-1 pl-3.5 text-ds-subhead">
+            <span className="bg-ds-fill text-ds-muted mt-3 mb-2 flex h-11 flex-none items-center gap-2 rounded-full pr-1 pl-4 text-ds-subhead">
               <Search className="size-4" />
               <span className="flex-1">Search places</span>
               <span className="bg-ds-paper text-ds-ink flex h-9 items-center gap-1 rounded-full px-3 font-semibold">
@@ -202,7 +202,7 @@ export function WebComputer(props: Props) {
                 className="flex h-[76px] flex-none items-center gap-3"
               >
                 <span
-                  className="size-12 flex-none rounded-xl"
+                  className="size-12 flex-none rounded-ds-md"
                   style={{
                     backgroundImage: `url(${SHOT})`,
                     backgroundSize: "320px 200px",
@@ -235,17 +235,17 @@ function Screen() {
     <div className="flex h-full flex-col text-left">
       <Bar host="business.mesita.ai" />
       <div className="flex min-h-0 flex-1">
-        <div className="bg-ds-ink flex w-[184px] flex-none flex-col gap-1 border-r border-white/15 px-2.5 py-[18px]">
-          <span className="text-ds-on-dark px-3 pb-2.5 text-ds-body font-bold">
+        <div className="bg-ds-ink flex w-[184px] flex-none flex-col gap-1 border-r border-ds-on-dark/15 px-3 py-5">
+          <span className="text-ds-on-dark px-3 pb-3 text-ds-body font-bold">
             Mesita
           </span>
-          <span className="text-ds-on-dark mb-2 flex h-11 items-center gap-2.5 rounded-xl bg-white/10 px-2 text-ds-subhead font-semibold">
+          <span className="text-ds-on-dark mb-2 flex h-11 items-center gap-3 rounded-ds-md bg-ds-on-dark/10 px-2 text-ds-subhead font-semibold">
             <Image
               src="/guest/screens/terraza.webp"
               alt=""
               width={28}
               height={28}
-              className="size-7 rounded-lg"
+              className="size-7 rounded-ds-sm"
             />
             <span className="flex-1">Terraza</span>
             <ChevronRight className="text-ds-on-dark-muted size-4" />
@@ -263,7 +263,7 @@ function Screen() {
               <Icon className="size-[18px]" />
               {name}
               {soon && (
-                <span className="ml-auto rounded-full bg-white/10 px-2 text-ds-caption-2">
+                <span className="ml-auto rounded-full bg-ds-on-dark/10 px-2 text-ds-caption-2">
                   Soon
                 </span>
               )}
@@ -271,16 +271,16 @@ function Screen() {
           ))}
         </div>
         <div className="bg-ds-page flex min-w-0 flex-1 flex-col">
-          <div className="bg-ds-ink text-ds-on-dark px-6 py-[18px]">
+          <div className="bg-ds-ink text-ds-on-dark px-6 py-5">
             <span className="block text-ds-title-2 leading-7 font-bold">
               Activity
             </span>
-            <span className="mt-3 flex rounded-[14px] bg-white/10 p-1 text-ds-footnote font-semibold">
+            <span className="mt-3 flex rounded-ds-md bg-ds-on-dark/10 p-1 text-ds-footnote font-semibold">
               {TABS.map((name) => (
                 <span
                   key={name}
                   className={cn(
-                    "flex h-8 flex-auto items-center justify-center rounded-[10px] px-1.5 whitespace-nowrap",
+                    "flex h-8 flex-auto items-center justify-center rounded-ds-sm px-2 whitespace-nowrap",
                     name === "Vouchers" && "bg-ds-paper text-ds-ink",
                   )}
                 >
@@ -289,20 +289,20 @@ function Screen() {
               ))}
             </span>
           </div>
-          <div className="flex flex-col gap-3.5 px-6 py-[18px]">
-            <div className="bg-ds-paper divide-ds-separator grid grid-cols-4 divide-x rounded-2xl">
+          <div className="flex flex-col gap-4 px-6 py-5">
+            <div className="bg-ds-paper divide-ds-separator grid grid-cols-4 divide-x rounded-ds-lg">
               {STATS.map(([name, value]) => (
-                <span key={name} className="px-[18px] py-3.5">
+                <span key={name} className="px-5 py-4">
                   <span className="text-ds-muted block text-ds-footnote">
                     {name}
                   </span>
-                  <span className="mt-0.5 block text-ds-title-2 leading-7 font-bold tabular-nums">
+                  <span className="mt-1 block text-ds-title-2 leading-7 font-bold tabular-nums">
                     {value}
                   </span>
                 </span>
               ))}
             </div>
-            <div className="bg-ds-paper overflow-hidden rounded-2xl">
+            <div className="bg-ds-paper overflow-hidden rounded-ds-lg">
               <span className={cn(ROW, "text-ds-muted h-9 text-ds-footnote")}>
                 <span>Guest</span>
                 <span>Voucher</span>

@@ -47,7 +47,6 @@ const WINDOW = { headerShown: false, presentation: "transparentModal", animation
 
 const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]> = {
   "(tabs)": { headerShown: false },
-  categories: WINDOW,
   // Stripe's card sheet over the page that asked (MESITA-7181).
   "add-card": WINDOW,
   // Only a redirect to Search (MESITA-8237).

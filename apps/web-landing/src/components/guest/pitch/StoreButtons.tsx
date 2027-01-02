@@ -1,9 +1,11 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { useState, type ReactNode } from "react";
 import { useT } from "@/i18n/useT";
-import { ROW_INK } from "./look";
 import { AndroidMark, AppleMark } from "./store-marks";
+
+const STORE = buttonLook("tinted", { full: true, className: "px-1" });
 
 /** A store's button. Before the app is in that store it opens nothing and
  *  says so when pressed (MESITA-8127). */
@@ -20,7 +22,7 @@ function Store({
   const [soon, setSoon] = useState(false);
   if (href)
     return (
-      <a href={href} className={ROW_INK} data-store-button="live">
+      <a href={href} className={STORE} data-store-button="live">
         {mark}
         {label}
       </a>
@@ -30,7 +32,7 @@ function Store({
       type="button"
       onClick={() => setSoon(true)}
       onBlur={() => setSoon(false)}
-      className={ROW_INK}
+      className={STORE}
       data-store-button="soon"
     >
       {mark}

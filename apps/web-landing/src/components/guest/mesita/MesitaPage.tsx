@@ -1,11 +1,12 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { PhoneMesitaHeader } from "../BrandHeader";
 import { THESIS_HREF } from "../investors/theses";
-import { BUTTON_ROW, PAGE, ROW_INK, ROW_PINK } from "../pitch/look";
+import { BUTTON_ROW, PAGE } from "../pitch/look";
 import {
   FOOT,
   Footer,
@@ -27,20 +28,20 @@ export function MesitaPage() {
   return (
     <div className={PAGE} data-guest-mesita>
       <PhoneMesitaHeader />
-      <header className="flex flex-col items-center px-4 py-16 text-center lg:px-8 lg:py-[120px]">
+      <header className="flex flex-col items-center px-4 py-16 text-center lg:px-8 lg:py-30">
         <h1 className="max-w-[1060px] text-ds-large-title font-bold text-balance lg:text-ds-display">
           {t(`${M}.title`)}
         </h1>
       </header>
       <section
         id="thesis"
-        className={cn(SECTION, FOOT, "bg-[#f5f5f5]")}
+        className={cn(SECTION, FOOT, "bg-ds-page")}
         data-section="thesis"
       >
         <h2 className={TITLE}>{t(`${M}.thesis.title`)}</h2>
         <p className={LINE}>{t(`${M}.thesis.line`)}</p>
         <div className={cn(BUTTON_ROW, "grid-cols-1 lg:max-w-[220px]")}>
-          <Link href={THESIS_HREF} className={ROW_PINK} data-read-thesis>
+          <Link href={THESIS_HREF} className={buttonLook("primary", { full: true })} data-read-thesis>
             {t(`${M}.thesis.read`)}
           </Link>
         </div>
@@ -53,7 +54,7 @@ export function MesitaPage() {
         <h2 className={TITLE}>{t(`${M}.investors.title`)}</h2>
         <p className={LINE}>{t(`${M}.investors.line`)}</p>
         <div className={cn(BUTTON_ROW, "grid-cols-1 lg:max-w-[220px]")}>
-          <GetInTouch kind="investor" className={ROW_INK} />
+          <GetInTouch kind="investor" className={buttonLook("tinted", { full: true })} />
         </div>
       </section>
       <Questions of="about" />

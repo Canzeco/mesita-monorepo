@@ -28,7 +28,7 @@
 // reload is a new seed. A place with 0 reviews or no stars ranks last while
 // Google is on.
 //
-// Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
+// Request: POST { lat?, lng?, familyKeys?, kind?, rankMode?, shuffleSeed?,
 //   seedLat?, seedLng?, seen?, seenV?, fill?, adIds?, laneOf?, radiusKm? }
 //   (any request without `fill` is a rank)
 //   rankMode     "nearby" | "popular" | "city"; absent or null → popular, with or without
@@ -47,7 +47,11 @@
 //                ids shown 3+ times, sunk to the end of the first page.
 //   lat/lng      a POINT; required for a rank (MESITA-4542). A fill without
 //                one scores with Proximity 1.
-//   familyKeys   the family row's families (MESITA-2438); absent = every one.
+//   familyKeys   installed phone builds' family row (MESITA-2438); absent =
+//                every one. Today's apps send none (MESITA-8271).
+//   kind         "premier" | "partner" | "other" (MESITA-8271, `map-kind.ts`,
+//                as consumer-places-list): the rank answers only those places;
+//                anything else filters nothing. A fill ignores it.
 //   fill         1..100 Mesita ids (uuids, duplicates collapsed): their cards
 //                only, in that order; anything else = 400 `fill_invalid`.
 //   adIds        with `fill`: the rank's `adIds` (uuids); a bad `adIds` or

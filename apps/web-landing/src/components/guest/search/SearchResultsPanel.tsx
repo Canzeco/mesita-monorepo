@@ -21,6 +21,8 @@
 // EVERY TERMINAL STATE OFFERS A WAY OUT: nothing found says so and offers
 // Clear search; a failed Google search says so under the map's own matches.
 
+import { statusLook } from "@/components/ui/status-box";
+import { buttonLook } from "@/components/ui/button";
 import { Loader2, Map as MapIcon, MapPin, SearchX } from "lucide-react";
 
 import type { Place } from "@/lib/api/places";
@@ -41,8 +43,8 @@ function Tag({ on, children }: { on: boolean; children: string }) {
     <span
       className={
         on
-          ? "bg-ds-status-green text-ds-status-green-ink inline-flex h-5 items-center rounded-full px-2 text-ds-caption-2 font-bold"
-          : "bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full px-2 text-ds-caption-2 font-bold"
+          ? statusLook("green")
+          : statusLook("grey")
       }
     >
       {children}
@@ -128,7 +130,7 @@ export function SearchResultsPanel({
             <button
               type="button"
               onClick={onClearSearch}
-              className="text-foreground border-border hover:bg-muted/60 mt-3 inline-flex h-9 items-center rounded-full border px-4 text-ds-caption-1 font-semibold transition active:scale-[0.98]"
+              className={buttonLook("grey", { size: "small", className: "mt-3" })}
             >
               {t("guest.search.clear")}
             </button>

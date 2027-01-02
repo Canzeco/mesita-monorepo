@@ -12,7 +12,7 @@
 //            just open page"). No organization row since MESITA-7554.
 //   Activity — one row and one page (Pato, 2026-12-16, MESITA-7147: six rows
 //            overwhelm); its sub-pages are the bar in its header (SubPageBar).
-//   Profile · Premier · Partner · Google · Developers · Settings · Admin — the same list, no title over them
+//   Profile · Premier · Partner · Settings · Admin — the same list, no title over them
 //            (Pato, 2026-12-16, MESITA-7177), flat under the capsules: no
 //            indent and no line (Pato, 2026-12-18, MESITA-7453)
 //     Partner shows the onboarding steps until the place is onboarded
@@ -119,10 +119,8 @@ function menu(
     ...tab(key),
     active: !!placeId && also.some((k) => under(placeTabHref(placeId, k))),
   });
-  // Partner (MESITA-8162): Payments' pages and Card, lit on all of them; it
-  // opens Account. Google's page keeps its address
-  // under /payments and lights its own row, never Partner.
-  const onGoogle = !!placeId && under(placeTabHref(placeId, "google"));
+  // Partner (MESITA-8162): Payments' pages, Card and Google
+  // (MESITA-8255), lit on all of them; it opens Account.
   const paid = lit("payments", PARTNER_TABS);
   // A credit decision's dot (MESITA-5737), else the white "Activate" pill
   // while onboarding is unfinished (MESITA-6729), else Connect Stripe's
@@ -141,12 +139,11 @@ function menu(
       { ...lit("customers", MONITOR_TABS), key: "activity", ...ACTIVITY_META },
       tab("profile"),
       // THE ORDER (Pato, 2026-12-30, MESITA-8162): Activity · Profile ·
-      // Premier · Partner · Google · Developers · Settings. The keys keep their
-      // old names (`payments` reads Partner).
+      // Premier · Partner · Settings. Google is a page of Partner and
+      // Developers one of Settings (Pato, 2027-01-02, MESITA-8255). The keys
+      // keep their old names (`payments` reads Partner).
       tab("premier"),
-      { ...paid, href: placeId ? commerceHref(placeId, "setup") : paid.href, active: paid.active && !onGoogle, ...mark },
-      { ...tab("google"), soon: true },
-      { ...tab("developers"), soon: true },
+      { ...paid, href: placeId ? commerceHref(placeId, "setup") : paid.href, ...mark },
       { ...tab("settings"), ...(placeId ? { href: settingsHref(placeId, "team") } : {}) },
       // Mesita staff only (MESITA-4534); the page 404s for anyone else.
       ...(isSuperAdmin ? [tab("admin")] : []),

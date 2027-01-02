@@ -18,7 +18,7 @@ import { findDevice, HERE } from "../device";
 import { useHereName } from "../queries";
 import { useChooseLocation } from "../use-choose-location";
 import { useT } from "@/lib/i18n/useT";
-import { SPLIT_POINT_BAR } from "../families";
+import { SPLIT_POINT_BAR } from "../filters";
 
 type Device = "idle" | "asking" | "denied" | "failed";
 // Catalog keys (MESITA-5833).

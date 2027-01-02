@@ -19,16 +19,16 @@ import {
   type MapBounds,
   type SavedPlaces,
 } from "./api";
-import { familiesOf, questionKey, type ChipKey, type Question } from "./families";
+import { questionKey, type Kind, type Question } from "./filters";
 import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
 const discoveryKeys = {
-  /** One list per question: lens and family (MESITA-5176). */
+  /** One list per question: lens and filter (MESITA-5176). */
   catalog: (point: Point | null, question: Question) =>
     ["discovery", "catalog", point?.lat ?? null, point?.lng ?? null, questionKey(question)] as const,
-  map: (point: Point | null, chip: ChipKey, n: number) =>
-    ["discovery", "map", point?.lat ?? null, point?.lng ?? null, chip, n] as const,
+  map: (point: Point | null, kind: Kind, n: number) =>
+    ["discovery", "map", point?.lat ?? null, point?.lng ?? null, kind, n] as const,
   saved: (guestId: string | null) => ["discovery", "saved", guestId] as const,
 };
 
@@ -124,14 +124,13 @@ export function useCatalog(location: ActiveLocation | null, question: Question) 
   };
 }
 
-/** The map's places and its extra pins, for the families that are on, read
+/** The map's places and its extra pins, for the filter that is on, read
  *  at the sight (`at`, with the visible map). The last answer stays while a
  *  reload is in flight: the web dims the old cards, it never blanks them. */
-export function useMapPlaces(at: { point: Point; bounds: MapBounds | null; n: number } | null, chip: ChipKey) {
-  const familyKeys = familiesOf(chip);
+export function useMapPlaces(at: { point: Point; bounds: MapBounds | null; n: number } | null, kind: Kind) {
   return useQuery({
-    queryKey: discoveryKeys.map(at?.point ?? null, chip, at?.n ?? 0),
-    queryFn: ({ signal }) => listPlaces(at?.point as Point, familyKeys, at?.bounds ?? null, signal),
+    queryKey: discoveryKeys.map(at?.point ?? null, kind, at?.n ?? 0),
+    queryFn: ({ signal }) => listPlaces(at?.point as Point, kind, at?.bounds ?? null, signal),
     enabled: at !== null,
     placeholderData: keepPreviousData,
   });

@@ -62,7 +62,6 @@ import {
 } from "@/lib/api/search-suggest";
 import { openApp } from "@/lib/anonymous";
 import { cn } from "@/lib/utils";
-import { clearMapFamilies, useMapFilters } from "@/lib/use-map-filters";
 import {
   useOnUserFix,
   useUserLocation,
@@ -141,11 +140,8 @@ export function SearchClient({
   const userLocation = useUserLocation();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // The family chips (none, or one family) ride this store and the catalog
-  // call. How many is the operator's; the server ranks best first and this
-  // component never recuts the catalog.
-  const filters = useMapFilters();
-  const family = filters.familyKeys[0] ?? null;
+  // The filter rides the catalog call. How many is the operator's; the server
+  // ranks best first and this component never recuts the catalog.
   const [kind, setKind] = useState<KindFilter>("all");
   // The chosen location (Distrito Tec by default, Home's) wins over the device
   // fix as the place the map opens.
@@ -199,7 +195,6 @@ export function SearchClient({
     onUserViewport,
   } = useCatalogLoad({
     supabase,
-    filters,
     kind,
     chosen,
     opening,
@@ -518,16 +513,9 @@ export function SearchClient({
 
   // An area with no places asks for one with its own big card.
   const nothingHere =
-    !catalogLoading &&
-    !fetchFailed &&
-    catalog.length === 0 &&
-    kind === "all" &&
-    !family;
+    !catalogLoading && !fetchFailed && catalog.length === 0 && kind === "all";
 
-  const showAll = () => {
-    setKind("all");
-    clearMapFamilies();
-  };
+  const showAll = () => setKind("all");
 
   // The search field: over a phone's map, in the panel's bar from md. One
   // copy, so the field keeps one ref.
@@ -547,9 +535,7 @@ export function SearchClient({
       clearLabel={t("guest.search.clear")}
     />
   );
-  const filterRow = (
-    <FilterChips kind={kind} family={family} onKind={setKind} onAll={showAll} />
-  );
+  const filterRow = <FilterChips kind={kind} onKind={setKind} />;
 
   // OVER A PHONE'S MAP: the field with the cities at its right, then the
   // filters. From md nothing is over
@@ -565,7 +551,7 @@ export function SearchClient({
       >
         <div
           className={cn(
-            "focus-within:ring-ds-ink flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-[18px] focus-within:ring-2",
+            "focus-within:ring-ds-tint-text flex h-[50px] min-w-0 flex-1 rounded-full pr-1 pl-5 focus-within:ring-2",
             asSheet ? "bg-ds-paper shadow-ds-float" : "bg-ds-fill",
           )}
         >
@@ -586,7 +572,7 @@ export function SearchClient({
           />
         </div>
       </div>
-      <div className="flex items-center pt-1.5">
+      <div className="flex items-center pt-2">
         {resultsOpen ? null : filterRow}
       </div>
     </div>
@@ -623,10 +609,10 @@ export function SearchClient({
   // The panel's top from md: the search field alone.
   const panelBar = (
     <div
-      className="hidden shrink-0 items-center px-5 pt-[18px] md:flex lg:px-8"
+      className="hidden shrink-0 items-center px-5 pt-5 md:flex lg:px-8"
       data-search-bar-row={wide || undefined}
     >
-      <div className="bg-ds-fill has-[input:focus]:ring-ds-ink flex h-[52px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
+      <div className="bg-ds-fill has-[input:focus]:ring-ds-tint-text flex h-[50px] min-w-0 flex-1 items-center rounded-full pr-1 pl-4 has-[input:focus]:ring-2">
         {wide ? field : null}
       </div>
     </div>
@@ -676,8 +662,8 @@ export function SearchClient({
             className={cn(
               "bg-ds-paper md:border-ds-separator absolute flex min-h-0 flex-col md:inset-y-0 md:left-0 md:z-20 md:w-(--panel) md:border-r",
               resultsOpen
-                ? "max-md:inset-0 max-md:z-[25] max-md:pt-[66px]"
-                : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-[26px] motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
+                ? "max-md:inset-0 max-md:z-[25] max-md:pt-17"
+                : "max-md:shadow-ds-float max-md:inset-x-0 max-md:top-[124px] max-md:bottom-0 max-md:z-20 max-md:rounded-t-ds-xl motion-safe:max-md:transition-transform motion-safe:max-md:duration-300",
               !resultsOpen &&
                 !raised &&
                 "max-md:[transform:translateY(calc(100%_-_var(--sheet-peek)))] max-md:touch-none",
@@ -704,7 +690,7 @@ export function SearchClient({
                 onClick={() => setRaised((v) => !v)}
                 aria-expanded={raised}
                 aria-label={t(`guest.search.sheet.${raised ? "map" : "list"}`)}
-                className="focus-visible:ring-ds-ink flex h-11 w-full shrink-0 cursor-pointer touch-none items-center justify-center rounded-t-[26px] outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+                className="focus-visible:ring-ds-ink flex h-11 w-full shrink-0 cursor-pointer touch-none items-center justify-center rounded-t-ds-xl outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
                 data-sheet-handle
               >
                 <span
@@ -758,7 +744,6 @@ export function SearchClient({
                   places={catalog}
                   wide={wide}
                   kind={kind}
-                  family={family !== null}
                   onShowAll={showAll}
                   cityName={city?.name ?? null}
                   heading={heading}

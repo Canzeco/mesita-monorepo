@@ -20,12 +20,10 @@ export function PlaceTabTitle({ placeId, owner, onboarded }: { placeId: string; 
   if (!tab) return null;
   // Activity is one page (MESITA-7147): its sub-pages share its name, and
   // each keeps its own line.
-  // Partner is one page too (MESITA-8162): Card wears its name.
+  // Partner is one page too (MESITA-8162): Card and Google wear its name.
   const { label } = MONITOR_TABS.includes(tab) ? ACTIVITY_META : PARTNER_TABS.includes(tab) ? PLACE_TAB_META.payments : PLACE_TAB_META[tab];
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
-  // Settings for an editor or a viewer is the team and leaving: handing the
-  // place over or taking it down is its owner's (MESITA-7699).
-  const sub = t(tab === "settings" && !owner ? "tabs.settingsTeam" : `tabs.${tab}`);
+  const sub = t(`tabs.${tab}`);
   return (
     <PageHeader
       title={label}

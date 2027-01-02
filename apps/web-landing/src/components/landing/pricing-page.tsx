@@ -223,18 +223,13 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
           </section>
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="min-h-11 rounded-full">
+            <Button asChild>
               <a href={BUSINESS_URL}>
                 {w.claim}
                 <ArrowRight />
               </a>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="bg-background/60 min-h-11 rounded-full"
-            >
+            <Button asChild kind="tinted">
               <a href={CONSUMER_URL}>{w.open}</a>
             </Button>
           </div>

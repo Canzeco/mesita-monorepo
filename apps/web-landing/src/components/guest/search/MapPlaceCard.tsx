@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonLook } from "@/components/ui/button";
 import { CalendarCheck, X } from "lucide-react";
 import Link from "next/link";
 import { SizedImage } from "@mesita/place-profile";
@@ -12,7 +13,6 @@ import { appBuyHref } from "@/lib/app-site";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { notePremierAd } from "@/lib/premier-ads";
-import { cn } from "@/lib/utils";
 
 import { openAppDialog } from "../app/open-app-dialogs";
 import { PlaceOpenLine } from "../home/place-facts";
@@ -20,13 +20,12 @@ import { PlaceTags, PriceAndKind } from "../home/place-tags";
 import { placeKind } from "./search-pins";
 
 // THE SELECTED PLACE, ON THE MAP (MESITA-8176): its photo and name open the
-// place; under them the two things to do. Reserve asks for the app, and only
+// place; under them the two things to do. Reserve opens Mesita Go or asks for the app, and only
 // where the place takes bookings; Prepay leaves for that place's vouchers at
 // app.mesita.ai, and only where it is a Partner, with its own bonus beside
 // the word. The web sells nothing. SearchMapCard.tsx puts it by the pin.
 
-const BUTTON =
-  "flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-ds-subhead font-semibold whitespace-nowrap transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2";
+const SIZE = { size: "medium", className: "min-w-0 flex-1 px-3" } as const;
 
 export function MapPlaceCard({
   place,
@@ -87,7 +86,7 @@ export function MapPlaceCard({
           <PlaceTags
             premier={premier}
             partner={partner}
-            className="mt-1.5 flex-wrap"
+            className="mt-2 flex-wrap"
           />
         </span>
       </div>
@@ -104,13 +103,12 @@ export function MapPlaceCard({
           {reserves ? (
             <button
               type="button"
-              onClick={() => openAppDialog("reserve", place.name)}
-              aria-label={t("home.card.reserveInApp", { place: place.name })}
-              className={cn(BUTTON, "bg-ds-ink text-ds-on-dark")}
+              onClick={() => openAppDialog("reserve", place.name, place.id)}
+              aria-label={t("home.card.reserveAt", { place: place.name })}
+              className={buttonLook("dark", SIZE)}
             >
               <CalendarCheck
                 aria-hidden
-                className="size-4"
                 strokeWidth={2.25}
               />
               {t("common.label.reserve")}
@@ -123,10 +121,7 @@ export function MapPlaceCard({
                 words: `${prepay} ${bonus}`,
                 place: place.name,
               })}
-              className={cn(
-                BUTTON,
-                "bg-(--ds-buy-credits) text-(--ds-on-buy-credits)",
-              )}
+              className={buttonLook("buy", SIZE)}
               data-prepay
             >
               {prepay}

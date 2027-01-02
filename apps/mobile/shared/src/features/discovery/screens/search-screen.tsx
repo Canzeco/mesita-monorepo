@@ -22,7 +22,7 @@ import { ResultsPanel, SmallButton } from "../components/results-panel";
 import { AddCard, EmptyAddCard, SearchCard, SearchCardSkeleton } from "../components/search-card";
 import { SearchHeader, type Locate } from "../components/search-header";
 import { SearchLoading } from "../components/search-loading";
-import { homeChips } from "../families";
+import { noneOf } from "../filters";
 import { findDevice } from "../device";
 import { useActiveLocation } from "../location-context";
 import type { CatalogPlace, Point } from "../model";
@@ -57,7 +57,6 @@ import { km } from "@/lib/geo";
 import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
-  onMenu: () => void;
   onOpen: (placeId: string) => void;
   onReserve: (placeId: string) => void;
   /** A card's Prepay: the place's Offers page (MESITA-5171). */
@@ -71,9 +70,9 @@ const SEARCH_FAILED = "search.failed";
 const SEARCH_UNAVAILABLE = "search.unavailable";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
+export function SearchScreen({ onOpen, onReserve, onOffers, onAdd }: Nav) {
   const t = useT();
-  const { location, mapChip, selectMapChip } = useActiveLocation();
+  const { location, mapKind, selectMapKind } = useActiveLocation();
   // Reads the guest's saved places before a place opens: without it an already
   // liked place shows Like, and a tap says it was added.
   const saved = useSaved();
@@ -110,7 +109,7 @@ export function SearchScreen({ onMenu, onOpen, onReserve, onOffers, onAdd }: Nav
   // The pin the camera last flew to: its next tap opens.
   const arrived = useRef<string | null>(null);
 
-  const map = useMapPlaces(loadAt, mapChip);
+  const map = useMapPlaces(loadAt, mapKind);
   const querying = term.trim().length >= 2;
   const railShown = !querying && !focused;
   const suggestions = usePlaceSearch(term, token, true, loadAt?.point ?? null);
@@ -326,7 +325,6 @@ export function SearchScreen({ onMenu, onOpen, onReserve, onOffers, onAdd }: Nav
   const page = size.width - PAGE_INSET;
   const card = page - 6;
   const failed = map.isError;
-  const filterLabel = mapChip === "all" ? null : (homeChips().find((row) => row.key === mapChip)?.label ?? null);
 
   // The card the rail came to rest on is the selected pin.
   const settle = (x: number) => {
@@ -522,10 +520,8 @@ export function SearchScreen({ onMenu, onOpen, onReserve, onOffers, onAdd }: Nav
           onFocus={setFocused}
           locate={locate}
           onLocate={() => void findMe(true)}
-          chips={homeChips()}
-          chosen={mapChip}
-          onChip={selectMapChip}
-          onMenu={onMenu}
+          kind={mapKind}
+          onKind={selectMapKind}
           chipsHidden={querying}
         >
           {querying ? (
@@ -583,7 +579,7 @@ export function SearchScreen({ onMenu, onOpen, onReserve, onOffers, onAdd }: Nav
           ) : places.length === 0 ? (
             <View style={styles.pagesCentred}>
               <View style={[styles.pageBox, { width: page }]}>
-                <EmptyAddCard width={card} empty={!failed} filterLabel={filterLabel} onAdd={add} />
+                <EmptyAddCard width={card} empty={!failed} none={noneOf(mapKind)} onAdd={add} />
               </View>
             </View>
           ) : (
@@ -612,7 +608,7 @@ export function SearchScreen({ onMenu, onOpen, onReserve, onOffers, onAdd }: Nav
             >
               {/* Page 0: the Add card, off-screen left while the rail rests on place one. */}
               <View style={[styles.pageBox, { width: page }]}>
-                <AddCard width={card} empty={false} filterLabel={null} onAdd={add} />
+                <AddCard width={card} empty={false} none={null} onAdd={add} />
               </View>
               {places.map((place) => (
                 <View key={place.id} style={[styles.pageBox, { width: page }, map.isFetching && styles.dimmed]}>

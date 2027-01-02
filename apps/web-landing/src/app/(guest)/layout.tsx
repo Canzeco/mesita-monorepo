@@ -7,6 +7,7 @@ import { GUEST_THEME_COLOR } from "@/components/guest/chrome";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { acceptLanguage, isAppLanguage, LANGUAGE_COOKIE } from "@/i18n/language";
 import { guestTexts } from "@/i18n/server-texts";
+import { goReservationsOpen } from "@/lib/go-site";
 import { guestWebOn } from "@/lib/guest-web";
 
 // THE GUEST WEB (MESITA-6431, MESITA-6435): every page in this group sits
@@ -33,9 +34,10 @@ export default async function GuestLayout({ children, place }: { children: React
   const device = acceptLanguage((await headers()).get("accept-language"));
   const picked = (await cookies()).get(LANGUAGE_COOKIE)?.value;
   const chosen = isAppLanguage(picked) ? picked : null;
+  const [texts, goReserve] = await Promise.all([guestTexts(), goReservationsOpen()]);
   return (
-    <GuestLanguageProvider device={device} chosen={chosen} texts={await guestTexts()}>
-      <GuestShell place={place}>{children}</GuestShell>
+    <GuestLanguageProvider device={device} chosen={chosen} texts={texts}>
+      <GuestShell place={place} goReserve={goReserve}>{children}</GuestShell>
     </GuestLanguageProvider>
   );
 }

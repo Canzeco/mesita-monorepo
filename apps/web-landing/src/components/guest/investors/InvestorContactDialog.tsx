@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  AREA_LOOK,
+  FIELD_ERROR,
+  FIELD_LABEL,
+  FIELD_LOOK,
+} from "@/components/ui/field";
+import { buttonLook } from "@/components/ui/button";
 import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/i18n/useT";
@@ -7,7 +14,6 @@ import { EFError, invokeOpenEF } from "@/lib/api/_invoke";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { LocalDialog } from "../home/LocalDialog";
 import { CloseButton } from "../modal/parts";
-import { PINK_BUTTON } from "../pitch/look";
 
 // AN INVESTOR WRITES TO MESITA (MESITA-7543; a window since MESITA-8114): the
 // raise, said as coming ("we will soon raise", never "we are raising";
@@ -18,11 +24,6 @@ import { PINK_BUTTON } from "../pitch/look";
 // the window is closed. On a small phone the sheet scrolls.
 
 const R = "guest.apps.investors.raise";
-const LABEL =
-  "flex flex-col gap-2 text-ds-subhead font-semibold text-ds-ink";
-const FIELD =
-  "w-full rounded-ds-md border border-ds-faint bg-ds-paper px-4 text-ds-body font-normal text-ds-ink outline-none focus-visible:border-ds-ink focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ds-ink";
-
 export function InvestorContactDialog({
   open,
   onClose,
@@ -130,10 +131,10 @@ export function InvestorContactDialog({
             data-investors-form
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className={LABEL}>
+              <label className={FIELD_LABEL}>
                 {t(`${R}.name`)}
                 <input
-                  className={`${FIELD} h-[52px]`}
+                  className={FIELD_LOOK}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoComplete="name"
@@ -141,10 +142,10 @@ export function InvestorContactDialog({
                   required
                 />
               </label>
-              <label className={LABEL}>
+              <label className={FIELD_LABEL}>
                 {t(`${R}.email`)}
                 <input
-                  className={`${FIELD} h-[52px]`}
+                  className={FIELD_LOOK}
                   type="email"
                   inputMode="email"
                   value={email}
@@ -154,10 +155,10 @@ export function InvestorContactDialog({
                   required
                 />
               </label>
-              <label className={`${LABEL} sm:col-span-2`}>
+              <label className={`${FIELD_LABEL} sm:col-span-2`}>
                 {t(`${R}.firm`)}
                 <input
-                  className={`${FIELD} h-[52px]`}
+                  className={FIELD_LOOK}
                   value={firm}
                   onChange={(e) => setFirm(e.target.value)}
                   autoComplete="off"
@@ -165,10 +166,10 @@ export function InvestorContactDialog({
                 />
               </label>
             </div>
-            <label className={LABEL}>
+            <label className={FIELD_LABEL}>
               {t(`${R}.notes`)}
               <textarea
-                className={`${FIELD} min-h-[116px] resize-none py-3 leading-[22px]`}
+                className={AREA_LOOK}
                 rows={4}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -179,7 +180,7 @@ export function InvestorContactDialog({
             {error ? (
               <p
                 role="alert"
-                className="rounded-ds-md bg-ds-status-red text-ds-status-red-ink px-4 py-3 text-ds-subhead font-semibold"
+                className={FIELD_ERROR}
               >
                 {error}
               </p>
@@ -188,7 +189,7 @@ export function InvestorContactDialog({
               <button
                 type="submit"
                 disabled={busy}
-                className={`${PINK_BUTTON} w-full disabled:opacity-60`}
+                className={buttonLook("primary", { full: true })}
                 data-investors-send
               >
                 {busy ? t(`${R}.sending`) : t(`${R}.send`)}

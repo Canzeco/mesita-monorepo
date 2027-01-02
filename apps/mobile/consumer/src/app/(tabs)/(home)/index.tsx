@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useActiveLocation } from "@/features/discovery";
 import { HomeScreen } from "@/features/discovery/screens/home-screen";
@@ -14,9 +14,6 @@ const isLens = (v: unknown): v is LinkLens => typeof v === "string" && LENSES.ha
 
 export default function Route() {
   const router = useRouter();
-  // Menu wears its open state while the Categories window is up.
-  const [menuOpen, setMenuOpen] = useState(false);
-  useFocusEffect(useCallback(() => setMenuOpen(false), []));
   // A link's lens (`/?lens=popular`, from links.ts) is the segment asked.
   const { lens } = useLocalSearchParams<{ lens?: string }>();
   const { selectLens } = useActiveLocation();
@@ -31,11 +28,6 @@ export default function Route() {
       onReserve={(placeId) => router.push(reserveHref(live, placeId))}
       onOffers={(placeId) => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } })}
       onChooseLocation={() => router.push("/location")}
-      onMenu={() => {
-        setMenuOpen(true);
-        router.push("/categories");
-      }}
-      menuOpen={menuOpen}
       onAdd={(at) => router.push(at ? `/place/add?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) }).toString()}` : "/place/add")}
       tables={tables}
     />

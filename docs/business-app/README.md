@@ -36,8 +36,8 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/payments/capital` | Partner › Capital | team | Growth capacity and its requests; "isn't available yet" until Mesita Capital opens |
 | `/places/<id>/payments/qr` | Partner › QR | team | The sheet with the place's QR, to print ([Payments](payments.md#qr)) |
 | `/places/<id>/card` | Partner › Card | team | The place's own Mesita Business card: "isn't available yet" |
-| `/places/<id>/payments/google` | Google | team | Coming soon ([Google](google.md)) |
-| `/places/<id>/developers` | Developers | team | Coming soon: the place in Claude and its own tools, with Mesita's MCP and API |
+| `/places/<id>/payments/google` | Partner › Google | team | Coming soon ([Google](google.md)) |
+| `/places/<id>/settings/developers` | Settings › Developers | team | Coming soon: the place in Claude and its own tools, with Mesita's MCP and API |
 | `/places/<id>/admin` | Admin | staff | The place's staff page |
 
 Activity is one menu row and one page; its sub-pages are the bar inside its header ([The page header](page-header.md)), and their old addresses one level up (`/places/<id>/customers` and the rest) redirect ([Activity](monitor.md#the-pages)). "Team" means the owner, editors, viewers and staff; each page's Edge Function refuses the rest ([Activity](monitor.md)). The money and growth systems these pages drive each have their own folder: [Managers](../managers/README.md) (the team), [Verifications](../verifications/README.md) (claim proofs), [Stripe Connect](../stripe-connect/README.md), [Capacity](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Premier](../premier/README.md) and [Credits](../credits/README.md).
@@ -65,16 +65,15 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 
 ## The menu
 
-The web's side menu reads, in this order (Pato, 2026-12-30, MESITA-8162): **Activity · Profile · Premier · Partner · Google · Developers · Settings**, then **Admin** for Mesita staff. A row with sub-pages opens one page whose bar moves between them.
+The web's side menu reads, in this order (Pato, 2027-01-02, MESITA-8255): **Activity · Profile · Premier · Partner · Settings**, then **Admin** for Mesita staff. A row with sub-pages opens one page whose bar moves between them.
 
 - **Activity**: Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts. Injections shows with its flag, `mesita_capital`.
 - **Profile**: Basics · Photos · Location · Hours · Links · Reviews · Reservations.
 - **Premier**: one page, a one-time purchase of 365 days.
-- **Partner**: Account · Prepaid Vouchers · Capital · QR · Card. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital.
-- **Google** and **Developers**: Coming soon at every place, each with a quiet **Soon** pill and no bar. Developers has no key and no button.
-- **Settings**: Team, and Place, which only the place's owner sees. There is no Billing.
+- **Partner**: Account · Prepaid Vouchers · Capital · QR · Card · Google. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital. Google is Coming soon at every place.
+- **Settings**: Team · Place · Developers. Only the place's owner sees Place. Developers is Coming soon at every place, with no key and no button. There is no Billing.
 - **Loyalty**, the guests' visits card, is gone (MESITA-8177, MESITA-8190): `/rewards/qr` opens Partner › QR and every other `/rewards` address opens Partner.
 
-**No address moved.** Partner's pages stay at `/payments/...` and `/card`, Google at `/payments/google`, Settings at `/settings/...`, and the code keeps its names (`payments`, `CommercePage.tsx`, the `commerce` catalog). New: `/payments/capital` and `/developers`. The words **Partner account** and **Partner agreement** keep their places on the pages. Page names stay English in Spanish.
+**Addresses.** Partner's pages are at `/payments/...`, `/card` and `/payments/google`, Settings at `/settings/...`, and the code keeps its names (`payments`, `CommercePage.tsx`, the `commerce` catalog). The old `/developers` opens `/settings/developers`. The words **Partner account** and **Partner agreement** keep their places on the pages. Page names stay English in Spanish.
 
 **The phone app** is paused and keeps the menu it had: Activity · Profile · Prepaid · Business · Card, with Premier and Settings inside Business. It shares the web's texts, so a phone build made before its menu changes would say "Partner" where its own row says Business: bring that menu over first.

@@ -11,7 +11,7 @@ export function BackToInvestors() {
   return (
     <Link
       href={INVESTORS_HREF}
-      className="text-ds-muted hover:text-ds-ink focus-visible:ring-ds-ink rounded-ds-sm -ml-1 inline-flex items-center gap-1.5 py-3 pr-2 text-ds-subhead font-semibold outline-none focus-visible:ring-2"
+      className="text-ds-muted hover:text-ds-ink focus-visible:ring-ds-ink rounded-ds-sm -ml-1 inline-flex items-center gap-2 py-3 pr-2 text-ds-subhead font-semibold outline-none focus-visible:ring-2"
     >
       <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={2.4} />
       {t("guest.apps.investors.essay.back")}

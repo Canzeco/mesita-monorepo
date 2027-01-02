@@ -14,7 +14,7 @@ import {
   type SavedAddress,
 } from "../saved-addresses";
 import { LocationCard } from "./location-card";
-import { SPLIT_POINT_BAR } from "../families";
+import { SPLIT_POINT_BAR } from "../filters";
 
 export const ADDRESS_ICON: Record<AddressKind, IconName> = {
   home: "house",

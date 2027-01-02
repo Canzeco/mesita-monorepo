@@ -159,7 +159,7 @@ export const DISCOVERY_GATES: readonly DiscoveryGateFact[] = [
     rule: "1 when the place belongs to a requested family; 1 for every place when none is requested.",
     kind: "query",
     requires: ["family"],
-    when: "When the guest picks one family: a chip on the Search map or a family row on Home; the score is the same as All.",
+    when: "When an installed phone build asks for one family; the score is the same as All. Today's filter bar (All, Premier, Partners) asks for none.",
     missing: "No known family while a family is requested: 0.",
     pushdown: ["mesita_places"],
   },

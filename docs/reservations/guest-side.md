@@ -1,6 +1,6 @@
 # The guest's side
 
-Everything a guest sees around a reservation outside the Reserve page: the Reserve button on a place, the Me › Reservations list, a reservation's own page, and how those screens follow the agent's calls live. Only the phone app (`apps/mobile`) books. The guest web at mesita.ai is browse-only: its Reserve opens the app ([Guest web](../guest-web/README.md)).
+Everything a guest sees around a reservation outside the Reserve page: the Reserve button on a place, the Me › Reservations list, a reservation's own page, and how those screens follow the agent's calls live. The phone app (`apps/mobile`) books, and so will [Mesita Go](../future/go-reservations.md) once its door opens: the request is the same and shows in both. The guest web at mesita.ai is browse-only: its Reserve opens one of the two ([Guest web](../guest-web/README.md)).
 
 The rest of the guest's side has its own topics: [The Reserve page](reserve-page.md), [The monthly cap and cancels](reservation-cap.md), [The calendar feed](calendar-feed.md), and the rows and pushes in [Notifications](../notifications/README.md).
 

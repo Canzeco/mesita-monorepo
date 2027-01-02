@@ -109,7 +109,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         aria-label={t("guest.slideOver.close")}
         tabIndex={-1}
         onClick={exit}
-        className="absolute inset-0 hidden cursor-default bg-black/30 md:block"
+        className="absolute inset-0 hidden cursor-default bg-ds-dim md:block"
       />
       <div
         role={tablet ? "dialog" : undefined}
@@ -119,7 +119,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         tabIndex={tablet ? -1 : undefined}
         data-overlay-panel={tablet ? "" : undefined}
         className={cn(
-          "md:rounded-ds-md md:bg-ds-paper md:shadow-ds-float contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[640px] md:-translate-x-1/2 lg:max-w-[1080px] md:flex-col md:overflow-hidden md:outline-none",
+          "md:rounded-ds-xl md:bg-ds-paper md:shadow-ds-float contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[640px] md:-translate-x-1/2 lg:max-w-[1080px] md:flex-col md:overflow-hidden md:outline-none",
           "md:-translate-y-1/2",
         )}
       >
