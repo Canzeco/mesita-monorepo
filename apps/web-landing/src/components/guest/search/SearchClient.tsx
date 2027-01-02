@@ -47,8 +47,6 @@ import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useActiveLocation } from "@/lib/active-location";
 import { MAP_USER_ZOOM } from "@/lib/map-defaults";
-import { cardPhoto } from "@/lib/place-placeholder";
-import { MEMO_OPEN } from "@/lib/memo-open";
 import { placeHref } from "@/lib/place-route";
 import { notePremierAd } from "@/lib/premier-ads";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -95,12 +93,10 @@ import { FilterChips } from "./FilterChips";
 import { isArea } from "./location-line";
 import { MapPlaceCard } from "./MapPlaceCard";
 import { SearchCities } from "./SearchCities";
-import { MemoButton, MemoPanel } from "./MemoPanel";
 import { PanelAddPlace, SearchListPanel } from "./SearchListPanel";
 import { SearchAreaFailed } from "./SearchAreaFailed";
 import { SearchBar } from "./SearchBar";
 import { PhoneMesitaHeader } from "../BrandHeader";
-import { placeOpenFact } from "../home/place-facts";
 import { useWide } from "../use-wide";
 import { SearchMap } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
@@ -532,26 +528,6 @@ export function SearchClient({
     clearMapFamilies();
   };
 
-  // MEMO (MESITA-7170): the chat in the list's spot from md, over
-  // the whole screen on a phone; hidden while closed (MESITA-7217). "Here" is where the map last loaded.
-  const [memoOpen, setMemoOpen] = useState(false);
-  const memoButton = useRef<HTMLButtonElement | null>(null);
-  // The start shows one place of the map that is open now, with its photo.
-  const memoNear =
-    catalog.find((p) => cardPhoto(p) && placeOpenFact(p)?.open) ?? null;
-  const memoPanel = MEMO_OPEN && (
-    <MemoPanel
-      open={memoOpen}
-      at={distanceCenter}
-      near={memoNear}
-      onClose={() => {
-        setMemoOpen(false);
-        memoButton.current?.focus({ preventScroll: true });
-      }}
-      onOpenPlace={(href) => router.push(href, { scroll: false })}
-    />
-  );
-
   // The search field: over a phone's map, in the panel's bar from md. One
   // copy, so the field keeps one ref.
   const field = (
@@ -570,13 +546,6 @@ export function SearchClient({
       clearLabel={t("guest.search.clear")}
     />
   );
-  const memo = MEMO_OPEN ? (
-    <MemoButton
-      ref={memoButton}
-      open={memoOpen}
-      onClick={() => setMemoOpen((v) => !v)}
-    />
-  ) : null;
   const filterRow = (
     <FilterChips kind={kind} family={family} onKind={setKind} onAll={showAll} />
   );
@@ -615,7 +584,6 @@ export function SearchClient({
             onPick={pickCity}
           />
         </div>
-        {memo}
       </div>
       <div className="flex items-center pt-1.5">
         {resultsOpen ? null : filterRow}
@@ -647,7 +615,6 @@ export function SearchClient({
         // The words need the narrow bar's whole width.
         className={querying ? "max-lg:hidden" : undefined}
       />
-      {wide ? memo : null}
     </div>
   );
 
@@ -778,29 +745,25 @@ export function SearchClient({
             </div>
           ) : (
             <>
-              {wide && memoPanel}
-              <div className={wide && memoOpen ? "hidden" : "contents"}>
-                <SearchListPanel
-                  places={catalog}
-                  wide={wide}
-                  kind={kind}
-                  family={family !== null}
-                  onShowAll={showAll}
-                  cityName={city?.name ?? null}
-                  heading={heading}
-                  loading={catalogLoading}
-                  failed={fetchFailed}
-                  selectedId={selectedId}
-                  selectFirst={wide && !mapFailed}
-                  scrolls={wide || raised}
-                  onSelect={select}
-                />
-                {nothingHere ? null : <PanelAddPlace />}
-              </div>
+              <SearchListPanel
+                places={catalog}
+                wide={wide}
+                kind={kind}
+                family={family !== null}
+                onShowAll={showAll}
+                cityName={city?.name ?? null}
+                heading={heading}
+                loading={catalogLoading}
+                failed={fetchFailed}
+                selectedId={selectedId}
+                selectFirst={wide && !mapFailed}
+                scrolls={wide || raised}
+                onSelect={select}
+              />
+              {nothingHere ? null : <PanelAddPlace />}
             </>
           )}
         </section>
-        {!wide && memoPanel}
       </div>
       <LocalDialog
         open={adding !== null}

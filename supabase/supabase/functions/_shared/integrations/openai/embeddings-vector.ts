@@ -1,4 +1,4 @@
-// Pure embedding + ranking helpers (no HTTP / DB).
+// Pure embedding helpers (no HTTP / DB).
 // The OpenAI embeddings call lives in embeddings-http.ts; blurb synthesis
 // and persistence live in place-embeddings.ts.
 
@@ -43,24 +43,4 @@ export function placeEmbeddingFacts(v: EmbeddablePlace): string {
 // have a vector binder).
 export function vectorLiteral(v: number[]): string {
   return `[${v.map((x) => x.toFixed(6)).join(",")}]`;
-}
-
-// pgvector via supabase-js may arrive already typed when a row was patched
-// locally from an embed call; otherwise it's the "[a,b,c]" text literal.
-export function parseVector(v: unknown): number[] | null {
-  if (Array.isArray(v)) return v as number[];
-  if (typeof v !== "string") return null;
-  const inner = v.slice(v.startsWith("[") ? 1 : 0, v.endsWith("]") ? -1 : undefined);
-  if (!inner) return null;
-  const arr = inner.split(",").map((s) => Number(s));
-  for (const n of arr) if (!Number.isFinite(n)) return null;
-  return arr;
-}
-
-// text-embedding-3-small returns unit-length vectors, so dot product is
-// already the cosine.
-export function cosineSim(a: number[], b: number[]): number {
-  let dot = 0;
-  for (let i = 0; i < a.length; i += 1) dot += a[i] * b[i];
-  return dot;
 }

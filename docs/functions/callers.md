@@ -33,4 +33,6 @@ Adding a caller is a Mixed issue that edits Rules §2 first.
 
 `consumer-web` · `admin-web` · `business-web` · `visit-web` · `eleven-a1`…`eleven-a4` · `eleven-agent` · `meta-instagram` · `stripe-connect` · `supabase-auth` · `supabase-cron` · `supabase-edgefunc` · `enricher-cron` · `enricher-edgefunc` · `validate-web` · `staff-web` · `gift-web` · `consumer-mcp` · `stripe-webhook` · `consumer-mobile` · `business-mobile` · `reservationist-agent` · `supabase-dbtrigger` · `business-whats` · `twilio-webhook` · `guest-web` · `check-web`.
 
+Two function names, deleted with the AI chat Memo on 2027-01-02 (MESITA-8237), are never reused either: `consumer-memo-ask` · `internal-memo-config-get`.
+
 A retired function that something outside the code still calls stays deployed only while `supabase/scripts/retired-efs-keep.txt` lists it ([deploy](deploy.md)); the list is empty today. Nothing else is registered or reserved.

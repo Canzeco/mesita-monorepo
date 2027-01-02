@@ -38,11 +38,11 @@ Every modal of the frame but the place modal shares one look: `home/LocalDialog`
 
 ## The app modals
 
-`components/guest/app/AppDialogs.tsx` is mounted once in the shell. A button anywhere calls `openAppDialog(kind, place?)` (`open-app-dialogs.ts`), which fires the window event `mesita:app-dialog`. There is no Get the app modal: getting the app is `/consumer-app`, which goes to the phone's store or to Mesita Wallet on Products, and a link that asks for the app (Memo's limit line) opens it.
+`components/guest/app/AppDialogs.tsx` is mounted once in the shell. A button anywhere calls `openAppDialog(kind, place?)` (`open-app-dialogs.ts`), which fires the window event `mesita:app-dialog`. There is no Get the app modal: getting the app is `/consumer-app`, which goes to the phone's store or to Mesita Wallet on Products, and a link that asks for the app opens it.
 
 | Kind | Opened by | What it shows |
 | --- | --- | --- |
-| `reserve` | Reserve on a place, on the Guide's card, or on Memo's card | A dark plum top with the place's name and a pink calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations** (`guest.apps.listing.*`), the store pills, the QR row |
+| `reserve` | Reserve on a place, or on the Guide's card | A dark plum top with the place's name and a pink calendar tile; "Reserve at {place} in the app", its line, the app's **Reservations** (`guest.apps.listing.*`), the store pills, the QR row |
 | `like` | A place's Like | The same with a heart, "Like {place} in the app", "Your likes live in the Mesita app, with the places you want to try next." and **Discovery** |
 
 **Buy Credits has no modal** (Pato, 2026-12-29, MESITA-8148). Prepay on the Guide's card, and Prepay and Credits on a place, leave mesita.ai for that place's vouchers in the customer app, `https://app.mesita.ai/wallet/place/<id>/buy` (`lib/app-site.ts`). The app keeps the address through sign-in ([Mesita on the web](../mobile-app/web.md)), so the customer signs in first and then buys. mesita.ai itself still signs no one in and sells nothing.

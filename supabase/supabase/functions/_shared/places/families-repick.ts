@@ -69,11 +69,11 @@ const PLACE_IDS_MAX = 50;
 const CALL_TIMEOUT_MS = 25_000;
 const ERROR_MAX = 200;
 
-/** The models a dry run (the eval) may override with: the Models page's code
- *  defaults for the Enricher and Discovery chat. A live run always runs the
+/** The models a dry run (the eval) may override with: the code default
+ *  for the Enricher. A live run always runs the
  *  saved enricher model. */
 function allowedModels(): string[] {
-  return [...new Set([DEFAULT_MODELS_CONFIG.enricher.model, DEFAULT_MODELS_CONFIG.memo.model])];
+  return [DEFAULT_MODELS_CONFIG.enricher.model];
 }
 
 /** Parse and validate a request body; a string is the 400's detail. Pure. */

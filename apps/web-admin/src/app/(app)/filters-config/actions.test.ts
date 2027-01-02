@@ -34,11 +34,12 @@ const rec = (v: unknown): Blob => (v && typeof v === "object" && !Array.isArray(
 
 const OLD_RECIPES = { nearby: { halfKm: 0.5 } };
 const OLD_MIX = { adEvery: 1 };
+const MEMO_PARKED = { chat: { prompt: "live prompt" }, deep: { limit: 9, minSimilarity: 0.3 } };
 
 /** What the singleton holds before the save: the live keys, a retired key
  *  under each of params and map, and keys no build knows yet. */
 function storedBlob(): Blob {
-  const live = coerceConfig({ ...DEFAULT_CONFIG, chat: { prompt: "live prompt" } });
+  const live = coerceConfig(DEFAULT_CONFIG);
   return {
     ...live,
     // `recipes` and `mix` are the numbers before MESITA-7432: kept, unread.
@@ -48,6 +49,8 @@ function storedBlob(): Blob {
     swipe: { radiusKm: 5, minReviews: 1 },
     engines: { swipe: { ranked: true } },
     weightsByMode: { map: { proximity: 0.5 } },
+    // Memo's settings (MESITA-8237): kept, unread.
+    ...MEMO_PARKED,
   };
 }
 
@@ -121,8 +124,6 @@ function editedEverywhere(live: DiscoveryConfig): DiscoveryConfig {
       requireActive: !live.general.requireActive,
       showScores: !live.general.showScores,
     },
-    deep: { limit: 9, minSimilarity: 0.3 },
-    chat: { prompt: "Be brief." },
   };
 }
 
@@ -137,30 +138,20 @@ beforeEach(() => {
 // (MESITA-2338): a card that changes its slices changes what this proves.
 const ALL_BOX_SLICES: DiscoverySlice[][] = Object.values(BOX_SLICES).map((s) => [...s]);
 
-describe("no Save sends a retired top-level key (MESITA-2328, MESITA-2337, MESITA-2923)", () => {
+describe("no Save sends a retired top-level key (MESITA-2328, MESITA-2337, MESITA-2923, MESITA-8237)", () => {
   it.each(ALL_BOX_SLICES)("saving %s sends none of them", async (...slices) => {
     const srv = server(storedBlob());
     const live = coerceConfig(srv.stored);
     await updateDiscoveryConfig(editedEverywhere(live), slices, srv.updatedAt);
     const sent = srv.sent[0];
     expect(sent).toBeDefined();
-    for (const dead of ["swipe", "engines", "weights", "weightsByMode", "filters", "catalog"]) {
+    for (const dead of ["swipe", "engines", "weights", "weightsByMode", "filters", "catalog", "chat", "deep"]) {
       expect(sent).not.toHaveProperty(dead);
     }
   });
 });
 
 describe("each card writes its own slice and nothing else (MESITA-4454)", () => {
-  it("Memo's cards write the voice or the search, never each other's or Discovery's (MESITA-7173)", async () => {
-    for (const [box, key] of [["memoVoice", "chat"], ["memoSearch", "deep"]] as const) {
-      const srv = server(storedBlob());
-      const before = coerceConfig(srv.stored);
-      const edited = editedEverywhere(before);
-      expect((await updateDiscoveryConfig(edited, [...BOX_SLICES[box]], srv.updatedAt)).ok).toBe(true);
-      expect(coerceConfig(srv.stored)).toEqual({ ...before, [key]: edited[key] });
-    }
-  });
-
   it("Feeds writes the whole table and nothing else (MESITA-7432)", async () => {
     const srv = server(storedBlob());
     const before = coerceConfig(srv.stored);
@@ -353,7 +344,7 @@ describe("the Name boxes", () => {
 
 describe("the cards' slices", () => {
   it("are the saving cards, each with its own slices, none shared; catalogPipeline is gone", () => {
-    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "feeds", "map", "social", "memoVoice", "memoSearch"]);
+    expect(Object.keys(BOX_SLICES)).toEqual(["searchbars", "feeds", "map", "social"]);
     const all: string[] = Object.values(BOX_SLICES).flat();
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain("catalogPipeline");
@@ -385,7 +376,7 @@ describe("the Social card saves the feed's ranking (MESITA-6938)", () => {
       batch: 80,
     });
     // Nothing outside `social` moved.
-    expect(coerceConfig(srv.stored).chat.prompt).toBe("live prompt");
+    expect(srv.stored).toMatchObject(MEMO_PARKED);
     expect(coerceConfig(srv.stored).name).toEqual(live.name);
   });
 

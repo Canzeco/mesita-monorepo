@@ -10,7 +10,7 @@ const DWELL_MS = 1000;
 /** Put inside a place's card: a hidden marker that watches its parent, the
  *  card, as PremierAdBeacon does, and counts one view of the place. A card
  *  that only loaded, or that a scroll flew past, is not a view. */
-export function SeenBeacon({ placeId, source }: { placeId: string; source: "search" | "memo" }) {
+export function SeenBeacon({ placeId, source }: { placeId: string; source: "search" }) {
   const marker = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const card = marker.current?.parentElement;

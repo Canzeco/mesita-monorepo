@@ -23,7 +23,7 @@ How many times a place is seen, opened or not (MESITA-7470). It is a count, not 
 
 - **What counts:** at least half of the place's card on the screen for one second. A card that only loaded, or that a scroll flew past, does not.
 - **Once per half hour:** the same place on the same phone or browser again within 30 minutes is the same view, whatever the screen.
-- **Where:** Home's cards (phone), Search's card and list, Memo's places, and the places named in the Social feed (phone). Typed search suggestions, the guest's own Liked list and Pay's place lists do not count: the guest went there for that place already.
+- **Where:** Home's cards (phone), Search's card and list, and the places named in the Social feed (phone). Typed search suggestions, the guest's own Liked list and Pay's place lists do not count: the guest went there for that place already.
 - **How it travels:** the app gathers ids and sends one batch every ten seconds, and when it goes to the background (`apps/mobile/shared/src/lib/seen-places.ts`, `apps/web-landing/src/lib/seen-places.ts`). `consumer-impressions-record` adds them to `place_impressions`.
 - **What it drives:** only Mesita Business's Views number. It never starts an Enrich or an Update, and Discovery does not read it.
 - **Counted since 19 December 2026**, so Views starts at zero while Opens has its whole history. No views-to-opens percentage is shown for that reason. The phone counts from the first app build that carries this.

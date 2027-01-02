@@ -28,7 +28,6 @@ import { startReporting } from "@/lib/report";
 import { useStripeReturn } from "@/lib/stripe";
 import { useToast } from "@/lib/toast";
 import { followUpdates } from "@/lib/updates";
-import i18n from "@/lib/i18n/config";
 
 export { RouteError as ErrorBoundary };
 
@@ -51,7 +50,8 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   categories: WINDOW,
   // Stripe's card sheet over the page that asked (MESITA-7181).
   "add-card": WINDOW,
-  ask: { get title() { return i18n.t("app.label.memo"); } },
+  // Only a redirect to Search (MESITA-8237).
+  ask: { title: "" },
   // Its own pages since MESITA-6940, each drawing its header.
   location: { headerShown: false },
   // Signed out, sign-in is the whole app (MESITA-6842): a page, not a modal.

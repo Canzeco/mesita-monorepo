@@ -61,12 +61,12 @@ export const KNOWN_PROBES: ReadonlyArray<{
   {
     id: "openai",
     label: "OpenAI",
-    impact: "Enricher text, vision and embeddings, and Memo",
+    impact: "Enricher text, vision and embeddings",
   },
   {
     id: "perplexity",
     label: "Perplexity",
-    impact: "Enricher Scout (2 · Serp) and Resolver (3 · Links). Memo has no web leg.",
+    impact: "Enricher Scout (2 · Serp) and Resolver (3 · Links).",
   },
   {
     id: "google-places",

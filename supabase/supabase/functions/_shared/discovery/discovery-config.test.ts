@@ -84,8 +84,8 @@ const LIVE_BLOB_2026_10_18 = {
 // The rails engine's `catalog` section retired with it (MESITA-2923).
 // `premier` (Premier's prices, MESITA-3043) retired with the business plans
 // (MESITA-5423): Mesita never bills a place.
-const LIVE_KEYS = ["chat", "deep", "general", "map", "name", "params", "social"];
-const RETIRED_KEYS = ["weights", "weightsByMode", "engines", "swipe", "filters", "catalog", "premier"];
+const LIVE_KEYS = ["general", "map", "name", "params", "social"];
+const RETIRED_KEYS = ["weights", "weightsByMode", "engines", "swipe", "filters", "catalog", "premier", "chat", "deep"];
 
 Deno.test("the live blob loads: the retired keys drop, every live value stands", () => {
   const cfg = normalizeDiscoveryConfig(LIVE_BLOB_2026_10_18);
@@ -108,7 +108,6 @@ Deno.test("the live blob loads: the retired keys drop, every live value stands",
   ) {
     assertEquals(dead in map, false, dead);
   }
-  assertEquals(cfg.chat.prompt, "Be Memo.");
   // The typed params arrive at their defaults because the live blob never
   // stored them; the deck's bags are not typed (the blob keeps them, H-2).
   assertEquals(normalizeSignalParams(LIVE_BLOB_2026_10_18.params), DISCOVERY_DEFAULTS.params);
@@ -118,11 +117,11 @@ Deno.test("the live blob loads: the retired keys drop, every live value stands",
 Deno.test("an unrelated Save does not resurrect a retired key", () => {
   // The save path round-trips the whole blob through this normalizer.
   const first = normalizeDiscoveryConfig(LIVE_BLOB_2026_10_18);
-  const afterSave = normalizeDiscoveryConfig({ ...first, chat: { prompt: "after" } });
+  const afterSave = normalizeDiscoveryConfig({ ...first, general: { ...first.general, showScores: true } });
   for (const dead of RETIRED_KEYS) {
     assertEquals(dead in afterSave, false, dead);
   }
-  assertEquals(afterSave.chat.prompt, "after");
+  assertEquals(afterSave.general.showScores, true);
 });
 
 Deno.test("garbage never throws: loadDiscoveryConfig would swallow it into defaults", () => {
@@ -209,7 +208,6 @@ Deno.test("an early-migration blob reads back with every live section defaulted"
   assertEquals(cfg.params, DISCOVERY_DEFAULTS.params);
   assertEquals(cfg.map, DISCOVERY_DEFAULTS.map);
   assertEquals(cfg.name, DISCOVERY_DEFAULTS.name);
-  assertEquals(cfg.chat, DISCOVERY_DEFAULTS.chat);
 });
 
 // THE SWIPE DECK RETIRED (MESITA-2328), and every key only it read went with
@@ -277,14 +275,6 @@ Deno.test("social keeps the feed's ranking and batch; the retired engine's knobs
   });
   assertEquals(normalizeDiscoveryConfig({ social: { batch: 0 } }).social.batch, 1);
   assertEquals(normalizeDiscoveryConfig({ social: { batch: 30.4 } }).social.batch, 30);
-});
-
-Deno.test("chat.prompt round-trips, truncates, and garbage becomes blank", () => {
-  assertEquals(normalizeDiscoveryConfig({ chat: { prompt: "  Be Memo.  " } }).chat.prompt, "  Be Memo.  ");
-  assertEquals(normalizeDiscoveryConfig({}).chat.prompt, "");
-  assertEquals(normalizeDiscoveryConfig({ chat: { prompt: 12 } }).chat.prompt, "");
-  const tooLong = "x".repeat(12_001);
-  assertEquals(normalizeDiscoveryConfig({ chat: { prompt: tooLong } }).chat.prompt.length, 12_000);
 });
 
 Deno.test("map knobs default on an old blob and clamp", () => {
@@ -385,9 +375,9 @@ Deno.test("map.selectedFactor retired with Selected (MESITA-2925): a stored key 
 // ── Premier's prices retired (MESITA-5423) ───────────────────────────────────
 
 Deno.test("a stored `premier` key (the business plan prices) is ignored on read, never a failure", () => {
-  const cfg = normalizeDiscoveryConfig({ premier: { yearlyCents: { boost_2x: 9900, boost_5x: 99900 } }, chat: { prompt: "Be Memo." } });
+  const cfg = normalizeDiscoveryConfig({ premier: { yearlyCents: { boost_2x: 9900, boost_5x: 99900 } }, general: { showScores: true } });
   assertEquals("premier" in cfg, false);
-  assertEquals(cfg.chat.prompt, "Be Memo.");
+  assertEquals(cfg.general.showScores, true);
 });
 
 // ── The feed table (MESITA-7432) and unknown keys ────────────────────────────

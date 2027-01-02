@@ -84,7 +84,7 @@ function scoutPrompt(): CrenupPrompt {
     vendor: "Perplexity Agent",
     vendorNote:
       "One Perplexity Agent call — the managed Agents API, not chat completions " +
-      "and not Sonar Chat, which belongs to Memo. The search preset is the " +
+      "and not Sonar Chat. The search preset is the " +
       "Search model on Models (shown beside the vendor above, never hardcoded " +
       "here) — the Resolver at Links reads that same setting.",
     writes:

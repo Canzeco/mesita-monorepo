@@ -66,26 +66,6 @@
       "title": "Este link se abre en la app de Mesita.",
       "open": "¿Ya tienes la app? Ábrelo ahí"
     },
-    "memo": {
-      "openSpoken": "Pregúntale a Memo",
-      "title": "¿Qué se te antoja?",
-      "line": "Dime y te busco el lugar.",
-      "placeholder": "Escríbele a Memo…",
-      "again": "Empezar de nuevo",
-      "around": "Abierto por aquí",
-      "seePlace": "Ver el lugar",
-      "send": "Enviar",
-      "close": "Cerrar Memo",
-      "thinking": "Pensando",
-      "limit": "Hasta aquí te puedo contestar hoy. En la app de Mesita le seguimos.",
-      "getApp": "Descargar la app",
-      "failed": "Memo no pudo contestar. Inténtalo de nuevo.",
-      "try": {
-        "near": "¿Qué hay cerca de mí?",
-        "open": "¿Qué está abierto ahorita?",
-        "book": "Reservar una mesa"
-      }
-    },
     "search": {
       "placeholder": "Buscar lugares…",
       "label": "Buscar lugares",

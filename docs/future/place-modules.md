@@ -76,7 +76,7 @@ A narrower version of the same idea: Mesita's AI runs the place's ads, and the p
 
 **What exists.** Mesita asks for each table by phone, and the place keeps its own book. Mesita Business has only the switch and the phone number, with no list of bookings ([Not built](../reservations/not-built.md)).
 
-**Why it matters.** It would tell Mesita which tables are free, which neither the app nor [Memo](memo-chat.md) knows today, and make many phone calls unnecessary.
+**Why it matters.** It would tell Mesita which tables are free, which the app does not know today, and make many phone calls unnecessary.
 
 **Open.** Will staff keep it up to date? A calendar that is wrong is worse than a call.
 

@@ -52,7 +52,7 @@ consumer/src/app/
   onboarding.tsx  update.tsx
   categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)
   location/                                   index (Location), save (Save an address)
-  ask.tsx                                     Memo (closed today: goes to Search)
+  ask.tsx                                     only a redirect to Search, for old links
   scan.tsx                                    the camera, for a place's QR
   pay/                                        everything Pay opens, over the bar
     places.tsx                                every place, for Buy Credits (?door=prepay); any other door opens Pay

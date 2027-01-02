@@ -4,7 +4,7 @@
 // every auth.users row that isn't a super-admin, and every object in the
 // storage buckets. Survivors are DATA in public.admin_reset_preserve
 // (read at run time by admin_reset_database) — today: super_admins + their
-// auth accounts, the app_config admin-config singleton (Enricher / Memo /
+// auth accounts, the app_config admin-config singleton (Enricher /
 // Discovery / Reservations / Models / Agents) and the
 // two place vocabularies (place_families, place_tags), which the SQL
 // function re-seeds after the wipe. Guest codes restart at 0.
