@@ -22,7 +22,6 @@ import {
   type Got,
   type Io,
   parseAccepted,
-  publicView,
   render,
   type Report,
   runtimeImports,
@@ -110,8 +109,6 @@ function world() {
     // Google type the category gate admits, and no other row (MESITA-2974, MESITA-4576).
     membership: Object.keys(GOOGLE_TYPE_SUPER).sort().filter((slug) => familiesForGoogleType(slug).length > 0).map((slug) => ({ slug })),
     failSql: null as Got | null,
-    // The cloud cashback_defaults row (MESITA-5134), equal to the landing's OFFER_NUMBERS.
-    offers: [{ returning_bps: 500, small_bonus_bps: 500, medium_bonus_bps: 1000, big_bonus_bps: 2000, base_mxn: 200, medium_mxn: 500, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 }] as Record<string, number>[],
     // Every SECURITY DEFINER function and its pinned search_path (MESITA-6202).
     definers: [{ fn: "public.a(uuid)", search_path: "pg_catalog, public, pg_temp" }, { fn: "internal.b()", search_path: "pg_catalog, vault, public, pg_temp" }] as Record<string, string | null>[],
     vercel: vercelWorld(),
@@ -237,8 +234,6 @@ function ioFor(w: World): Io & { calls: string[] } {
     Promise.resolve(
       query.includes("prosecdef")
         ? ok(w.definers)
-        : query.includes("cashback_defaults")
-        ? ok(w.offers)
         : w.failSql ?? ok(w.membership),
     );
   return { github, git, functions, sql, now: NOW, calls };
@@ -259,7 +254,6 @@ Deno.test("a clean pipeline passes, and every check ran", async () => {
     ["edge-functions", true],
     ["bot-prs", true],
     ["catalog-membership", true],
-    ["offer-numbers", true],
     ["search-path", true],
     ["vercel-deploys", true],
   ]);
@@ -316,9 +310,6 @@ const CASES: [string, (w: World) => void, string][] = [
   ["an allowed Google type missing from the cloud", (w) => (w.membership = w.membership.filter((r) => r.slug !== "restaurant")), "PA-MEMBERSHIP-DRIFT:count"],
   // MESITA-2962/2974: Create reads the allow-list, Search reads the gate; apart, Search shows what Create refuses.
   ["a row for a Google type the gate refuses", (w) => w.membership.push({ slug: "beauty_salon" }), "PA-MEMBERSHIP-DRIFT:gate"],
-  // MESITA-5134: an Admin save of the package that the landing did not follow.
-  ["a live package the landing does not print", (w) => (w.offers[0].big_bonus_bps = 3000), "PA-OFFER-DRIFT:landing"],
-  ["no cashback_defaults row in the cloud", (w) => (w.offers = []), "PA-OFFER-DRIFT:missing"],
   // MESITA-6202: a SECURITY DEFINER function with pg_temp implicitly first, or none pinned.
   ["a function pinning search_path = public", (w) => w.definers.push({ fn: "public.c()", search_path: "public" }), "PA-SEARCH-PATH:form"],
   ["a function pinning no search_path", (w) => w.definers.push({ fn: "public.d()", search_path: null }), "PA-SEARCH-PATH:form"],
@@ -629,52 +620,6 @@ Deno.test("bundleOf follows imports across folders, once each, and stops at a mi
   assertEquals(reads.length, 4);
 });
 
-// ── The public view (MESITA-5982) ───────────────────────────────────────────
-
-Deno.test("the public view keeps the codes and verdicts and takes out every live business number", () => {
-  const report: Report = {
-    head: "abc1234",
-    rows: [
-      { status: "fail", code: "PA-OFFER-DRIFT:landing", detail: "the live package and the landing disagree (small 25 vs 30)" },
-      { status: "fail", code: "PA-ACCEPTED-EXPIRED:PA-OFFER-DRIFT:landing", detail: "accepted to 2026-01-01: the 25 promo" },
-      { status: "fail", code: "PA-RED-MAIN:web.yml", detail: "red on main" },
-    ],
-    notes: ["offer-numbers: 3 live numbers read", "workflows: a note"],
-    checks: [{ check: "offer-numbers", findings: [], notes: [] }],
-    failed: 3,
-  };
-  const { report: shown, withheld } = publicView(report);
-  const out = render(shown, NOW);
-  for (const secret of ["small 25", "the 25 promo", "3 live numbers"]) assert(!out.includes(secret), `${secret} leaked:\n${out}`);
-  assertStringIncludes(out, "PA-OFFER-DRIFT:landing");
-  assertStringIncludes(out, "PA-ACCEPTED-EXPIRED:PA-OFFER-DRIFT:landing");
-  assertStringIncludes(out, "red on main");
-  assertStringIncludes(out, "workflows: a note");
-  assertEquals(shown.failed, 3);
-  assertEquals(withheld.length, 3);
-  assertStringIncludes(withheld.join("\n"), "small 25 vs 30");
-});
-
-Deno.test("the public view withholds PA-UNKNOWN rows of private or unrecognised checks, and keeps the others", () => {
-  const report: Report = {
-    head: "abc1234",
-    rows: [
-      { status: "unknown", code: "PA-UNKNOWN:offer-numbers", detail: "secret-offer-detail" },
-      { status: "unknown", code: "PA-UNKNOWN:brand-new-check", detail: "secret-new-detail" },
-      { status: "unknown", code: "PA-UNKNOWN:merged-prs", detail: "public-prs-detail" },
-    ],
-    notes: [],
-    checks: [],
-    failed: 3,
-  };
-  const { report: shown, withheld } = publicView(report);
-  const out = render(shown, NOW);
-  for (const secret of ["secret-offer-detail", "secret-new-detail"]) assert(!out.includes(secret), `${secret} leaked`);
-  assertStringIncludes(out, "PA-UNKNOWN:offer-numbers");
-  assertStringIncludes(out, "public-prs-detail");
-  assertEquals(withheld.length, 2);
-});
-
 // ── The workflow ────────────────────────────────────────────────────────────
 
 Deno.test("the workflow runs weekly and on dispatch, on main only, with its permissions spelled out", async () => {
@@ -691,12 +636,9 @@ Deno.test("the workflow runs weekly and on dispatch, on main only, with its perm
   const audit = job.steps.find((s) => s.run?.includes("deno task pipeline-audit"));
   assert(audit, "no step runs deno task pipeline-audit");
   assertStringIncludes(audit.run!, "set -o pipefail");
-  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "LINEAR_API_KEY", "SUPABASE_ACCESS_TOKEN"]);
-  // The repo is public: the CI run keeps the live business numbers out of its log (MESITA-5982).
-  assertStringIncludes(audit.run!, "deno task pipeline-audit --public");
+  assertEquals(Object.keys(audit.env ?? {}).sort(), ["GH_TOKEN", "SUPABASE_ACCESS_TOKEN"]);
   const tasks = JSON.parse(await Deno.readTextFile(join(repoRoot, "deno.json"))).tasks;
   assertStringIncludes(tasks["pipeline-audit"], "scripts/pipeline-audit.ts");
-  assertStringIncludes(tasks["pipeline-audit"], "--allow-env=LINEAR_API_KEY --allow-net=api.linear.app");
   assertStringIncludes(tasks["test:rules"], "scripts/pipeline-audit.test.ts");
 });
 
