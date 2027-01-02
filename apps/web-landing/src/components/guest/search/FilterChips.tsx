@@ -32,7 +32,7 @@ export function FilterChips({
         aria-pressed={on}
         onClick={() => onKind(on ? "all" : key)}
         className={cn(
-          "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group text-ds-subhead md:text-ds-footnote relative flex h-9 min-w-0 flex-1 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:flex-col md:gap-2 md:px-0 md:py-0",
+          "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group text-ds-subhead md:text-ds-footnote relative flex h-9 min-w-0 flex-1 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-1 cursor-pointer items-center justify-center gap-1 rounded-full px-2 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:flex-col md:gap-2 md:px-0 md:py-0",
           on
             ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
             : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
