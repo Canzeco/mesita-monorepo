@@ -63,8 +63,6 @@ select is(
     'share_codes.consumer_id',
     'share_signups.consumer_id',
     'share_signups.sharer_id',
-    'social_blocks.blocked_id',
-    'social_blocks.consumer_id',
     'store_transactions.consumer_id',
     'super_admins.added_by',
     'super_admins.user_id',
