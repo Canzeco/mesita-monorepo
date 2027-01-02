@@ -32,7 +32,6 @@ export const ME_PAGES: readonly string[] = [
   "contact",
   "integrations",
   "calendar",
-  "instagram",
   "delete",
   "saved",
   // A guarantor reads the Partner account and signs it (MESITA-7125).
@@ -64,7 +63,7 @@ export const WALLET_ROUTE_GROUPS = {
 export type WalletRootRoute = (typeof WALLET_ROUTE_GROUPS)[keyof typeof WALLET_ROUTE_GROUPS][number];
 
 /** Mesita Wallet's Me pages, every one but index. */
-export const WALLET_ME_PAGES: readonly string[] = ["profile", "phone", "reservations", "notifications", "feedback", "settings", "contact", "integrations", "instagram", "delete"];
+export const WALLET_ME_PAGES: readonly string[] = ["profile", "phone", "reservations", "notifications", "feedback", "settings", "contact", "integrations", "delete"];
 
 /** The addresses Mesita Wallet opens. No place's page and no list of places: `/place`
  *  has only Buy Credits and Add this card. */
@@ -81,8 +80,7 @@ const BUSINESS_PATHS = [
   /^\/business\/place\/[^/]+\/(payments|admin)\/[a-z]+$/,
 ];
 
-/** The addresses a link may open, as patterns. `instagram` (in ME_PAGES) is
- *  the live Instagram-claim screen, not VIP. */
+/** The addresses a link may open, as patterns. */
 const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
 const APP_PATHS: Record<App, readonly RegExp[]> = { consumer: PATHS, business: BUSINESS_PATHS, wallet: WALLET_PATHS };

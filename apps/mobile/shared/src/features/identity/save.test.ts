@@ -2,7 +2,7 @@ import { setMyProfile, setSession, rereadMyProfile, type Profile } from "@/featu
 import { callEdge, EdgeError } from "@/lib/edge";
 
 import { birthYears, checkDraft, checkSignUp, draftOf, type Details } from "./model";
-import { createAccount, InstagramNotSaved, saveDetails } from "./queries";
+import { createAccount, saveDetails } from "./queries";
 
 jest.mock("@/lib/edge", () => ({ ...jest.requireActual("@/lib/edge"), callEdge: jest.fn() }));
 jest.mock("@/features/auth", () => ({
@@ -16,7 +16,7 @@ const reread = rereadMyProfile as jest.Mock;
 
 const ANA = { firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990 } satisfies Details;
 const saved: Profile = { id: "g1", phone: null,
-  phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null, ...ANA };
+  phoneVerified: false, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, locale: null, ...ANA };
 const noWait = async () => undefined;
 const failure = (retry: EdgeError["retry"]) =>
   new EdgeError({ fn: "f", kind: "network", retry, code: "x", status: null, message: "m", body: {}, requestId: null });
@@ -77,36 +77,24 @@ test("sign-up saves both names and the year of birth alone", () => {
   expect(birthYears(now)[0]).toBe("2012");
 });
 
-// Create account (MESITA-5299): a handle that did not save must never mark
-// the guest onboarded, or the gate drops the "Try again / Skip" choice.
+// Create account (MESITA-5299): the details are the whole sign-up, and nothing
+// about Instagram is sent (MESITA-8233). A refused save never lets the guest in.
 describe("create account", () => {
-  const IG = { handle: "ana", show: true };
-  const byFn = (ig: () => Promise<unknown>) =>
-    call.mockImplementation((fn: string) => (fn === "consumer-profile-update" ? Promise.resolve({ consumer: saved }) : ig()));
-
-  test("details and handle saved: the profile is cached and the guest moves on", async () => {
-    byFn(() => Promise.resolve({ handle: "ana", photo_saved: null }));
+  test("the details saved: one call, the profile is cached and the guest moves on", async () => {
+    call.mockResolvedValue({ consumer: saved });
     reread.mockResolvedValue(saved);
-    await createAccount("g1", ANA, IG, noWait);
-    expect(call).toHaveBeenCalledWith(
-      "consumer-instagram-claim",
-      { action: "set", handle: "ana", show: true },
-      expect.anything(),
-      expect.anything(),
-    );
+    await createAccount("g1", ANA, noWait);
+    expect(call.mock.calls.map(([fn, body]) => [fn, body])).toEqual([
+      ["consumer-profile-update", { first_name: "Ana", last_name: "López", sex: "female", birth_year: 1990 }],
+    ]);
     expect(setMyProfile).toHaveBeenCalledWith(saved);
     expect(setSession).toHaveBeenCalledWith({ onboarded: true });
   });
 
-  for (const [name, err] of [
-    ["refused", failure("after-fix")],
-    ["answer lost", failure("reconcile-first")],
-  ] as const) {
-    test(`a handle ${name} stops before onboarding`, async () => {
-      byFn(() => Promise.reject(err));
-      await expect(createAccount("g1", ANA, IG, noWait)).rejects.toBeInstanceOf(InstagramNotSaved);
-      expect(setMyProfile).not.toHaveBeenCalled();
-      expect(setSession).not.toHaveBeenCalled();
-    });
-  }
+  test("a refused save stops before onboarding", async () => {
+    call.mockRejectedValue(failure("after-fix"));
+    await expect(createAccount("g1", ANA, noWait)).rejects.toThrow();
+    expect(setMyProfile).not.toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
+  });
 });

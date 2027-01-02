@@ -5,7 +5,7 @@ Mesita's Spanish is Mexican (`es-MX`) and informal. Every Spanish phone, whateve
 ## Register
 
 - **Tú, never usted.** No catalog uses "usted": "Muéstrale esta pantalla a tu mesero", "Suscríbete para mantenerlo en Premier".
-- **Spanglish by design.** An English product word sits inside a Spanish sentence as it is, capitals and all: "Pay {pay} · Recibe {get}", "Este voucher necesita tu Instagram. Agrégalo en Me › Instagram.", "En Home, Search y el mapa, para todos".
+- **Spanglish by design.** An English product word sits inside a Spanish sentence as it is, capitals and all: "Pay {pay} · Recibe {get}", "{{name}} saldrá de tus lugares en Liked.", "En Home, Search y el mapa, para todos".
 - **Money keeps its English format.** Amounts are filled in by the code as MX$1,150 or US$29, with the currency in front, never "$1,150 MXN" ([Where the words live](catalogs.md)).
 
 ## The words

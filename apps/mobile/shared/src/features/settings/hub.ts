@@ -10,7 +10,7 @@ import {
 } from "@/generated/shared/lib/ticket-catalog";
 import { consumerSchema, type Profile } from "@/features/auth";
 import { type WalletBalance, type WalletEntry, type WalletRead } from "@/features/wallet";
-import { callEdge, anyAnswer } from "@/lib/edge";
+import { callEdge } from "@/lib/edge";
 import type { AppLanguage } from "@/lib/i18n/language";
 
 /** Settings › Language (MESITA-5827): a catalog code, or null for Device
@@ -259,55 +259,4 @@ export function visitsWithPayments(visits: Ticket[], payments: Ticket[], cutoff:
 /** The newest page of visits: Me's open-ticket count. */
 export function listTickets(signal?: AbortSignal): Promise<Ticket[]> {
   return listTicketsPage(null, signal).then((page) => page.tickets);
-}
-
-export function setInstagramHandle(handle: string): Promise<void> {
-  return callEdge("consumer-instagram-claim", { action: "set", handle }, z.object({ handle: z.string() }), {
-    mutation: true,
-  }).then(() => undefined);
-}
-
-type InstagramChannel = { channel: "dm"; account: string; link: string } | { channel: "off" };
-
-export function instagramChannel(signal?: AbortSignal): Promise<InstagramChannel> {
-  return callEdge(
-    "consumer-instagram-claim",
-    { action: "channel" },
-    z.object({ channel: z.enum(["dm", "off"]).catch("off"), account: z.string().optional(), link: z.string().optional() }),
-    { signal },
-  ).then((row) => (row.channel === "dm" && row.account && row.link ? { channel: "dm", account: row.account, link: row.link } : { channel: "off" }));
-}
-
-export type InstagramClaim = { code: string; handle: string; account: string; link: string };
-
-export function startInstagramDm(): Promise<InstagramClaim> {
-  return callEdge(
-    "consumer-instagram-claim",
-    { action: "start_dm" },
-    z.object({ code: z.string(), handle: z.string().catch(""), account: z.string(), link: z.string().catch("") }),
-    { mutation: true },
-  );
-}
-
-type InstagramDmStatus = {
-  status: "pending" | "wrong_account" | "expired" | "none";
-  handle: string | null;
-  provedAt: string | null;
-};
-
-export function instagramDmStatus(signal?: AbortSignal): Promise<InstagramDmStatus> {
-  return callEdge(
-    "consumer-instagram-claim",
-    { action: "dm_status" },
-    z.object({
-      status: z.enum(["pending", "wrong_account", "expired", "none"]).catch("none"),
-      handle: z.string().nullish().catch(null),
-      provedAt: z.string().nullish().catch(null),
-    }),
-    { signal },
-  ).then((row) => ({ status: row.status, handle: row.handle ?? null, provedAt: row.provedAt ?? null }));
-}
-
-export function disconnectInstagram(): Promise<void> {
-  return callEdge("consumer-instagram-claim", { action: "disconnect" }, anyAnswer, { mutation: true }).then(() => undefined);
 }

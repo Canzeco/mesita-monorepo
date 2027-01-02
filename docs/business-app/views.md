@@ -8,7 +8,7 @@
 
 Pato, 2026-12-30 (MESITA-8185): a team never learns who opened or liked its place when that member is not Public (Private, under 19 by the year, no year of birth, the test guest; [Privacy levels](../social/privacy-levels.md)).
 
-- **What the row says:** "A private user" ("Un usuario privado") and the day (UTC). No name, photo, handle, customer number or hour, and the row itself carries nothing that ties it to another. The page's cursor carries only that day and how many of its private rows were read.
+- **What the row says:** "A private user" ("Un usuario privado") and the day (UTC). No name, photo, customer number or hour, and the row itself carries nothing that ties it to another. The page's cursor carries only that day and how many of its private rows were read.
 - **As the profile is now.** Public again, every row shows its member; turned Private, the name leaves every past row at once.
 - **From the next UTC day,** after that day's other rows, as in Social: a row that appeared at once would tell its minute. An empty list under a number above 0 says that private rows show from the next day, so some may not be listed.
 - **Older events too,** unlike Social: the team already had these rows, with names.

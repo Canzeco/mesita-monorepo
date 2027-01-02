@@ -21,7 +21,6 @@ const TITLE: Record<string, string> = {
   get contact() { return i18n.t("app.label.contact"); },
   get feedback() { return i18n.t("app.label.feedback"); },
   get integrations() { return i18n.t("app.label.integrations"); },
-  instagram: "Instagram",
   get delete() { return i18n.t("app.label.deleteAccount"); },
 };
 

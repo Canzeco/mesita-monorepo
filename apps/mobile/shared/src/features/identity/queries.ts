@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { rereadMyProfile, setMyProfile, setSession, useSession, type Profile } from "@/features/auth";
 import { isOutcomeUnknown, reconcile } from "@/lib/reconcile";
 
-import { saveInstagram, saveMyDetails } from "./api";
+import { saveMyDetails } from "./api";
 import { wasSaved, type Details } from "./model";
 
 /** Saving my details. Sent once: if its answer is lost, the profile is
@@ -25,23 +25,9 @@ export async function saveDetails(
   if (saved) setMyProfile(saved);
 }
 
-// CREATE ACCOUNT (MESITA-5299): the last of the four onboarding steps, and
-// the only write. The details first (re-read if the answer is lost), then the
-// handle, each with its own error: a failed handle never reads as a saved
-// one. Nothing is cached and the session is not marked onboarded until the
-// handle is saved or skipped — the gate releases the screen as soon as a
-// complete profile is cached (auth/model.ts), so caching early would leave
-// the guest without the "Try again / Skip" choice.
-
-export type InstagramChoice = { handle: string; show: boolean };
-
-/** The details saved, but the handle did not. The account exists. */
-export class InstagramNotSaved extends Error {
-  constructor(reason: unknown) {
-    // No reason of its own: the screen says the catalog's line (MESITA-5833).
-    super(reason instanceof Error ? reason.message : "");
-  }
-}
+// CREATE ACCOUNT (MESITA-5299): the last onboarding step, and the only write.
+// The details, re-read if the answer is lost; then the finished profile is
+// cached and the gate lets the guest in (auth/model.ts).
 
 /** The details, saved or proved saved by a re-read. Caches nothing. */
 async function storeDetails(
@@ -66,40 +52,15 @@ async function settleSignUp(guestId: string | null, saved: Profile | null): Prom
   setSession({ onboarded: true });
 }
 
-/** The handle alone (no photo yes: that stays in Me › Instagram, MESITA-5233). */
-async function storeInstagram(instagram: InstagramChoice): Promise<void> {
-  try {
-    await saveInstagram(instagram.handle, instagram.show);
-  } catch (err) {
-    throw new InstagramNotSaved(err);
-  }
-}
-
 export async function createAccount(
   guestId: string | null,
   details: Details,
-  instagram: InstagramChoice | null,
   wait?: (ms: number) => Promise<unknown>,
 ): Promise<void> {
-  const saved = await storeDetails(guestId, details, wait);
-  if (instagram) await storeInstagram(instagram);
-  await settleSignUp(guestId, saved);
-}
-
-/** After the handle failed: try it again, or skip it (null). */
-async function finishWithInstagram(guestId: string | null, instagram: InstagramChoice | null): Promise<void> {
-  if (instagram) await storeInstagram(instagram);
-  await settleSignUp(guestId, null);
+  await settleSignUp(guestId, await storeDetails(guestId, details, wait));
 }
 
 export function useCreateAccount() {
   const { guestId } = useSession();
-  const create = useMutation({
-    mutationFn: ({ details, instagram }: { details: Details; instagram: InstagramChoice | null }) =>
-      createAccount(guestId, details, instagram),
-  });
-  const finish = useMutation({
-    mutationFn: (instagram: InstagramChoice | null) => finishWithInstagram(guestId, instagram),
-  });
-  return { create, finish };
+  return useMutation({ mutationFn: (details: Details) => createAccount(guestId, details) });
 }

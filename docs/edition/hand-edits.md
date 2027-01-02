@@ -5,7 +5,7 @@ Each field a person changes by hand, who may change it, the rules it must pass, 
 ## Who edits what
 
 - **A place's profile**: owners and editors (live `place_members` row) and super-admins, all through Business, web and phone, by two doors: `business-place-update` (the save) and `business-place-photo-upload`. Admin has no profile editor of its own: a place's name in Admin opens Business. An owner or editor may send only the fields a guest reads, plus the Reservations switch and phone (`OWNER_WRITABLE_FIELDS` in `_shared/places/place-update-apply.ts`); any other key refuses the whole save with 400 `not_owner_field`. A super-admin writes as Admin does and may also set `prepay_enabled`. A viewer gets 403 `viewer_only`; anyone else gets 404.
-- **A guest's own profile**: only that guest, in the phone app, through `consumer-profile-update` and `consumer-instagram-claim`. The guest web edits no profile.
+- **A guest's own profile**: only that guest, in the phone app, through `consumer-profile-update`. The guest web edits no profile.
 - **Admin by hand**: only switches and notes (listed, closed, offers off, each note at most 500 characters), never profile fields.
 
 ## A place's profile
@@ -34,9 +34,7 @@ Saves have no rate limit. A changed Instagram or Facebook link starts Update Rev
 |---|---|---|
 | First and last name | Trimmed and cut to **60** characters; a half sent blank is refused; safety check on both | **Edition**; safety check: Edition |
 | Photo | Uploaded by the phone, at most 2 MB (the phone shrinks it to 512 px); JPG, PNG or WEBP; safety check on the save that points the profile at it | bucket 2 MB: constant; safety check: Edition |
-| "Use my Instagram photo" | Needs a handle; adults only; at most once every **60** minutes | **Edition**: each tap pays for a fresh copy |
-| Instagram handle | Instagram's own format, 1–30 of `a-z 0-9 . _` | constant: Instagram's rule |
-| Privacy (Private or Public), show my Instagram | One of the levels; minors stay Private; showing needs a verified handle | constant: privacy law |
+| Privacy (Private or Public) | One of the levels; minors stay Private | constant: privacy law |
 | Birth year | 1900 to this year, at least 14; a minor cannot change it | constant: legal |
 | Sex, language | A fixed list | constant |
 | Phone | Starts with `+`, 8–15 digits | constant |
@@ -51,6 +49,5 @@ Saves have no rate limit. A changed Instagram or Facebook link starts Update Rev
 | Most tags | 20 | 1–20 | 20 is the tag cap everywhere |
 | Most families | 7 | 1–7 | the database refuses more than 7 |
 | Longest guest name | 60 characters | 10–60 | 60 is what the sign-up screen allows |
-| Wait between Instagram photo copies | 60 minutes | 10–1440 | each copy is a paid read |
 
 A lower setting applies to the next save. A place that already holds more tags or families than the setting keeps them until it saves; the editor then offers only as many as the setting allows. Business reads the limits from `business-place-get`, so its counters follow the page.

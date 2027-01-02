@@ -124,6 +124,8 @@ const LEGACY: Record<string, string> = {
   "/tickets/referral": "/tickets",
   "/me/passport": "/me/profile",
   "/me/help": "/me/settings",
+  // Guests have no Instagram (MESITA-8233).
+  "/me/instagram": "/me",
   "/me/settings/metrics": "/me/settings",
   "/me/connector": "/me/plan",
   "/me/transactions": "/tickets",
@@ -445,5 +447,7 @@ function readWalletLink(address: string, allowForcedGate: boolean): Link {
   }
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}` };
+  // Guests have no Instagram (MESITA-8233): its old page is Me.
+  if (bare === "/me/instagram") return { kind: "path", path: "/me" };
   return isAppPath(bare) ? { kind: "path", path: bare + url.search } : home;
 }

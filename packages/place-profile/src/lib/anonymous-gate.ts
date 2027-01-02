@@ -27,7 +27,6 @@ export const NEEDS_SESSION: ReadonlySet<string> = new Set([
   "consumer-phone-signin",
   "consumer-profile-get",
   "consumer-profile-update",
-  "consumer-instagram-claim",
 ]);
 
 const OPEN: ReadonlySet<string> = new Set([
@@ -51,7 +50,6 @@ const OPEN: ReadonlySet<string> = new Set([
   "consumer-phone-signin",
   "consumer-profile-get",
   "consumer-profile-update",
-  "consumer-instagram-claim",
 ]);
 
 const QUIET: ReadonlySet<string> = new Set([

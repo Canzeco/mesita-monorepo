@@ -11,11 +11,9 @@ import { colors, maxFontSizeMultiplier, radius, space, text, weight } from "@/th
 // `inkRing`); focus turns the edge `tint-text` (the palette's `tabActive`),
 // 2px; an error turns it `danger` and adds one 13px `danger` line.
 
-/** `prefix`: a fixed mark inside the field before what is typed, as the
- *  web's Instagram "@" (MESITA-5301). */
-type Props = Omit<TextInputProps, "onFocus" | "onBlur"> & { label: string; error?: string | null; prefix?: string };
+type Props = Omit<TextInputProps, "onFocus" | "onBlur"> & { label: string; error?: string | null };
 
-export function Field({ label, error, prefix, ...input }: Props) {
+export function Field({ label, error, ...input }: Props) {
   const palette = usePalette();
   const [focused, setFocused] = useState(false);
   const edge = error ? palette.danger : focused ? palette.tabActive : palette.border;
@@ -24,30 +22,14 @@ export function Field({ label, error, prefix, ...input }: Props) {
   return (
     <View style={styles.field}>
       <FieldLabel>{label}</FieldLabel>
-      {prefix ? (
-        <View style={[styles.input, styles.row, ground]}>
-          <Text role="ticketFact" tone="muted">
-            {prefix}
-          </Text>
-          <TextInput
-            accessibilityLabel={label}
-            placeholderTextColor={palette.inkRing}
-            maxFontSizeMultiplier={maxFontSizeMultiplier}
-            {...input}
-            {...events}
-            style={[styles.bare, { color: palette.ink }]}
-          />
-        </View>
-      ) : (
-        <TextInput
-          accessibilityLabel={label}
-          placeholderTextColor={palette.inkRing}
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          {...input}
-          {...events}
-          style={[styles.input, { color: palette.ink }, ground]}
-        />
-      )}
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={palette.inkRing}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        {...input}
+        {...events}
+        style={[styles.input, { color: palette.ink }, ground]}
+      />
       {error ? <FieldError>{error}</FieldError> : null}
     </View>
   );
@@ -89,6 +71,4 @@ const styles = StyleSheet.create({
   },
   // The 2px focus edge keeps the text still: one pixel comes off the inset.
   focused: { borderWidth: 2, paddingHorizontal: space.lg - 1 },
-  row: { flexDirection: "row", alignItems: "center", gap: 2 },
-  bare: { ...text.lg, fontWeight: weight.normal, lineHeight: undefined, letterSpacing: 0, flex: 1, minHeight: 46 },
 });

@@ -29,10 +29,10 @@ import { day } from "@/lib/format";
 import { attempt } from "@/lib/attempt";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 
-function Who({ name, phone, handle, member }: { name: string | null; phone: string | null; handle: string | null; member: string | null }) {
+function Who({ name, phone, member }: { name: string | null; phone: string | null; member: string | null }) {
   return (
     <span className="text-muted-foreground text-ds-subhead break-words">
-      {[name, phone, handle ? `@${handle}` : null, member ? `Member ${member}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
+      {[name, phone, member ? `Member ${member}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
     </span>
   );
 }
@@ -79,7 +79,7 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
                 <TagBox>{r.role}</TagBox>
               </div>
               <span className="text-muted-foreground text-ds-caption-1">Asked {day(r.created_at)}</span>
-              <Who name={null} phone={r.phone} handle={r.instagram_handle} member={r.member_number} />
+              <Who name={null} phone={r.phone} member={r.member_number} />
               {r.contact && !r.whatsapp_url ? (
                 <span className="text-muted-foreground text-ds-subhead break-all">WhatsApp {r.contact}</span>
               ) : null}

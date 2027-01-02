@@ -12,7 +12,15 @@ Apps and sites Mesita deleted on purpose. None of them is to be rebuilt. Each ke
 - **Rewards**, the free visits card a place gave its guests, with its Apple and Google wallet passes, its printed sheet and the notification a place could send its card holders: the server's functions went 2026-12-30 (MESITA-8196; Pato: "rewards is gone"). Its seven tables, all empty, were dropped after them (MESITA-8202; Pato: "Delete all 11", the four of Referrals included) ([What is left of Rewards](#what-is-left-of-rewards)). Two plans built on it went with it: credits on the loyalty card, and credits for an Instagram Story.
 - **Paying a bill in the browser** at one place: its flag, `place_web_pay`, went the same day (MESITA-8196). Buying credits in the browser stays, switched off ([Buy Credits on the web](../vouchers/buy-on-the-web.md)).
 - **`consumer-loyalty-card-add`**, the old Add card to Wallet: no phone build ever called it (MESITA-8196). `consumer-my-place-add` adds a place now. `consumer-loyalty-card-remove` stays: phone builds made before 2026-12-28 call it.
+- **Instagram for guests**: removed 2027-01-02 (Pato: "REMOVE INSTAGRAM FOR GUESTS", MESITA-8233). No guest can add, see, verify or share a handle, and no Instagram photo is copied. `webhook-instagram-message`, `cron-instagram-token-refresh`, its job `refresh-instagram-token` and the flag `instagram_verification` are gone. A place's Instagram, and Mesita's own on Contact, stay ([What is left of a guest's Instagram](#what-is-left-of-a-guests-instagram)).
 - **The Notion Rules and Docs pages**: retired. Law lives in `rules/` and knowledge in `docs/`; the Notion pages are never fetched.
+
+## What is left of a guest's Instagram
+
+- **Stored data, unread:** `consumer_instagram` and `consumer_instagram_claims` with what guests gave before, and the empty `meta_instagram_token`. Only closing an account touches them, to erase them. Deleting them is Pato's decision. The SQL functions that wrote them have no caller and go with them; `place_shown_handle` answers null.
+- **Photos already copied** stay as their owners' profile photos.
+- **`consumer-instagram-claim`** is a stub that saves nothing and answers 410 `instagram_removed`, for testers' phone builds from before the removal ([Surviving a backend that changes daily](../mobile-app/surviving-backend-changes.md#4-the-backend-rule)).
+- **Secrets:** `META_IG_APP_SECRET`, `META_IG_VERIFY_TOKEN`, `META_IG_ACCESS_TOKEN`, `META_IG_USERNAME` and `INSTAGRAM_PHOTO_COPY`, if set, and the webhook in Meta's dashboard. **Keep `APIFY_KEY`**: enrichment reads places' Instagram with it.
 
 ## What is left of Rewards
 

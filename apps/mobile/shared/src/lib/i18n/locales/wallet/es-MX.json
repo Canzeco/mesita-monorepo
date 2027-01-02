@@ -18,9 +18,6 @@
         "update_app": "Actualiza Mesita Wallet para agregar una tarjeta."
       }
     },
-    "instagram": {
-      "why": "Si tu perfil es Público, otros usuarios ven tu usuario de Instagram y pueden abrirlo. Si es Privado, no."
-    },
     "privacy": {
       "minor": "Los perfiles de usuarios menores de 18 siempre son privados. Esto no se puede cambiar.",
       "noBirthYear": "Guarda tu año de nacimiento para elegir quién te ve."

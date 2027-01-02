@@ -19,13 +19,13 @@ Social is six Edge Functions, one job each, plus the Home catalog function that 
 In `supabase/supabase/functions/_shared/social/`:
 
 - `place-activity.ts` — the two kinds, the Mesita-place check, the person shape (`toPerson`, `anonymousPerson`), one event per row (`feedEvents`), a private like (`privateEvent`), day-rounding (`coarseAt`).
-- `place-activity-read.ts` — the reads every Social function shares: place cards for guest-visible places (`readCards`), the viewer's standing (`readViewer`), and the Verified mark (`withInstagramProof`).
+- `place-activity-read.ts` — the reads every Social function shares: place cards for guest-visible places (`readCards`) and the viewer's standing (`readViewer`).
 - `social-level.ts` — the privacy rule in TypeScript ([Privacy levels](privacy-levels.md)).
 - `social-blocks.ts`, `social-subject.ts` — blocks both ways, and finding the member behind an event.
 - `activity-record.ts`, `activity-feed.ts`, `activity-cursor.ts`, `person-card.ts`, `place-likers.ts` — the bodies of the functions above.
 - `place-activity-stats.ts` — a place's views, opens and likes: the place detail shows Mesita Views and Mesita Likes, Admin's place search shows opens and likes.
 
-The `instagram-*` and `share-*` files in the same folder belong to [Consumers](../consumers/README.md) (Instagram on the account) and to place sharing.
+The `share-*` files in the same folder belong to place sharing.
 
 ## The apps
 

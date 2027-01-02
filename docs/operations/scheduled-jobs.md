@@ -1,6 +1,6 @@
 # Scheduled jobs
 
-Mesita's clock is `pg_cron` in the production database: 22 jobs, every one created by a migration. Eleven call an Edge Function through `internal.cron_http_post`, `keep-console-warm` pings several, and the rest run SQL in the database. Times are UTC. "Every 5 minutes" jobs start on different minutes on purpose, so they never all run at once. `cron.job` is the authority when it and this page disagree.
+Mesita's clock is `pg_cron` in the production database: 21 jobs, every one created by a migration. Ten call an Edge Function through `internal.cron_http_post`, `keep-console-warm` pings several, and the rest run SQL in the database. Times are UTC. "Every 5 minutes" jobs start on different minutes on purpose, so they never all run at once. `cron.job` is the authority when it and this page disagree.
 
 ## Money
 
@@ -25,7 +25,6 @@ Mesita's clock is `pg_cron` in the production database: 22 jobs, every one creat
 | `check-google-ids` | 09:35 daily | `cron-google-ids-check`: asks Google whether old Place IDs still exist ([Fast Update](../updation/fast-update.md)) |
 | `place-like-counts-recount` | 10:10 daily | `place_like_counts_recount()`: rebuilds every like count from its rows ([Where the data lives](../social/where-the-data-lives.md)) |
 | `alarm-adds` | Mondays 15:05 | `cron-adds-alarm`: files a Linear issue for Pato when places added fall ([The alarm](../premier/at-add.md)) |
-| `refresh-instagram-token` | Mondays 04:17 | `cron-instagram-token-refresh`: renews the Instagram token before its 60 days end ([Instagram](../consumers/instagram.md)) |
 
 ## Housekeeping
 

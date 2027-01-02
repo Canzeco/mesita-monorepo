@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { consumerSchema, type Profile } from "@/features/auth";
 import { callEdge } from "@/lib/edge";
-import i18n from "@/lib/i18n/config";
 
 import type { Details } from "./model";
 
@@ -22,28 +21,10 @@ export function saveMyDetails(details: Details): Promise<Profile> {
   });
 }
 
-/** Private or Public (MESITA-6264; "instagram" is never written, MESITA-6292).
+/** Private or Public (MESITA-6264).
  *  The server refuses a locked account. */
 export function saveSocialLevel(level: "private" | "public"): Promise<Profile> {
   return updateProfile({ social_level: level });
-}
-
-/** Sign-up's Instagram step (MESITA-5222): the handle, saved unverified, and
- *  whether it shows in Social. The server keeps a minor's hidden. Throws when
- *  the server answers `photo_saved: false`, so the guest stays on the step. */
-export async function saveInstagram(handle: string, show: boolean): Promise<void> {
-  const answer = await callEdge(
-    "consumer-instagram-claim",
-    { action: "set", handle, show },
-    z.object({ handle: z.string(), photo_saved: z.boolean().nullish().catch(null) }),
-    { mutation: true },
-  );
-  if (answer.photo_saved === false) throw new Error(i18n.t("me.instagram.photoNotSaved"));
-}
-
-/** Me › Instagram's photo switch (MESITA-5233). */
-export function saveUsePhoto(on: boolean): Promise<Profile> {
-  return updateProfile({ use_instagram_photo: on });
 }
 
 /** Avatar-only patch after a Storage upload (MESITA-5382, the web's

@@ -1,25 +1,23 @@
 # Me
 
-Me is the last tab of both guest apps, where a guest sees and runs their own account. This page is Mesita's; [Mesita Wallet's](#in-mesita-wallet) has fewer cells. Signed out there is no bar. It has no title (Pato, MESITA-7168): it shows the identity card and a grid of nine cells. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
+Me is the last tab of both guest apps, where a guest sees and runs their own account. This page is Mesita's; [Mesita Wallet's](#in-mesita-wallet) has fewer cells. Signed out there is no bar. It has no title (Pato, MESITA-7168): it shows the identity card and a grid of eight cells. The screen is `apps/mobile/shared/src/features/settings/screens/me-screen.tsx`; its routes are under `apps/mobile/consumer/src/app/(tabs)/me/`.
 
 ## The top card
 
-One full-width white card with a hairline, everything centred (Pato's sketch, MESITA-7152): a large round photo, then the name and Instagram as two full-width grey rows of the same size. Each is its own tap target:
+One full-width white card with a hairline, everything centred (Pato's sketch, MESITA-7152): a large round photo, then the name on a full-width grey row. Each is its own tap target:
 
 - **The photo** opens the phone's photo picker and uploads at once ([The account](the-account.md#the-photo)). The picked photo shows immediately; a failed upload puts the old one back. No photo shows the name's initial; a small camera badge sits on it.
 - **The name** (the first name, else the full name, else "Mesita member") opens Me › Profile.
-- **The Instagram row** shows `@handle` with its mark ([Instagram on the account](instagram.md)), on grey, or a white "Connect Instagram" on Instagram's own gradient (Pato, MESITA-7393); it opens Me › Instagram.
 
-The card never shows the Plan, a follower count or the phone. If the profile read fails, Me shows the error with Retry, never guessed facts.
+The card never shows the Plan or the phone. If the profile read fails, Me shows the error with Retry, never guessed facts.
 
-## The nine cells
+## The eight cells
 
-`ME_TILES`, three by three (MESITA-7145): Profile · Instagram · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. Plan is not a tile ([Plan](plan.md)); Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
+`ME_TILES`, two wide cells over two rows of three: Profile · Liked, Reservations · Tickets · Notifications, Business · Feedback · Settings. An old link to `/me/instagram` opens Me. Plan is not a tile ([Plan](plan.md)); Phone is neither a tile nor a Profile row: it is a way to sign in (MESITA-7216).
 
 | Cell | Opens |
 | --- | --- |
 | Profile | `/me/profile`, [Me › Profile](profile.md) |
-| Instagram | `/me/instagram` |
 | Liked | `/me/saved`, the places the guest liked |
 | Notifications | `/me/notifications`, [Notifications](../notifications/README.md) |
 | Reservations | `/me/reservations`, its own page ([Ticket pages](../tickets/ticket-steps.md#where-the-tickets-live), [The guest's side](../reservations/guest-side.md)) |
@@ -32,7 +30,7 @@ Each cell is an icon over an English label (labels stay English in every languag
 
 ## In Mesita Wallet
 
-The dark header with the wordmark, the same top card, and six cells, two rows of three (`WALLET_TILES`): **Profile · Instagram · Method**, then **Notifications · Reservations · Settings**. Method opens Payment methods. There is no Liked, Tickets, Business or Feedback: a ticket opens from its notice and from its place's card. Settings has no Share Mesita and names the app Mesita Wallet.
+The dark header with the wordmark, the same top card, and five cells, two over three (`WALLET_TILES`): **Profile · Method**, then **Notifications · Reservations · Settings**. Method opens Payment methods. There is no Liked, Tickets, Business or Feedback: a ticket opens from its notice and from its place's card. Settings has no Share Mesita and names the app Mesita Wallet.
 
 Payment methods (`/pay/methods`) is not on Me: it opens from the Method button on Pay and from Buy's Change.
 
@@ -40,10 +38,7 @@ Payment methods (`/pay/methods`) is not on Me: it opens from the Method button o
 
 They share one look: a white page, with a grey Button kind for quiet actions.
 
-Instagram and Phone share one shape: a centred hero (the icon in a grey circle, the title large, a line under it), then one card of rows.
-
-- **Instagram** (`instagram-screen.tsx`, Pato, MESITA-7390): a card in Instagram's own gradient, blue and purple to pink with orange in the bottom right corner (`instagram-wash.tsx`), with the white Instagram logo, a white tag for the state, the mark's own words ([The mark](instagram.md)), "Your Instagram" and `@handle` big. Under it one card of rows: **Change handle** (the edit form), **Use my Instagram photo** (asks first, the photo's state under its words; hidden for a guest whose privacy is locked, a minor or no year) and **Remove Instagram** in red (asks first). Then **Why Instagram?** (Pato, MESITA-7402): so people on Social know who you are; a Public profile shows the handle and opens the Instagram, a Private one does not. While verifying is off, a quiet grey line: "Verification is coming soon." While it is live, Verify follows. With no handle the page says the same why and asks for one (the @ is fixed).
-- **Phone** (`phone-screen.tsx`): the hero is the phone icon, the number or "No phone yet", a Verified or Not verified pill, and "Optional. Only you and Mesita see it." No number: an Add phone button. A number: one card of rows, **Verify** (until verified), **Change** and **Remove**.
+- **Phone** (`phone-screen.tsx`): a centred hero, then one card of rows. The hero is the phone icon in a grey circle, the number or "No phone yet", a Verified or Not verified pill, and "Optional. Only you and Mesita see it." No number: an Add phone button. A number: one card of rows, **Verify** (until verified), **Change** and **Remove**.
 - **Notifications** (`features/notifications/screens/notices-screen.tsx`): rows edge to edge with a photo, the sentence with its age, and a View button; "Allow notifications" sits above them while the phone can still ask.
 - **Reservations** (`reservations-screen.tsx`): four tabs, Upcoming · Past · Calendar · Limits, opening on Upcoming ([The guest's side](../reservations/guest-side.md)); with no table ahead it says so.
 - **Tickets** (`tickets-screen.tsx`): a round Back and the title, then pill filters, Vouchers · Bids · Bills · Gifts · Refunds (Bids only while the `bids` flag is on; Vouchers opens first), and one white card of rows under Now and Earlier, Load more at the end.

@@ -71,9 +71,8 @@ export function MethodBadges({ card = false, cash = false, credit = false }: { c
   );
 }
 
-/** A guest's face: the photo or the default figure, and the Instagram disc
- *  at the bottom left when they linked it. */
-export function GuestAvatar({ photo, instagram = false, size = 28 }: { photo: string | null; instagram?: boolean; size?: number }) {
+/** A guest's face: the photo or the default figure. */
+export function GuestAvatar({ photo, size = 28 }: { photo: string | null; size?: number }) {
   return (
     <View style={{ width: size, height: size }}>
       {photo ? (
@@ -83,11 +82,6 @@ export function GuestAvatar({ photo, instagram = false, size = 28 }: { photo: st
           <Icon name="user" size={Math.round(size * 0.55)} color={colors.noPhotoFigure} fill />
         </View>
       )}
-      {instagram ? (
-        <View style={styles.disc}>
-          <Icon name="instagram" size={10} color={colors.onInk} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -97,17 +91,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   face: { overflow: "hidden" },
   empty: { backgroundColor: colors.noPhotoField, alignItems: "center", justifyContent: "center" },
-  disc: {
-    position: "absolute",
-    left: -3,
-    bottom: -3,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.ink,
-    borderWidth: 2,
-    borderColor: colors.paper,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });

@@ -8,8 +8,6 @@ import { DarkHeader } from "@/components/dark-header";
 import { CountBubble } from "@/components/count-bubble";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
-import { InstagramMark } from "@/components/instagram-mark";
-import { InstagramWash } from "@/components/instagram-wash";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useMyProfile, type Profile } from "@/features/auth";
@@ -35,7 +33,6 @@ type MeNav = {
   /** The Reservations page (MESITA-6959). */
   onReservations: () => void;
   onProfile: () => void;
-  onInstagram: () => void;
   onNotifications: () => void;
   onTickets: () => void;
   /** Payment methods: Mesita Wallet's own cell; Mesita opens it from Pay. */
@@ -51,13 +48,12 @@ type MeNav = {
 /** A cell opens a page. Labels stay English in every language (glossary). */
 type Tile = { key: keyof MeNav; label: string; icon: IconName };
 
-/** THE GRID IS NINE CELLS, THREE BY THREE (Pato, MESITA-7145: Feedback is the
- *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
- *  left with Mesita One (MESITA_ONE_ON); Phone is how
- *  a guest signs in, never a cell or a Profile row (MESITA-7216). */
+/** EIGHT CELLS: a top row of two wide ones, then two rows of three (TOP_ROW).
+ *  Instagram left the grid in MESITA-8233; Feedback is "visible, not hidden in
+ *  Settings" (Pato, MESITA-7145). Plan left with Mesita One (MESITA_ONE_ON);
+ *  Phone is how a guest signs in, never a cell or a Profile row (MESITA-7216). */
 const ME_TILES: readonly Tile[] = [
   { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
-  { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onSaved", get label() { return i18n.t("app.label.liked"); }, icon: "heart" },
   { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
   { key: "onTickets", get label() { return i18n.t("app.label.tickets"); }, icon: "ticket" },
@@ -67,18 +63,20 @@ const ME_TILES: readonly Tile[] = [
   { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
 ];
 
-/** MESITA WALLET'S SIX CELLS, TWO ROWS OF THREE (Pato, 2026-12-27, MESITA-8094:
+/** MESITA WALLET'S FIVE CELLS, two over three (Pato, 2026-12-27, MESITA-8094:
  *  "mueve método arriba a la derecha ... deja notifications, reservations,
  *  settings"; "quita feedback de ahí"; the cell says Method, "no le pongas
- *  payment method"). Mesita's own grid above does not change. */
+ *  payment method"). */
 const WALLET_TILES: readonly Tile[] = [
   { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },
-  { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onMethod", get label() { return i18n.t("pay.method.title"); }, icon: "card" },
   { key: "onNotifications", get label() { return i18n.t("settings.label.notifications"); }, icon: "bell" },
   { key: "onReservations", get label() { return i18n.t("settings.label.reservations"); }, icon: "calendar-check" },
   { key: "onSettings", get label() { return i18n.t("settings.label.settings"); }, icon: "settings" },
 ];
+
+/** The first two cells share the top row; every later row holds three. */
+const TOP_ROW = 2;
 
 /** A cell's signals (components/count-bubble.tsx): what is new, red; and what
  *  is simply there, quiet words. */
@@ -95,7 +93,7 @@ function spokenTile(tile: Tile, signal: Signal | undefined, t: ReturnType<typeof
 /** Mesita Wallet knows no place the guest did not add and sells no other app (MESITA-8063). */
 const NOT_IN_WALLET = ["onSaved", "onBusiness"] as const;
 
-/** Me: the identity card, the cells (nine in Mesita, six in Mesita Wallet). */
+/** Me: the identity card, the cells (eight in Mesita, five in Mesita Wallet). */
 export function MeScreen({ nav }: {
   nav: Omit<MeNav, "onBusiness" | "onSaved" | "onMethod" | "onTickets" | "onFeedback"> & Partial<Pick<MeNav, "onSaved" | "onMethod" | "onTickets" | "onFeedback">>;
 }) {
@@ -153,7 +151,6 @@ export function MeView({
   const insets = useSafeAreaInsets();
   const addPhoto = useAvatarUpload();
   const name = state.kind === "profile" ? state.profile.firstName?.trim() || state.profile.fullName?.trim() || t("me.identity.memberFallback") : "";
-  const handle = state.kind === "profile" ? state.profile.instagramHandle?.trim() ?? "" : "";
   const page = (
     <ScrollView style={[styles.page, band ? null : { paddingTop: insets.top }]} contentContainerStyle={styles.content}>
       {state.kind === "loading" ? <Skeleton style={styles.loading} /> : null}
@@ -162,10 +159,9 @@ export function MeView({
       ) : null}
       {state.kind === "profile" ? (
         <>
-          {/* THE IDENTITY CARD, PATO'S SKETCH (MESITA-7152: "name and insta,
-              image centered"): a big round photo, then the name and Instagram
-              as two rows of one size. White, no wine. Three doors: the photo
-              opens the picker, the name Profile, the handle Instagram. */}
+          {/* THE IDENTITY CARD, PATO'S SKETCH (MESITA-7152): a big round photo,
+              then the name. White, no wine. Two doors: the photo opens the
+              picker, the name Profile. */}
           <View style={styles.hero}>
             {/* THE PHOTO IS A DOOR TOO (MESITA-5382): one tap opens the native
                 picker. The picked photo shows at once; a failure puts the old
@@ -201,25 +197,9 @@ export function MeView({
             >
               <Text role="strong" numberOfLines={1} style={styles.shrink}>{name}</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={handle ? t("settings.label.instagram", { handle }) : t("settings.label.connectInstagram")}
-              onPress={nav?.onInstagram}
-              style={({ pressed }) => [styles.heroRow, !handle && styles.connect, pressed && pressedStyle]}
-            >
-              {/* Nothing connected: Instagram's own colors ask for it (Pato,
-                  MESITA-7393); a handle goes back to grey. */}
-              {handle ? null : <InstagramWash />}
-              <Icon strokeWidth={2.25} name="instagram" size={18} color={handle ? colors.ink : colors.onInk} />
-              <Text role="strong" tone={handle ? "ink" : "onInk"} numberOfLines={1} style={styles.shrink}>
-                {handle ? `@${handle}` : t("settings.label.connectInstagram")}
-              </Text>
-              {/* Verified (✓) or Not verified (grey ?), MESITA-5296/5341. */}
-              {handle ? <InstagramMark verified={state.profile.instagramProvedAt != null} /> : null}
-            </Pressable>
           </View>
           <View style={styles.grid}>
-            {(features.discovery ? ME_TILES : WALLET_TILES).filter((tile) => !hidden.includes(tile.key)).map((tile) => {
+            {(features.discovery ? ME_TILES : WALLET_TILES).filter((tile) => !hidden.includes(tile.key)).map((tile, i) => {
               const signal = signals[tile.key];
               return (
                 <Pressable
@@ -228,7 +208,7 @@ export function MeView({
                   accessibilityRole="button"
                   accessibilityLabel={spokenTile(tile, signal, t)}
                   onPress={nav?.[tile.key]}
-                  style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
+                  style={({ pressed }) => [styles.tile, i < TOP_ROW && styles.wide, pressed && pressedStyle]}
                 >
                   <Icon strokeWidth={2} name={tile.icon} size={20} />
                   <Text role="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tileLabel}>{tile.label}</Text>
@@ -291,10 +271,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  /** The name and Instagram: one size, full width. */
+  /** The name, full width. */
   heroRow: { alignSelf: "stretch", minHeight: buttonHeight.main, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
-  /** The wash's purple shows until it is measured. */
-  connect: { backgroundColor: colors.instagramPurple, overflow: "hidden" },
   shrink: { flexShrink: 1 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   /** A third of the row: the glyph over its word, a hairline, no shadow. */
@@ -312,6 +290,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
     paddingVertical: space.md,
   },
+  /** Half of the row: the top two cells. */
+  wide: { flexBasis: "45%" },
   tileLabel: { color: colors.ink },
   /** Under the word, out of the way of it: every cell's word stays level. */
   note: { position: "absolute", bottom: 7, left: 4, right: 4, textAlign: "center" },
