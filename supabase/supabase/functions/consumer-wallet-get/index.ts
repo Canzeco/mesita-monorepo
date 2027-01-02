@@ -60,7 +60,7 @@
 //             settling?: true, pending_purchases?: [purchase ids] }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { readJsonOr, serveJson } from "../_shared/core/http.ts";
+import { serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { readWallet } from "../_shared/wallet/wallet-read.ts";
 
@@ -70,6 +70,5 @@ serveJson("consumer-wallet-get", async (req) => {
   const { admin, user } = ctx;
   const userId = user.id;
 
-  const body = await readJsonOr<Record<string, unknown>>(req, {});
   return await readWallet(admin, userId);
 });

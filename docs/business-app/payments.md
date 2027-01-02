@@ -10,7 +10,7 @@ Four of the five pages of the menu's **Partner** row (MESITA-8162); the fifth is
 |---|---|---|
 | **Account** | `/payments/setup` | Until the place is onboarded, the three steps (`OnboardingView.tsx`, [Onboarding: Payments](onboarding-payments.md)). After, the accounts they opened (`SetupPanel.tsx`) |
 | **Prepaid Vouchers** (Sell) | `/payments/manage` | What guests can buy from you (`PaymentsPanel.tsx`), a setup page, not a dashboard. Until the place is onboarded, one "Activate Payments first" panel with a button to Account |
-| **Capital** | `/payments/capital` | [Growth capacity](#special) and its requests, while the server sends them; else "Mesita Capital isn't available yet". The old `/payments/setup#special-capacity` moves here |
+| **Capital** | `/payments/capital` | [Growth capacity](#mesita-capital) and its requests, while the server sends them; else "Mesita Capital isn't available yet". The old `/payments/setup#special-capacity` moves here |
 | **QR** | `/payments/qr` | [The sheet to print](#qr). Until the place is onboarded, a padlock and the same panel |
 
 [Google](google.md), at `/payments/google`, is a menu row of its own.
@@ -29,13 +29,11 @@ The first thing on Account and on Sell (not on Capital) once the place has live 
 
 One Letter page for the counter (`PlaceSheet.tsx`, MESITA-8190): the place's name, "Find us on Mesita", an 8 cm QR and "Scan it with your camera.", in English or Spanish. The browser draws the PDF (`lib/place-sheet.ts`). The QR is `https://mesita.ai/w/<place id>` (`placeCodeUrl`), and **that address is permanent** ([what it opens](../guest-web/links.md#a-places-printed-qr-wplace-id)).
 
-## Special
+## Mesita Capital
 
-Shown only while the Special gate is on ([Special vouchers](../vouchers/special.md)): the pages send `special: true`, and `business-payments-get` answers a `special` block (`_shared/business/payments-special.ts`).
+Shown only while the flag `mesita_capital` is on ([Mesita Capital](../credit-lines/mesita-capital.md)): the pages send `special: true`, and `business-payments-get` answers a `special` block (`_shared/business/payments-capital.ts`).
 
-- **Two capacities** (MESITA-7752). **Growth capacity** (Mesita Capital's limit, MESITA-8056): "How much Mesita can pay you ahead." Capital's first card (`SpecialBar.tsx`) reads "MX$20,733.34 free for a new Mesita Capital purchase". While one paid to a former owner is open, [no figure reveals it](../vouchers/special-payee.md#on-payments). Under it, `CapitalPanel.tsx`: the row `#special-capacity` with its request dialog (`kind: "special"`, no fee row), Withdraw and requests table.
-- **Sell.** **Special Small** and **Special Big** sit after Big Voucher while the place has a Mesita Capital purchase or live Growth capacity. No switch: a pill ("75 left", **Sold out**, **Paused** or **Not selling**) and a line saying why. The explanation names **Your share** and **Mesita's share** of one sale. With no Mesita Capital purchase it says Mesita pays for the credit up front, never that it already paid.
-- **Why none sells.** The server decides it once, in `stopped`, from the place's own stop and the guest offer's rule (`specialOfferFrom`), before any count. **Not selling**: a new owner has not signed (`owner`), the place is closing (`closing`), no live Mesita Capital (`no_capacity`), Stripe takes no charges (`stripe`), or every voucher is off (`vouchers_off`). **Paused**: Mesita paused voucher sales (`mesita`). An unknown reason reads **Not selling**.
+- **Two capacities** (MESITA-7752). **Growth capacity** (Mesita Capital's limit, MESITA-8056): "How much Mesita can pay you ahead." Capital's first card (`SpecialBar.tsx`) reads "MX$20,733.34 free for a new Mesita Capital purchase". While one paid to a former owner is open, [no figure reveals it](../credit-lines/advance-payee.md#on-payments). Under it, `CapitalPanel.tsx`: the row `#special-capacity` with its request dialog (`kind: "special"`, no fee row), Withdraw and requests table.
 
 In setup it is step 3's optional row, with a live line's card over the steps, and Capital is a padlock. After, a Growth capacity decision links to Capital. With no Prepaid capacity a place still sees the setup steps.
 
@@ -73,7 +71,7 @@ Only the owner and Mesita staff change anything; the server refuses anyone else 
 
 | Function | Does |
 |---|---|
-| `business-payments-get` | The page's read: account (refreshed from Stripe), contract, lines, switches, `fee_rates`, `fee_charged`, ledger (with the voucher sums by size), and `special` while its gate is on |
+| `business-payments-get` | The page's read: account (refreshed from Stripe), contract, lines, switches, `fee_rates`, `fee_charged`, ledger (with the voucher sums by size), and `special` while `mesita_capital` is on |
 | `business-payment-onboarding-start` | Creates the Stripe account, or with `replace` another one, and answers the setup link |
 | `business-payment-account-confirm` | The new owner keeps the connected Stripe account |
 | `business-payment-dashboard-open` | Opens the Stripe dashboard |

@@ -41,14 +41,14 @@ Four states, and Mesita Go, which is being built. **Built, switched off:** the c
 | [Place modules](place-modules.md): Smart Menu, capital, agents, orders, reservations, CRM, terminal, POS | Idea | One of them chosen and designed |
 | [Business API, MCP and POS integration](business-api-and-pos.md) | Idea | A first place or POS that asks for it |
 | [Organizations](organizations.md), one holder for an owner's places and one team | Built, then removed | Owners who run several places; credit stays per place even then |
-| [Special vouchers](special-vouchers.md): the screens, the automatic return of Mesita's share, a kind filter, a pricing editor, continuous amounts, route C | Built, switched off (the server); the rest designed or an idea | Stripe's answer on the application fee, then the Admin, Business and guest screens |
+| [Selling what Mesita Capital bought](mesita-capital.md): Mesita resells a place's credit as the place's own vouchers, on its own Stripe account | Planned, not built; recording a purchase is built and off | The tax adviser, the lawyer and the first purchase |
 
 ### For the company
 
 | System | State | What it waits for |
 | --- | --- | --- |
 | [Email migration](email-migration.md) to mesita.ai | Designed, not built | A day to do it |
-| [Discovery favours unsold credit](discovery-unsold-credit.md): a lift in the score while Mesita still has unsold credit at a place | Designed, not built; it ships at 0 | Special vouchers switched on, and the guest's screens for them |
+| [Discovery favours unsold credit](discovery-unsold-credit.md): a lift in the score while Mesita still has unsold credit at a place | Designed, not built; it ships at 0 | Selling what Mesita Capital bought |
 | [If Google cuts Mesita off](google-cutoff.md): what is held from Google, a second source per field, photos first | Idea, with a plan | A lawyer's reading of Google's terms, and a count of the photos that are Google's |
 
 ## What is not here, on purpose

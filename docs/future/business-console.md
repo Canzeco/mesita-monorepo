@@ -16,9 +16,9 @@ Where this plan and the backend refactor disagree, this plan wins (Pato, 2026-12
 
 ## Capital
 
-Partner › Capital is where a place sees and asks for **Growth capacity**: how much Mesita may pay it ahead. Today the page says Mesita Capital isn't available yet, unless the server sends it ([Payments](../business-app/payments.md#special)).
+Partner › Capital is where a place sees and asks for **Growth capacity**: how much Mesita may pay it ahead. Today the page says Mesita Capital isn't available yet, unless the server sends it ([Payments](../business-app/payments.md#mesita-capital)).
 
-The two capacities are two numbers, each apart from the other. Growth capacity is the limit of Mesita Capital, which is one line at one price (Pato, 2026-12-27, MESITA-8084), and it is zero for every place until Mesita Capital opens. Mesita buys at 2x1: it pays half the menu price, and resells what it bought as the same vouchers the place sells, at the same bonus (MESITA-8085). No voucher is called Special. Mesita Capital is optional: a place that does not want those terms does not take it, and keeps everything else. The line is written out in [Special vouchers](special-vouchers.md#one-line-at-2x1).
+The two capacities are two numbers, each apart from the other. Growth capacity is the limit of Mesita Capital, which is one line at one price (Pato, 2026-12-27, MESITA-8084), and it is zero for every place until Mesita Capital opens. Mesita buys at 2x1: it pays half the menu price, and resells what it bought as the same vouchers the place sells, at the same bonus (MESITA-8085). No voucher is called Special. Mesita Capital is optional: a place that does not want those terms does not take it, and keeps everything else. The line is written out in [Selling what Mesita Capital bought](mesita-capital.md#one-line-at-2x1).
 
 Only Growth capacity is Mesita's money. Prepaid capacity caps what the place owes its own guests.
 
