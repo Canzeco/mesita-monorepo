@@ -10,7 +10,7 @@
 //              Voucher (`voucher_200`), Medium Voucher (`voucher_1000`), Big
 //              Voucher (`voucher_5000`), each
 //              with a Paused pill while On and not selling, and Bid Credits
-//              (`bids`; Coming soon without the bids flag). Why a switch is
+//              (`bids`; no row while the bids flag is off). Why a switch is
 //              locked or vouchers are not selling sits above the table.
 //              Special Small and Special Big (MESITA-7726) sit after Big, only
 //              when the server sent `special` with offers and the place has a
@@ -226,21 +226,9 @@ export function PaymentsPanel({
     }),
     // MESITA-7726: Special after Big; none with the gate off.
     ...specialSwitchRows(special, initial.currency ?? "MXN", t),
-    // Bid Credits is always listed (MESITA-7557): Coming soon while the bids flag is off.
-    ...(!bids
+    // Bid Credits: no row at all while the bids flag is off (out of the MVP, MESITA-8235).
+    ...(bids
       ? [
-          {
-            key: BIDS_KEY,
-            kind: "bid" as const,
-            name: PAYMENT_NAMES.bid,
-            explanation: t(initial.fee_charged ? "offers.explainBid" : "offers.explainBidNoFee"),
-            feeBps: rates?.bid_bps ?? null,
-            on: false,
-            locked: true,
-            status: { label: t("offers.comingSoon"), tone: "soon" as const },
-          },
-        ]
-      : [
           {
             key: BIDS_KEY,
             kind: "bid" as const,
@@ -253,7 +241,8 @@ export function PaymentsPanel({
             // Off needs no confirm: it stops new bids only (MESITA-6544).
             onToggle: toggle(BIDS_KEY, bidsOn, false),
           },
-        ]),
+        ]
+      : []),
   ];
 
   // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.

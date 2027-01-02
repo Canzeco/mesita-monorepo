@@ -294,6 +294,7 @@ export function isDiagramFile(path: string): boolean {
 // loses its row and its file. Each file owes the Docs' ceiling.
 export const FUTURE = [
   "README",
+  "bids",
   "billing",
   "business-api-and-pos",
   "business-console",

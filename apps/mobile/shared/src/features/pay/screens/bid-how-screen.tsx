@@ -1,3 +1,4 @@
+import { Redirect } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -6,6 +7,7 @@ import { PageLoading } from "@/components/page-loading";
 import { ErrorState } from "@/components/error-state";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { BUY_CREDITS, features } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space, tileHeight } from "@/theme";
@@ -20,7 +22,12 @@ import { BidOfferCard, BidsOff } from "./bid-pieces";
  *  it and only then is the card charged, the credits at once and the bonus
  *  later, nobody accepts and nothing is charged. Every number is the
  *  server's rules'. Got it returns. */
-export function BidHowScreen({ onDone }: { onDone: () => void }) {
+export function BidHowScreen(props: { onDone: () => void }) {
+  // Bid Credits is off (MESITA-8235): an old link opens Buy Credits.
+  return features.bids ? <HowOpen {...props} /> : <Redirect href={BUY_CREDITS} />;
+}
+
+function HowOpen({ onDone }: { onDone: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const { query } = useBids();

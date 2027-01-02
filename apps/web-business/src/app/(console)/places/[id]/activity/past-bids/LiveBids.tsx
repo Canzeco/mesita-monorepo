@@ -23,7 +23,8 @@
 // room. Not now (business-bid-decline) needs no window: the bid leaves the
 // list. This card draws every bid's ticket on the page, a live one's or a row
 // of the list below (`rows`): one ?open=<bidId>, one ticket. The team's push
-// opens the same.
+// opens the same. While Bid Credits is off (`on` false, MESITA-8235) the card is
+// not drawn and nothing polls: only the tickets open.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trans } from "react-i18next";
@@ -64,6 +65,7 @@ export function LiveBids({
   placeId,
   initial,
   canAccept,
+  on,
   rows,
   openId,
   open,
@@ -73,6 +75,8 @@ export function LiveBids({
   placeId: string;
   initial: PlaceBids;
   canAccept: boolean;
+  /** The `bids` flag, as the server answered. */
+  on: boolean;
   /** The ended bids the page lists, whose tickets open here too. */
   rows: PlaceBid[];
   openId: string | null;
@@ -97,7 +101,7 @@ export function LiveBids({
   }));
   const polled = useLiveBids({
     placeId,
-    enabled: true,
+    enabled: on,
     intervalMs: BIDS_PAGE_POLL_MS,
     paused: accepting?.state.kind === "submitting",
     initial: firstRead,
@@ -277,6 +281,9 @@ export function LiveBids({
     );
   };
 
+  const ticket = openBid && !accepting ? <BidTicket bid={openBid} secondsLeft={openBid.status === "live" ? left(openBid) : null} onClose={close} /> : null;
+  if (!on) return ticket;
+
   return (
     <>
       {polled.stale || polled.off ? (
@@ -354,7 +361,7 @@ export function LiveBids({
           }}
         />
       ) : null}
-      {openBid && !accepting ? <BidTicket bid={openBid} secondsLeft={openBid.status === "live" ? left(openBid) : null} onClose={close} /> : null}
+      {ticket}
     </>
   );
 }

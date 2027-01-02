@@ -26,8 +26,9 @@ import i18n from "@/lib/i18n/config";
 
 // VOUCHERS · BIDS · VISITS · GIFTS · REFUNDS (Pato, 2026-12-14, MESITA-6959: no
 // All, and Reservations is Me's own page): Vouchers opens first; Bids shows only
-// while the `bids` flag is on. Refunds always shows, empty for a guest with
-// none (MESITA-7212), and stands last: it is only for a place that closes
+// while Bid Credits is on, or to a guest with past bids. Refunds always shows,
+// empty for a guest with none (MESITA-7212), and stands last: it is only for a
+// place that closes
 // (Pato, 2026-12-17, MESITA-7220).
 // Each tab wears its icon, also on its empty page.
 const TABS = [
@@ -95,13 +96,12 @@ export function TicketsScreen({
   const gifts = useQuery(walletQuery(giftTickets));
   const refunds = useQuery(walletQuery(refundTickets));
   const payments = useQuery(walletQuery(paymentTickets));
-  // The guest's bids (MESITA-6543): null while the `bids` flag is off, and
-  // then no Bids tab.
-  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: features.bids });
-  const bidsOn = !!bids.data;
-  // A ?tab=bids link while the flag is off (the read answered null) opens
-  // Vouchers: the Bids tab is not on the bar then.
-  const gone = chosen === "bids" && (!features.bids || (bids.isSuccess && !bids.data));
+  // The guest's bids (MESITA-6543). While Bid Credits is off (MESITA-8235) the
+  // Bids tab is only for a guest who has past bids.
+  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal), enabled: features.bidTickets });
+  const bidsOn = features.bids ? !!bids.data : !!bids.data?.bids.length;
+  // A ?tab=bids link opens Vouchers when the Bids tab is not on the bar.
+  const gone = chosen === "bids" && (!features.bidTickets || (bids.isSuccess && !bidsOn));
   const tab: Tab = gone ? "vouchers" : chosen;
   // ONE MEAL, ONE TICKET (MESITA-6292): a payment that paid a visit is
   // written on it; every other payment is a row beside them.

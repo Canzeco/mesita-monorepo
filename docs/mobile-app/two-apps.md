@@ -46,7 +46,7 @@ Each app's expo-router root is its own route tree, so a bundle carries only its 
 
 ## Mesita Wallet
 
-- **What an app has** is one table, `shared/src/lib/app-features.ts`: `bids` and `discovery`, both on in Mesita and off in Mesita Wallet. A shared screen that differs asks a switch, never the app's name.
+- **What an app has** is one table, `shared/src/lib/app-features.ts`: `bids` (off in Mesita since MESITA-8235, [Bids](../bids/launching-bids.md)), `bidTickets` (past bids' tickets) and `discovery`, the last two on in Mesita, and all three off in Mesita Wallet. A shared screen that differs asks a switch, never the app's name.
 - **No bids.** No bid button, live bid, bid ticket or Bids filter.
 - **Only the guest's own places** ([the rule](../functions/my-places.md)). Buy Credits, Reserve and Pay Bill open for one of them and go back to the Wallet for any other (`OwnPlaceOnly`). It is a convenience, not a lock: the server decides every call.
 - **Me** has six cells (`WALLET_TILES`): Profile · Instagram · Method, then Notifications · Reservations · Settings ([Me](../consumers/me.md)).

@@ -47,7 +47,7 @@ The lifecycle of a place, a reservation, a visit, a voucher and a bid, one pictu
 - [Credits](credits/README.md): the ledger and its words, what the place sees, the open legal questions.
 - [Vouchers](vouchers/README.md): Buy Credits.
 - [Offers](offers/README.md): what a place puts on sale.
-- [Bids](bids/README.md): Bid Credits.
+- [Bids](bids/README.md): Bid Credits, built and switched off.
 - [Pay bill](pay-bill/README.md): paying the bill at the table, waiter-led.
 - [Gifts](gifts/README.md): sending credit to a friend.
 - [Balance limit](credit-lines/README.md): the Partner account, the balance limit, capacity.

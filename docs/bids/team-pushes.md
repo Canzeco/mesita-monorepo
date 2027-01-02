@@ -1,5 +1,7 @@
 # The bid pushes
 
+> **Not in the MVP** (MESITA-8235): bids are [switched off](launching-bids.md). This is how they work when on.
+
 A bid is told by phone pushes, to two people: the place's team when the bid arrives, and the guest who bid when it ends. Every one comes from the server, never from the guest's Send.
 
 ## The guest: how their bid ended

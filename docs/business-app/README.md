@@ -22,7 +22,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/activity/bookings` | Activity › Reservations | team | Tables guests booked here through Mesita |
 | `/places/<id>/activity/rewards` | redirects to Bills | team | MESITA-8036 |
 | `/places/<id>/activity/bills` | Activity › Bills | team | Bills and how they were paid; the old `/activity/visits` redirects here |
-| `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff (viewers cannot Accept a bid) | The bids (flag `bids`): the live ones to answer, the four numbers and every ended bid; then the vouchers guests bought |
+| `/places/<id>/activity/vouchers` | Activity › Vouchers | owner, editors, staff (viewers cannot Accept a bid) | The place's past bids, if it was sent any (the live ones to answer show only with the `bids` flag, off today); then the vouchers guests bought |
 | `/places/<id>/activity/past-bids` | redirects to Vouchers | team | MESITA-8036; the old `/places/<id>/bids` lands there too |
 | `/places/<id>/activity/advances` | Activity › Injections | owner, staff | What Mesita paid the place ahead (flag `special_vouchers`) |
 | `/places/<id>/activity/gifts` | Activity › Gifts | owner, editors, staff | Credit guests sent to friends here |
@@ -68,7 +68,7 @@ Activity is one menu row and one page; its sub-pages are the bar inside its head
 
 The web's side menu reads, in this order (Pato, 2026-12-30, MESITA-8162): **Activity · Profile · Premier · Partner · Google · Developers · Settings**, then **Admin** for Mesita staff. A row with sub-pages opens one page whose bar moves between them.
 
-- **Activity**: Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts. Injections shows with its flag, `special_vouchers`. Bids live inside Vouchers and have no chip; the Activity row wears the count of live ones (MESITA-7738).
+- **Activity**: Customers · Views · Reservations · Vouchers · Bills · Gifts · Injections · Payouts. Injections shows with its flag, `special_vouchers`. Bids live inside Vouchers and have no chip; with the `bids` flag on (off today) the Activity row wears the count of live ones (MESITA-7738).
 - **Profile**: Basics · Photos · Location · Hours · Links · Reviews · Reservations.
 - **Premier**: one page, a one-time purchase of 365 days.
 - **Partner**: Account · Prepaid Vouchers · Capital · QR · Card. Everything about accepting prepayments. It is the menu's name only: a place is a **Mesita Partner** once it accepts prepayments, and no page says so before. Card is the place's own Mesita Business card, a physical card for its own money. It is not part of Capital.

@@ -3,7 +3,7 @@
 // Sell › What guests can buy (MESITA-6713, Pato 2026-12-11 on the design
 // canvas, board V5; MESITA-7557 the Sell design): one table, Product · The
 // guest · Mesita fee · On. A row may show a pill in place of its switch
-// (`status`: Pay Bill's Always on, Bid Credits' Coming soon), a Paused pill
+// (`status`: Pay Bill's Always on), a Paused pill
 // beside it (a voucher On that is not selling), and a second line (`note`). Settings
 // only, never money totals (those are ./Analytics; Pato: "swtiches and
 // analytcs are not the sfucking same"). Rows, in this order:
@@ -16,7 +16,7 @@
 //                                 never a switch, a pill ("12 left", Sold out,
 //                                 Paused, Not selling) and no Mesita fee: the
 //                                 explanation says Your share and Mesita's share
-//   Bid Credits      blue tile    `bids`; Coming soon without the bids flag
+//   Bid Credits      blue tile    `bids`; no row while the bids flag is off
 // Each explanation is one paragraph. The Mesita fee is the server's
 // (`fee_rates`), never typed here. Below md the rows stack (MESITA-6781).
 // Presentational: the owner of the state passes each row's switch.
@@ -70,10 +70,10 @@ export type SwitchRow = {
   explanation: string;
   /** A second, quieter line under the explanation. */
   note?: string | null;
-  /** A pill drawn in place of the switch: `always` (grey, a padlock), `soon`
-   *  (blue), and a Special row's (MESITA-7726): `stock` (green, "12 left"),
+  /** A pill drawn in place of the switch: `always` (grey, a padlock),
+   *  and a Special row's (MESITA-7726): `stock` (green, "12 left"),
    *  `paused` (amber) or `stopped` (grey, no padlock). */
-  status?: { label: string; tone: "always" | "soon" | "stock" | "paused" | "stopped" } | null;
+  status?: { label: string; tone: "always" | "stock" | "paused" | "stopped" } | null;
   /** MESITA-7726: a Special row has no Mesita fee (its explanation names the
    *  two shares): the fee cell is a dash and the stacked fee line is not drawn. */
   noFee?: boolean;
@@ -107,7 +107,6 @@ export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
   );
   const STATUS_TONE: Record<NonNullable<SwitchRow["status"]>["tone"], string> = {
     always: "bg-muted text-muted-foreground",
-    soon: "bg-status-blue text-status-blue-foreground",
     stock: "bg-status-green text-status-green-foreground",
     paused: "bg-status-amber text-status-amber-foreground",
     stopped: "bg-muted text-muted-foreground",

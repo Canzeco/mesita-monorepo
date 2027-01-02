@@ -55,4 +55,4 @@ Now Partner › Prepaid Vouchers shows **What guests can buy** (`#prepaid-vouche
 - **The owner does:** nothing to start selling Small; turns Big on when they want it, or Small off. A switch saves at once; Off asks first.
 - **States:** locked until Stripe takes payments and the agreement is signed, with the missing step as a link above the table; On but not selling, with the same strip saying why (Stripe stopped accepting charges, Mesita paused sales, or guests hold balance up to the limit).
 
-**Done:** guests see the vouchers that are on at the place and buy. The same table also holds Pay Bill, which has no switch and reads **Always on** ([Payments](payments.md#sell-and-the-accounts)), and, with the `bids` flag, Bid; neither is part of onboarding.
+**Done:** guests see the vouchers that are on at the place and buy. The same table also holds Pay Bill, which has no switch and reads **Always on** ([Payments](payments.md#sell-and-the-accounts)), and, with the `bids` flag (off today), Bid; neither is part of onboarding.

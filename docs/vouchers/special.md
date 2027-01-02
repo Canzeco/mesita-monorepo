@@ -10,7 +10,7 @@ Built and **off** (MESITA-7718), the [guest side](special-for-guests.md) include
 | --- | --- | --- | --- |
 | **Standard** | `voucher_200`, `voucher_1000`, `voucher_5000` | Buy Credits: the place sells its own credit ([Catalog and prices](catalog-and-prices.md)) | The balance limit ([Capacity](../credit-lines/capacity.md)) |
 | **Special** | `special_small`, `special_big` | Credit sold out of a Mesita Capital purchase | The advance's face, inside Mesita Capital |
-| **Bid** | `bid` | A won bid's money ([Bids](../bids/README.md)) | The balance limit |
+| **Bid** | `bid` | A won bid's money ([Bids](../bids/README.md), off today) | The balance limit |
 
 All three are rows of `wallet_purchases`, told apart by the `voucher` column. One helper names the kind everywhere: `voucherKindOf` in TypeScript (`_shared/wallet/money-state.ts`, and its twins) and `internal.voucher_is_special` in SQL. Credit of any kind is spent the same way, by paying the bill.
 

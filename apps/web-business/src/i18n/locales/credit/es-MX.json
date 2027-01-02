@@ -11,7 +11,7 @@
   "ownerOnly": "Solo el dueño puede firmar el acuerdo Partner o solicitar capacidad.",
   "agreementAbout": "Tu acuerdo con Mesita para vender saldo prepagado.",
   "agreementNewVersion": "Hay una nueva versión lista para firmar.",
-  "agreementNewOwner": "Este lugar tiene un nuevo dueño. Firma el acuerdo Partner para volver a vender vouchers y bids.",
+  "agreementNewOwner": "Este lugar tiene un nuevo dueño. Firma el acuerdo Partner para volver a vender vouchers.",
   "agreementOwes": "Los clientes tienen {{amount}} de saldo prepagado en este lugar. Este lugar lo sigue respetando.",
   "pickAmount": "Elige un monto.",
   "termsChangedOpen": "Los términos cambiaron mientras esto estaba abierto. Léelos abajo y envía de nuevo.",

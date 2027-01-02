@@ -9,7 +9,7 @@ import { PageLoading } from "@/components/page-loading";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Text } from "@/components/text";
-import { placePath } from "@/lib/app-features";
+import { BUY_CREDITS, features, placePath } from "@/lib/app-features";
 import { useErrorCopy } from "@/lib/error-copy";
 import { ago } from "@/lib/when";
 import { buttonHeight, colors, radius, space } from "@/theme";
@@ -53,8 +53,8 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   // Locked credit, and what happened to it since (MESITA-7131).
   else if ("refundId" in view) router.push({ pathname: "/tickets/refund", params: { id: view.refundId } });
   else if ("contact" in view) router.push("/me/contact");
-  // Bids opened (MESITA-7607): Send a bid.
-  else if ("sendBid" in view) router.push("/pay/bid");
+  // Bids opened (MESITA-7607): Send a bid, or Buy Credits while bids are off.
+  else if ("sendBid" in view) router.push(features.bids ? "/pay/bid" : BUY_CREDITS);
   // A place's own notice: its page, or in Mesita Wallet the guest's card there, since
   // Mesita Wallet has no place page (MESITA-8079).
   else if ("profilePlaceId" in view) router.push(placePath(view.profilePlaceId) as Href);
