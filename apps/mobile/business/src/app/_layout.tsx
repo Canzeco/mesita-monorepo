@@ -54,9 +54,9 @@ function Root() {
   const router = useRouter();
   const said = useToast();
   useFollowLanguage();
-  // A team's bid push (MESITA-6545) reaches this app too, for any signed-in
-  // account (an owner need not have a finished guest profile, MESITA-6840);
-  // a tap opens Bids, or, for a guest's push, the Mesita app (useOpenTappedPush).
+  // A team's push reaches this app too, for any signed-in account (an owner
+  // need not have a finished guest profile, MESITA-6840); a tap opens
+  // Notifications in the Mesita app (useOpenTappedPush).
   useRegisterPush(signedIn);
   useOpenTappedPush(signedIn && gate !== "starting");
 

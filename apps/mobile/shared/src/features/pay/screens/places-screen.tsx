@@ -9,17 +9,14 @@ import { DarkHeader } from "@/components/dark-header";
 import { Text } from "@/components/text";
 import { suggestPlaces, useActiveLocation, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { CARDS_PATH, features } from "@/lib/app-features";
+import { CARDS_PATH } from "@/lib/app-features";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import { payPlacesPageQuery } from "../api";
 import { checkoutOn, prepayBonuses, prepayTileName, VOUCHERS, type PayDoor, type PayPlace } from "../places";
-import { takesBidNow } from "../bids";
-import { useBids } from "../use-bids";
 import { useOpenBillPlace } from "../use-open-bill";
 import { BuyTip } from "./buy-tip";
-import { LiveBid } from "./live-bid";
 import { PlacePhoto } from "./photo";
 import { PlaceBox, placeListStyles, Who } from "./place-box";
 import { PlaceButton, placeButtonRow } from "./place-button";
@@ -32,14 +29,12 @@ import { PlaceButton, placeButtonRow } from "./place-button";
  *  Both wear the dark header with Method, as Mesita Wallet's Buy and
  *  Pay tabs do; no title, the buttons say what each list is for.
  *  PAY BILL IS MESITA'S PAY TAB (MESITA-8174): with no `onBack` the list is the
- *  tab's own page, and what already moves stands over it, the open bill and the
- *  live bid. Buy Credits is a page over the tabs, with Back.
+ *  tab's own page, and what already moves stands over it, the open
+ *  bill. Buy Credits is a page over the tabs, with Back.
  *  Pay Bill: one Pay Bill button with the QR it opens, under a green tip strip
  *  that turns the list into Buy Credits. Buy Credits: the two vouchers as two green
  *  buttons, each with its bonus and price; one opens the place's offers with
- *  that voucher picked. A place that sells no voucher and takes bids has one
- *  blue Bid button instead, which opens the same page (MESITA-7775): there it
- *  holds the Bid card alone. */
+ *  that voucher picked. */
 export function PlacesScreen({
   door,
   onBack,
@@ -47,7 +42,6 @@ export function PlacesScreen({
   onPay,
   onBuy,
   onMethod,
-  onBid,
 }: {
   /** Left out: the list is a tab's own page. */
   onBack?: () => void;
@@ -59,8 +53,6 @@ export function PlacesScreen({
   onBuy: () => void;
   /** The header's Method button: Payment methods. */
   onMethod: () => void;
-  /** The live bid's row (MESITA-6543), on the tab's own page: the bid as it waits. */
-  onBid?: () => void;
   /** Pay Bill or Buy Credits: the order and the buttons (MESITA-5207). */
   door: PayDoor;
 }) {
@@ -108,12 +100,6 @@ export function PlacesScreen({
   });
   const googleOnly: Suggestion[] = q ? (google.data?.rows ?? []).filter((row) => row.kind !== "location" && !row.mesitaId) : [];
   const googleWaiting = q.length > 0 && google.isFetching;
-  // THE PLACES THAT TAKE A BID NOW (MESITA-7775): the bids read Pay already
-  // warmed, asked only on Buy Credits. Flag off, not read yet or failed:
-  // none, and every card keeps its two voucher buttons. A place with no bid
-  // of either size left takes none (takesBidNow): no Bid button there.
-  const bids = useBids(features.bids && door === "prepay").query.data;
-  const takesBids = (id: string) => features.bids && takesBidNow(id, bids?.places ?? []);
   const loading = pages.isLoading;
   const failed = pages.isError && shown.length === 0;
   const onRetry = () => void pages.refetch();
@@ -125,7 +111,6 @@ export function PlacesScreen({
       <View style={styles.now}>
         <View />
         {billPlace ? <Button kind="dark" icon="qr" label={t("pay.tile.seeBill")} onPress={() => onPay(billPlace)} /> : null}
-        {onBid ? <LiveBid onPress={onBid} /> : null}
       </View>
       <TextInput
         value={query}
@@ -155,7 +140,7 @@ export function PlacesScreen({
         contentContainerStyle={[placeListStyles.list, { paddingBottom: (onBack ? insets.bottom : 0) + space.lg }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        renderItem={({ item }) => <PlaceCard place={item} door={door} bid={door === "prepay" && takesBids(item.place_id)} onPick={onPick} onPay={onPay} />}
+        renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
         // NOTHING TO SHOW (MESITA-6292): a search that
         // matched nothing says so; an empty list without a point asks for
         // the location, with one says none is near.
@@ -202,10 +187,8 @@ function GoogleHit({ hit }: { hit: Suggestion }) {
 
 /** A PLACE (MESITA-5249, MESITA-6779): who, then what this door does there: one
  *  wide Pay Bill, or Small, Medium and Big. Where it does nothing the same buttons
- *  stay, grey and blocked, saying Not available (Pato, MESITA-7394). `bid`:
- *  the place takes a bid now; with no voucher on sale its blocked buttons
- *  give way to one Bid button into its Buy Credits page (MESITA-7775). */
-function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door: PayDoor; bid: boolean; onPick: (id: string, voucher: string) => void; onPay: (id: string) => void }) {
+ *  stay, grey and blocked, saying Not available (Pato, MESITA-7394). */
+function PlaceCard({ place, door, onPick, onPay }: { place: PayPlace; door: PayDoor; onPick: (id: string, voucher: string) => void; onPay: (id: string) => void }) {
   const t = useT();
   const name = place.name ?? "A Mesita place";
   if (door === "pay") {
@@ -220,16 +203,6 @@ function PlaceCard({ place, door, bid, onPick, onPay }: { place: PayPlace; door:
     );
   }
   const bonuses = prepayBonuses(place);
-  if (bid && bonuses.every((pct) => pct === null)) {
-    return (
-      <PlaceBox>
-        <Who place={place} name={name} />
-        <View style={placeButtonRow}>
-          <PlaceButton look="bid" name={t("pay.label.bid")} line={t("bids.tileLine")} label={`${t("pay.pick.buyAt", { place: name })}: ${t("pay.label.bid")}, ${t("bids.tileLine")}`} onPress={() => onPick(place.place_id, "")} />
-        </View>
-      </PlaceBox>
-    );
-  }
   return (
     <PlaceBox>
       <Who place={place} name={name} />

@@ -22,7 +22,7 @@ import { type PlaceStateReads, usePlaceStateReads } from "./use-place-state-read
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 
 /** What `placeBoxes` reads, from the place row and the page's three reads. */
-export function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads, bidsLive: boolean): PlaceBoxesInput {
+export function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads): PlaceBoxesInput {
   const { owner, claims, payments: p } = reads;
   return {
     place: {
@@ -48,14 +48,13 @@ export function placeBoxesInput(place: AdminPlace, reads: PlaceStateReads, bidsL
           currency: p.currency,
         }
       : p,
-    bidsLive,
   };
 }
 
 /** The one States list, a group of rows for each box. */
-export function StatesByBox({ place, bidsLive }: { place: AdminPlace; bidsLive: boolean }) {
+export function StatesByBox({ place }: { place: AdminPlace }) {
   const reads = usePlaceStateReads(place.id);
-  const boxes = placeBoxes(placeBoxesInput(place, reads, bidsLive));
+  const boxes = placeBoxes(placeBoxesInput(place, reads));
   return (
     <div className="mt-5 flex flex-col gap-8">
       {boxes.map((box) => (

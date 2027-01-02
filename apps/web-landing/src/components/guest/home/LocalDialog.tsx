@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
 // THE FLOATING CARD (MESITA-4433, MESITA-6436): the sheet the frame's app
-// modals, Bid Credits' Coming soon and Add's pre-checkout open in, over the
+// modals and Add's pre-checkout open in, over the
 // whole window: a dimmed backdrop, a rounded card 20px in from every edge,
 // Escape and the backdrop close it, focus moves in and comes back, and Tab
 // stays inside while it is open. The look is the Design canvas's Modals

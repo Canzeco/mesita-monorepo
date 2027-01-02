@@ -27,7 +27,7 @@ Two unique indexes hold the shape: `place_members_one_owner` allows at most one 
 | See Premier | yes | yes | yes | yes |
 | Views and Bills | yes | yes | yes | yes |
 | Customers, Vouchers, Gifts | yes | yes | no | yes |
-| Accept a bid, receive cash | yes | yes | no | yes |
+| Receive cash | yes | yes | no | yes |
 | Buy or stop Premier, payments, Stripe, payouts, balance limit | yes | no | no | yes |
 | See the team | yes | yes | yes | yes |
 | Invite, change a role, remove (this place's team); answer a request to join; transfer or remove the place | yes | no | no | yes |
@@ -38,7 +38,7 @@ Two unique indexes hold the shape: `place_members_one_owner` allows at most one 
 
 An owner-only door answers 403 `owner_only`, "Only the place's owner can do this". The doors that ask it include `business-editor-invite`, `business-member-role-set`, `business-member-remove`, `business-join-request-decide`, `business-place-remove`, `business-owner-transfer` (which then lets only Mesita staff through, 403 `staff_only`), `business-place-payouts-get`, `business-place-advances-list`, `business-payment-set`, `business-payment-onboarding-start`, `business-payment-account-confirm`, `business-payment-dashboard-open` and `business-loyalty-cards-contract-sign`. The balance limit doors (`business-credit-line-request`, `business-credit-line-withdraw`) ask `canManage` too but answer 403 `not_owner`; `business-payments-get` reads it to decide what an editor may see (`canEdit` in its answer).
 
-A door closed to viewers answers 403 `viewer_only` (`viewerRefused`). They are `business-place-update`, `business-place-photo-upload`, `business-place-customers-list`, `business-bid-accept` ("Viewers can't accept a bid.") and `business-cash-receive`; `business-bid-list` answers `can_accept` from `canEdit`. `business-place-monitor-list` splits by list: payments and credits are the owner's, bills are anyone's, vouchers and gifts need `canEdit`. `_shared/business/business-owner-only.test.ts` pins that every one of these doors asks before it does any work. What each of those systems does is in its own folder ([Premier](../premier/README.md), [Stripe Connect](../stripe-connect/README.md), [Balance limit](../credit-lines/README.md), [Bids](../bids/README.md)).
+A door closed to viewers answers 403 `viewer_only` (`viewerRefused`). They are `business-place-update`, `business-place-photo-upload`, `business-place-customers-list` and `business-cash-receive`. `business-place-monitor-list` splits by list: payments and credits are the owner's, bills are anyone's, vouchers and gifts need `canEdit`. `_shared/business/business-owner-only.test.ts` pins that every one of these doors asks before it does any work. What each of those systems does is in its own folder ([Premier](../premier/README.md), [Stripe Connect](../stripe-connect/README.md), [Balance limit](../credit-lines/README.md)).
 
 ## The gate
 
@@ -55,7 +55,7 @@ Hiding a button in an app is never the gate. The web console and the phone draw 
 
 ## Each member's own notifications
 
-A member chooses which events reach their phone for this place: a new bid, a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). A sender that pushes to a place's team, such as the bid pushes, reads each live seat's switches with `teamSwitchesFrom` in the same query that finds the seats. Mesita staff without a seat have no switches. The card that flips them is on the Business phone app's Account page, one set of switches written to every seat the person holds (MESITA-7660), not on the website ([Switches](../notifications/switches.md#a-team-members-own-switches)).
+A member chooses which events reach their phone for this place: a voucher sold, a table request, a payout. The switches live on their own seat (`place_members.notify`), default on, and are read and written only through `_shared/business/team-push.ts` (`business-notifications-set` writes, `business-place-get` reads). Nothing pushes to a place's team today; a sender that does reads each live seat's switches with `teamSwitchesFrom` in the same query that finds the seats. Mesita staff without a seat have no switches. The card that flips them is on the Business phone app's Account page, one set of switches written to every seat the person holds (MESITA-7660), not on the website ([Switches](../notifications/switches.md#a-team-members-own-switches)).
 
 ## Other things a seat decides
 

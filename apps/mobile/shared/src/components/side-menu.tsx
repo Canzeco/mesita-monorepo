@@ -36,8 +36,6 @@ export type MenuItem = {
   active: boolean;
   dot?: string;
   badge?: string;
-  /** Live bids now: a wine round count. */
-  live?: number;
   /** The account's face: the photo, else the initials, as its box's mark. */
   face?: { photo: string | null; initials: string };
   onPress: (() => void) | null;
@@ -165,13 +163,6 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
       <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
         {row.label}
       </Text>
-      {row.live ? (
-        <View style={styles.live}>
-          <Text role="button" maxFontSizeMultiplier={1} style={[styles.onInk, styles.liveCount]}>
-            {row.live}
-          </Text>
-        </View>
-      ) : null}
       {row.badge ? (
         <View style={styles.news}>
           <Text role="status" maxFontSizeMultiplier={1} style={styles.onInk}>
@@ -192,7 +183,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? t("app.label.live", { label: row.label, live: row.live }) : row.label}
+      accessibilityLabel={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.label}
       accessibilityState={{ selected: row.active }}
       onPress={onPress}
       style={({ pressed }) => [styles.row, (row.active || pressed) && styles.pill]}
@@ -232,9 +223,7 @@ const styles = StyleSheet.create({
   initialsText: { fontWeight: weight.bold },
   row: { height: ROW, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, borderRadius: radius.xl },
   pill: { backgroundColor: colors.menuRow },
-  live: { minWidth: 20, height: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderRadius: radius.full, backgroundColor: colors.wine },
   news: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.full, backgroundColor: colors.brand },
-  liveCount: { fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   iconSlot: { width: 24, alignItems: "center" },
   flex: { flex: 1, minWidth: 0 },
   on: { fontWeight: weight.semibold },

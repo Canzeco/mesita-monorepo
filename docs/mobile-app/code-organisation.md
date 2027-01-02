@@ -86,7 +86,7 @@ A file exists only when it has content; a small feature has `api.ts` and `screen
 | `place` | The place screen and its Menu, Contact, Offers, Upgrade and Report pages; Add a place |
 | `reservations` | Reserve, a reservation, Reschedule, the reads behind Me › Reservations, calendar links |
 | `wallet` | The Wallet, one page for both guest apps (`my-wallet-screen.tsx`), Mesita Wallet's Add this card, Scan, a place's card (`place-card-screen.tsx`), Send Gift and the read behind its picker (the picker's screen is `pay`'s) |
-| `pay` | Mesita's Pay tab and the Buy Credits list, Mesita Wallet's Buy and Pay tabs, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
+| `pay` | Mesita's Pay tab and the Buy Credits list, Mesita Wallet's Buy and Pay tabs, the guest QR and the bill, the receipt, Buy, a gift link |
 | `notifications` | The list, push registration |
 | `settings` | Me and its pages: settings, plan, tickets, cards, gifts, contact, integrations, feedback, delete |
 | `business` | Mesita Business, in `business/src/features/business`: its routes `business/src/app` (`/business/*`, Sign in, `/kit`) |
@@ -95,12 +95,12 @@ Where a route's feature is not obvious:
 
 | Route | Feature |
 | --- | --- |
-| `(tabs)/pay`, Mesita Wallet's `(tabs)/buy`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/bid`, `tickets/receipt` | `pay` |
+| `(tabs)/pay`, Mesita Wallet's `(tabs)/buy`, `pay/*` but the cards, `wallet/place/[id]/buy`, `tickets/receipt` | `pay` |
 | `(tabs)/(home)`, `(tabs)/search` | `discovery` |
 | Mesita Wallet's `(tabs)/(wallet)` and `place/[id]/add`, `scan`, `wallet/place/[id]`, `wallet/place/[id]/send` | `wallet` |
 | `wallet/send` | `pay`, reading `wallet` through its index |
 | `me/saved` | `discovery` |
-| `tickets` but bid and receipt | `settings`, reading `wallet` and `pay` through their index |
+| `tickets` but receipt | `settings`, reading `wallet` and `pay` through their index |
 | `(tabs)/me/reservations` | `settings`, reading `reservations` through its index |
 | `(tabs)/me` | `settings`' Me screen |
 | `me/profile`, `onboarding` | `identity` |

@@ -184,24 +184,6 @@
     },
     {
       "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "tickets.look.sentTo",
-      "term": "Sent",
-      "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "tickets.look.sentToPlaces_one",
-      "term": "Sent",
-      "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
-      "key": "tickets.look.sentToPlaces_other",
-      "term": "Sent",
-      "reason": "A verb, not the gift status: the places a bid went to (MESITA-6794)."
-    },
-    {
-      "file": "apps/mobile/shared/src/lib/i18n/locales/es-MX.json",
       "key": "pay.bill.payWaiter",
       "term": "Pay",
       "reason": "A verb in a sentence (pay your waiter), not the Pay tab or button (MESITA-7096)."

@@ -1,6 +1,6 @@
 # No card pays a bill
 
-Mesita never charges a card for a bill (Pato, 2026-12-27, MESITA-8096: "vamos a quitar los pagos de terminal completamente", "entonces es puro prepago"). A guest's credits pay the bill; what they do not cover, and the tip, is paid outside Mesita, in cash or on the place's own terminal. A card in Mesita only buys credits before the bill: a [voucher](../vouchers/README.md) or a won [bid](../bids/README.md). Paying by card from the phone was built (MESITA-6653), was on at no place and never charged a bill, and was removed whole.
+Mesita never charges a card for a bill (Pato, 2026-12-27, MESITA-8096: "vamos a quitar los pagos de terminal completamente", "entonces es puro prepago"). A guest's credits pay the bill; what they do not cover, and the tip, is paid outside Mesita, in cash or on the place's own terminal. A card in Mesita only buys credits before the bill: a [voucher](../vouchers/README.md). Paying by card from the phone was built (MESITA-6653), was on at no place and never charged a bill, and was removed whole.
 
 ## How the server holds it
 

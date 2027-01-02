@@ -3,7 +3,7 @@
 // when:
 //   1. a string in the source is the key, without its plural ending; or
 //   2. a template with a fixed head matches it, one step of the key per hole:
-//      `bids.size.${size}` reads bids.size.small; or
+//      `tickets.look.${step}` reads tickets.look.waiting; or
 //   3. a template in FAMILIES lists it.
 // A template with no fixed head (`${key}.title`) never counts. A template is
 // TOO WIDE when more than half of the keys it matches are already read by
@@ -36,7 +36,7 @@ const FAMILIES = [
     template: "tickets.empty.${}",
     files: [`${FEATURES}/wallet/components/place-tickets-panel.tsx`],
     group: "tickets.empty",
-    keys: ["vouchers", "visits", "gifts", "bids"],
+    keys: ["vouchers", "visits", "gifts"],
   },
   // Not too wide: listed so that a key nobody lists is reported.
   {

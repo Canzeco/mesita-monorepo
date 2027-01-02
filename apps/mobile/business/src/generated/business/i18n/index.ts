@@ -8,50 +8,48 @@ import c4 from "./advances/en.json";
 import c5 from "./advances/es-MX.json";
 import c6 from "./appbar/en.json";
 import c7 from "./appbar/es-MX.json";
-import c8 from "./bids/en.json";
-import c9 from "./bids/es-MX.json";
-import c10 from "./claim/en.json";
-import c11 from "./claim/es-MX.json";
-import c12 from "./commerce/en.json";
-import c13 from "./commerce/es-MX.json";
-import c14 from "./common/en.json";
-import c15 from "./common/es-MX.json";
-import c16 from "./credit/en.json";
-import c17 from "./credit/es-MX.json";
-import c18 from "./customers/en.json";
-import c19 from "./customers/es-MX.json";
-import c20 from "./errors/en.json";
-import c21 from "./errors/es-MX.json";
-import c22 from "./general/en.json";
-import c23 from "./general/es-MX.json";
-import c24 from "./language/en.json";
-import c25 from "./language/es-MX.json";
-import c26 from "./monitor/en.json";
-import c27 from "./monitor/es-MX.json";
-import c28 from "./offers/en.json";
-import c29 from "./offers/es-MX.json";
-import c30 from "./onboard/en.json";
-import c31 from "./onboard/es-MX.json";
-import c32 from "./onboarding/en.json";
-import c33 from "./onboarding/es-MX.json";
-import c34 from "./owner/en.json";
-import c35 from "./owner/es-MX.json";
-import c36 from "./payouts/en.json";
-import c37 from "./payouts/es-MX.json";
-import c38 from "./places/en.json";
-import c39 from "./places/es-MX.json";
-import c40 from "./premier/en.json";
-import c41 from "./premier/es-MX.json";
-import c42 from "./profile/en.json";
-import c43 from "./profile/es-MX.json";
-import c44 from "./search/en.json";
-import c45 from "./search/es-MX.json";
-import c46 from "./signin/en.json";
-import c47 from "./signin/es-MX.json";
-import c48 from "./tabs/en.json";
-import c49 from "./tabs/es-MX.json";
-import c50 from "./views/en.json";
-import c51 from "./views/es-MX.json";
+import c8 from "./claim/en.json";
+import c9 from "./claim/es-MX.json";
+import c10 from "./commerce/en.json";
+import c11 from "./commerce/es-MX.json";
+import c12 from "./common/en.json";
+import c13 from "./common/es-MX.json";
+import c14 from "./credit/en.json";
+import c15 from "./credit/es-MX.json";
+import c16 from "./customers/en.json";
+import c17 from "./customers/es-MX.json";
+import c18 from "./errors/en.json";
+import c19 from "./errors/es-MX.json";
+import c20 from "./general/en.json";
+import c21 from "./general/es-MX.json";
+import c22 from "./language/en.json";
+import c23 from "./language/es-MX.json";
+import c24 from "./monitor/en.json";
+import c25 from "./monitor/es-MX.json";
+import c26 from "./offers/en.json";
+import c27 from "./offers/es-MX.json";
+import c28 from "./onboard/en.json";
+import c29 from "./onboard/es-MX.json";
+import c30 from "./onboarding/en.json";
+import c31 from "./onboarding/es-MX.json";
+import c32 from "./owner/en.json";
+import c33 from "./owner/es-MX.json";
+import c34 from "./payouts/en.json";
+import c35 from "./payouts/es-MX.json";
+import c36 from "./places/en.json";
+import c37 from "./places/es-MX.json";
+import c38 from "./premier/en.json";
+import c39 from "./premier/es-MX.json";
+import c40 from "./profile/en.json";
+import c41 from "./profile/es-MX.json";
+import c42 from "./search/en.json";
+import c43 from "./search/es-MX.json";
+import c44 from "./signin/en.json";
+import c45 from "./signin/es-MX.json";
+import c46 from "./tabs/en.json";
+import c47 from "./tabs/es-MX.json";
+import c48 from "./views/en.json";
+import c49 from "./views/es-MX.json";
 
 export const BUSINESS_CATALOGS = {
   "en": {
@@ -59,55 +57,53 @@ export const BUSINESS_CATALOGS = {
     "add": c2,
     "advances": c4,
     "appbar": c6,
-    "bids": c8,
-    "claim": c10,
-    "commerce": c12,
-    "common": c14,
-    "credit": c16,
-    "customers": c18,
-    "errors": c20,
-    "general": c22,
-    "language": c24,
-    "monitor": c26,
-    "offers": c28,
-    "onboard": c30,
-    "onboarding": c32,
-    "owner": c34,
-    "payouts": c36,
-    "places": c38,
-    "premier": c40,
-    "profile": c42,
-    "search": c44,
-    "signin": c46,
-    "tabs": c48,
-    "views": c50,
+    "claim": c8,
+    "commerce": c10,
+    "common": c12,
+    "credit": c14,
+    "customers": c16,
+    "errors": c18,
+    "general": c20,
+    "language": c22,
+    "monitor": c24,
+    "offers": c26,
+    "onboard": c28,
+    "onboarding": c30,
+    "owner": c32,
+    "payouts": c34,
+    "places": c36,
+    "premier": c38,
+    "profile": c40,
+    "search": c42,
+    "signin": c44,
+    "tabs": c46,
+    "views": c48,
   },
   "es-MX": {
     "account": c1,
     "add": c3,
     "advances": c5,
     "appbar": c7,
-    "bids": c9,
-    "claim": c11,
-    "commerce": c13,
-    "common": c15,
-    "credit": c17,
-    "customers": c19,
-    "errors": c21,
-    "general": c23,
-    "language": c25,
-    "monitor": c27,
-    "offers": c29,
-    "onboard": c31,
-    "onboarding": c33,
-    "owner": c35,
-    "payouts": c37,
-    "places": c39,
-    "premier": c41,
-    "profile": c43,
-    "search": c45,
-    "signin": c47,
-    "tabs": c49,
-    "views": c51,
+    "claim": c9,
+    "commerce": c11,
+    "common": c13,
+    "credit": c15,
+    "customers": c17,
+    "errors": c19,
+    "general": c21,
+    "language": c23,
+    "monitor": c25,
+    "offers": c27,
+    "onboard": c29,
+    "onboarding": c31,
+    "owner": c33,
+    "payouts": c35,
+    "places": c37,
+    "premier": c39,
+    "profile": c41,
+    "search": c43,
+    "signin": c45,
+    "tabs": c47,
+    "views": c49,
   },
 } as const;

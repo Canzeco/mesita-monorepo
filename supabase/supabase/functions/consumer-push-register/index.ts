@@ -17,8 +17,7 @@
 // never pushed are offered to it, behind their switches, after the answer
 // (MESITA-5621, MESITA-5723: _shared/notifications/push.ts): reservation
 // rows, credit rows (MESITA-5757: _shared/wallet/credit-push.ts), paid
-// bills (MESITA-5809: _shared/bills/bill-paid-push.ts) and ended bids
-// (_shared/wallet/bid-guest-push.ts). A Business install gets no catch-up.
+// bills (MESITA-5809: _shared/bills/bill-paid-push.ts). A Business install gets no catch-up.
 // Answer: { ok: true }; 500 { ok: false, error: "unavailable" } when the save
 // fails.
 
@@ -31,7 +30,6 @@ import { offerUnsentPushes } from "../_shared/notifications/push.ts";
 import { reservationCatchUp } from "../_shared/reservations/push.ts";
 import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credit-push.ts";
 import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
-import { bidEndedCatchUp } from "../_shared/wallet/bid-guest-push.ts";
 import { commerceEndedCatchUp, creditLockedCatchUp } from "../_shared/business/commerce-notices.ts";
 import { refundCatchUps } from "../_shared/refunds/refund-notices.ts";
 
@@ -72,7 +70,6 @@ serveJson("consumer-push-register", async (req) => {
     creditArrivedCatchUp,
     bonusReadyCatchUp,
     billPaidCatchUp,
-    bidEndedCatchUp,
     creditLockedCatchUp,
     commerceEndedCatchUp,
     ...refundCatchUps,

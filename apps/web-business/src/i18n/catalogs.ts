@@ -14,7 +14,6 @@ import account from "./locales/account";
 import add from "./locales/add";
 import appbar from "./locales/appbar";
 import advances from "./locales/advances";
-import bids from "./locales/bids";
 import claim from "./locales/claim";
 import commerce from "./locales/commerce";
 import common from "./locales/common";
@@ -42,7 +41,6 @@ const NAMESPACES = {
   add,
   appbar,
   advances,
-  bids,
   claim,
   commerce,
   common,

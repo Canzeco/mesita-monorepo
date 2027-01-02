@@ -16,7 +16,7 @@ Then the owner switches the vouchers on ([Offers](../offers/README.md)).
 - A voucher switch cannot be turned on without a current signature (409 `needs_contract`) and a charging Stripe account (409 `needs_stripe`) (`business-payment-set`).
 - With switches on but no live limit, the vouchers stay paused with reason `no_line`, and the guest reads "Not available" on Buy Credits (`vouchersOnSale` in `_shared/wallet/vouchers.ts`, `roomPause` in `_shared/wallet/credit-room.ts`).
 - At the buy door the place's room is checked again inside one database call (`wallet_open_purchase`, under the place's advisory lock): a basket that would pass the limit is refused 409 `place_cap`.
-- **One guest's limit** (Pato, 2026-12-17, MESITA-7247). A guest holds at most the credit of **10 Big vouchers** at one place, bonus included: MX$24,000, US$1,200, at today's price and bonus (`guest_credit_limit`). It counts everything they hold there: ready and pending credit, gifts they sent that nobody took, and purchases still being paid (`guest_credit_room`). A purchase or a bid that would pass it opens nothing (409 `guest_cap`, with `held_cents` and `limit_cents`), and a gift that would pass it cannot be claimed and stays open ([Sending credit › Take](../gifts/sending-credit.md#take)). Both are checked under the place's advisory lock, so a purchase and a claim at once cannot both pass. Spending credit makes room again. Credit that comes back to its owner is never refused: a gift taken back was already counted, and a refunded bill returns what they had.
+- **One guest's limit** (Pato, 2026-12-17, MESITA-7247). A guest holds at most the credit of **10 Big vouchers** at one place, bonus included: MX$24,000, US$1,200, at today's price and bonus (`guest_credit_limit`). It counts everything they hold there: ready and pending credit, gifts they sent that nobody took, and purchases still being paid (`guest_credit_room`). A purchase that would pass it opens nothing (409 `guest_cap`, with `held_cents` and `limit_cents`), and a gift that would pass it cannot be claimed and stays open ([Sending credit › Take](../gifts/sending-credit.md#take)). Both are checked under the place's advisory lock, so a purchase and a claim at once cannot both pass. Spending credit makes room again. Credit that comes back to its owner is never refused: a gift taken back was already counted, and a refunded bill returns what they had.
 
 Business › Partner draws these steps as an onboarding checklist until the place has held a live line; [Business app › Onboarding: Payments](../business-app/onboarding-payments.md).
 
@@ -29,14 +29,13 @@ The place is the merchant of record. Mesita's fee is taken at the charge, and Me
 | A voucher (Buy Credits) | 5% of the price, never of the bonus | At the charge, as Stripe's application fee |
 | A bill | None | — |
 | A bill paid with credit or at the table | None | Nothing to collect |
-| An accepted bid | 5% of what the guest paid, never of the bonus | At the charge, as Stripe's application fee |
 
-The rates are two constants in `_shared/wallet/money.ts`, never knobs: `MESITA_FEE_BPS_VOUCHER` (500) and `MESITA_FEE_BPS_BID` (500). Every sale stores its own fee when it opens (`application_fee_cents`), so a later change never moves a row already opened, and the charge carries that stored number. Nothing bills a fee later.
+The rate is a constant in `_shared/wallet/money.ts`, never a knob: `MESITA_FEE_BPS_VOUCHER` (500). Every sale stores its own fee when it opens (`application_fee_cents`), so a later change never moves a row already opened, and the charge carries that stored number. Nothing bills a fee later.
 
 One switch turns collection on: `money_config.collect_fee`. It is off until a live-mode test shows Stripe takes Mesita's application fee on a Mexican account (Stripe refused it on 2026-11-08); off, the place keeps the whole charge. Mesita paying Stripe's card fee needs accounts created with `fees.payer = application`, which waits for the fee-payer probe. The full model and worked examples are [Pricing › Mesita's fee](../pricing/mesitas-fee.md). What a place sees of it, payment by payment, is [The fee breakdown](fee-breakdown.md).
 
 ## What the money never does
 
-- Mesita never receives or holds a guest's money for a voucher, a bill or a bid beyond its own fee; the rest lands on the place's Stripe account at the sale.
-- Mesita's fee is never billed to the place afterwards: Stripe splits it off the guest's charge (5% on vouchers and accepted bids). [Premier](../premier/README.md), the paid visibility plan, is separate and changes no fee.
+- Mesita never receives or holds a guest's money for a voucher or a bill beyond its own fee; the rest lands on the place's Stripe account at the sale.
+- Mesita's fee is never billed to the place afterwards: Stripe splits it off the guest's charge (5% on vouchers). [Premier](../premier/README.md), the paid visibility plan, is separate and changes no fee.
 - There is no cashback and no discount on a bill. The guest's benefit is the voucher's bonus credit.

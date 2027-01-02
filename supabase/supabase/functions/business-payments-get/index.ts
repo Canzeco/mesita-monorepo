@@ -94,10 +94,10 @@
 //                          guests who paid with credit here after earning
 //                          cashback here, last 30 days
 //             ledger (MESITA-6649): { currency, periods: { day, week, month:
-//                          { from, bill, voucher, bid, total: { count,
+//                          { from, bill, voucher, total: { count,
 //                          sales_cents, stripe_fee_cents, stripe_fee_missing,
 //                          mesita_fee_cents, net_cents, free_count } } },
-//                          rows: [{ id, kind: bill|voucher|bid, at, voucher,
+//                          rows: [{ id, kind: bill|voucher, at, voucher,
 //                          paid_cents, stripe_fee_cents|null,
 //                          mesita_fee_cents, net_cents|null, refunded }],
 //                          rows_total, capped } | null  the fee breakdown in

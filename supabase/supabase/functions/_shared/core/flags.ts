@@ -77,13 +77,6 @@ export const FLAGS = {
     reader:
       "consumer-pay-code-get and service-bill-get (_shared/bills/pay-bill.ts liveBillTopic): the bill's topic only when on; internal.pay_bills_announce in the database (internal.bill_realtime_on()): publishes only when on (MESITA-5740)",
   },
-  // MESITA-6542 (Bids 1): a guest bids for credits; places accept by hand.
-  // Turning it on with real money is Pato's (needs-human).
-  bids: {
-    about: "Bids: a guest sends a Small Bid (MX$200, +30% bonus) or a Big Bid (MX$2,000, +40% bonus) to 2 to 20 places they pick; the bonus is fixed and the places have 10 minutes; the first place to accept gets the money.",
-    reader:
-      "consumer-bid-send, consumer-bid-card, business-bid-accept and business-bid-decline (_shared/wallet/bid-guest.ts, bid-accept.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bids-list and business-bid-list (bid-guest.ts listGuestBids, bids.ts listPlaceBids): off, they answer past bids alone, no place to send one to and nothing live, and 404 to a guest or a place with none (MESITA-8235); consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542); consumer-place-get (_shared/places/place-detail.ts placeTakesBids): the place read's `bids` is true only with the flag on and place_settings.bids on, and the place screen draws Bid Credits only then (MESITA-6568); cron-bid-pushes (_shared/wallet/bid-team-push.ts): off, it answers due 0 and sends the place's team no push, and the push-bids cron job makes no request (MESITA-6545)",
-  },
   // MESITA-7129: Mesita sends money to a person's bank account (Stripe Global
   // Payouts). Turning it on is Pato's (needs-human): Stripe approves the
   // product first (MESITA-7126). docs/disputes-and-refunds/paying-people.md.
@@ -142,7 +135,7 @@ export const FLAGS = {
   wallet_push: {
     about: "Mesita Wallet: notifications about the guest's own places reach that phone app too. Off, it shows them in Me › Notifications only.",
     reader:
-      "walletMayHear (_shared/notifications/wallet-push.ts), for every guest push: on, a guest's Mesita Wallet installs get the notices about their own places, never one about a bid or a team; off, they get none. A token is stored either way (MESITA-8062)",
+      "walletMayHear (_shared/notifications/wallet-push.ts), for every guest push: on, a guest's Mesita Wallet installs get the notices about their own places, never one about a team; off, they get none. A token is stored either way (MESITA-8062)",
   },
   // MESITA-8182: the doors of Mesita Go (go.mesita.ai), one flag each, all off.
   // Turning one on is Pato's, after the checks in docs/future/mesita-go.md.

@@ -56,19 +56,6 @@ export const PUSH_EVENTS = {
     label: "Reservation needs the guest's answer: counter-offer, change proposed",
     default: true,
   },
-  // MESITA-6545: a place's team hears about a bid sent to it, three times
-  // (new, halfway down, last 5 minutes); each member's own New bid switch is
-  // _shared/business/team-push.ts.
-  bid_team: {
-    label: "Bids: a place's team hears about a bid (new, halfway down, last 5 minutes)",
-    default: true,
-  },
-  // MESITA-6767: the guest who bid hears how it ended: accepted (the won
-  // bid's credit push), card declined at Accept, or expired.
-  bid_guest: {
-    label: "Bids: the guest hears how their bid ended (accepted, card declined, expired)",
-    default: true,
-  },
   // MESITA-7124: a place's Partner account ended: the guests whose credit
   // there is locked, and the place's owner and editors.
   commerce_ended: {

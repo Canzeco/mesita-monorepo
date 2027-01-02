@@ -88,7 +88,7 @@ export async function listMonitor(
     if ("error" in refs) console.error(`[monitor] refs place=${b.place_id} error=${refs.error}`);
     else rows = withVisitRefs(rows, refs.parts);
   }
-  // MESITA-7726: each voucher row names its kind (Standard, Special, Bid)
+  // MESITA-7726: each voucher row names its kind (Standard, Special)
   // for a client that asks while the Special gate is on; otherwise the rows
   // go out as they always did.
   if (b.kind === "vouchers" && rows.length && await specialShown(admin, b.special === true)) rows = withVoucherKind(rows);

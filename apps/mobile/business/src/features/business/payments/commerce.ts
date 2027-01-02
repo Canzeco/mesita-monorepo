@@ -72,7 +72,6 @@ export const commerceSchema = z.object({
   owed_cents: z.number(),
   guests: z.number().catch(0),
   gifts: z.number().catch(0),
-  bids: z.number().catch(0),
   /** The money in flight an end waits for, or null. */
   in_flight: z.string().nullish().catch(null),
   terminated_at: z.string().nullish().catch(null),

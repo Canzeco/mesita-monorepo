@@ -20,7 +20,7 @@ Mesita Business reads one calculation, `placeBoxes` (`packages/place-profile/src
 | | Signed on | fact | a date, or Not signed | the open account's signature |
 | | Stripe Account | fact | the eight Stripe words below | what Stripe last reported |
 | | Prepaid capacity | fact | an amount, or None | the room left under the place's Prepaid capacity |
-| | Pay Bill · Card pay · Small voucher · Big voucher · Bids | life cycle, each | Off · Stopped · On | the owner's switch, then what stops it |
+| | Pay Bill · Card pay · Small voucher · Big voucher | life cycle, each | Off · Stopped · On | the owner's switch, then what stops it |
 
 - **Hidden** covers three stored cases the page cannot tell apart: a person disabled the place, Google said it closed, or Mesita closed it (`places.closed_at` is not in this page's read).
 - **Commerce** is None until the owner signs; Setup while Stripe, Prepaid capacity or a voucher is missing; Selling when a guest can buy; Blocked when a new owner, Mesita's pause or a full Prepaid capacity stops a place that was set up.

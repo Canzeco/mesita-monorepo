@@ -20,8 +20,7 @@ import { count } from "./model";
 /** One of Activity's sub-pages (MESITA-6782, MESITA-7147): the wine header,
  *  Activity with the sub-page's one line and its action; its period and its
  *  sub-pages in the header; then the body; bones while it loads; the owner-only card, a currency still being
- *  updated, or "These didn't load." with Try again. Pulls to refresh. `above`
- *  sits over the body and stays through its loading and its errors. */
+ *  updated, or "These didn't load." with Try again. Pulls to refresh. */
 export function MonitorPage({
   tab,
   t,
@@ -30,7 +29,6 @@ export function MonitorPage({
   error,
   refreshing,
   onRefresh,
-  above,
   noPeriod = false,
   children,
 }: {
@@ -41,7 +39,6 @@ export function MonitorPage({
   error: unknown;
   refreshing: boolean;
   onRefresh: () => void;
-  above?: ReactNode;
   /** The list ignores the period, so its header does not offer one. */
   noPeriod?: boolean;
   children?: ReactNode;
@@ -80,7 +77,6 @@ export function MonitorPage({
           </>
         }
       />
-      {above}
       {body}
     </ScrollView>
   );

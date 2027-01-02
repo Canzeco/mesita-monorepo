@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/useT";
  *  the system's NavBar (MESITA-7513): a 44pt bar on paper with a hairline
  *  under it, the menu button left, the place's name centred in the 17pt
  *  headline, and the place's 36pt photo right, which opens Places.
- *  The button wears a wine dot for live bids or a row's news. */
+ *  The button wears a wine dot for a row's news. */
 export function TopBar({
   title,
   photo,
@@ -24,7 +24,7 @@ export function TopBar({
   photo: string | null;
   /** "<name>, switch place", or "Places". */
   placeLabel: string;
-  /** Live bids, Connect Stripe or a credit decision, or null. */
+  /** Connect Stripe or a credit decision, or null. */
   news: string | null;
   onMenu: () => void;
   onPlace: () => void;

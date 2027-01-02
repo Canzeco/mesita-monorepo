@@ -9,7 +9,7 @@ The life of one account is drawn in [Partner account](../diagrams/commerce-accou
 | Box | What it holds |
 | --- | --- |
 | The place | Profile, photos, reviews, reservations, team, Premier, the switches, the one Stripe connection |
-| Its Partner account | The signed terms, the balance limit, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
+| Its Partner account | The signed terms, the balance limit, the vouchers sold, the credit guests hold, the gifts in transit, the credit spent on bills |
 
 The Stripe connection is one per place (`place_payment_accounts`), not one per Partner account, because a place may keep the same Stripe account when it opens another Partner account. The owner confirms it again each time.
 
@@ -43,12 +43,12 @@ A row that names another place's account, or one that disagrees with its source,
 
 ## Every row of Activity says its account
 
-A place keeps all its [Activity](../business-app/monitor.md) when an account ends: nothing is deleted, moved or hidden, and the rows of the next account join the same lists. Each bill, voucher, gift, card payment, bid and payout comes with the Partner account it happened on (its number) and the Stripe account behind it (`acct_…`).
+A place keeps all its [Activity](../business-app/monitor.md) when an account ends: nothing is deleted, moved or hidden, and the rows of the next account join the same lists. Each bill, voucher, gift, card payment and payout comes with the Partner account it happened on (its number) and the Stripe account behind it (`acct_…`).
 
 `place_activity_accounts(place, kind, ids)` answers it when the page is read, in this order:
 
-1. **What the row stores.** A voucher, a card payment and an accepted bid name both accounts. A paid bill takes them from its payment.
-2. **The dates, for what it does not store.** A cash bill, a bill nobody paid, a bid nobody took and the Stripe side of a gift take the last Partner account opened by then and the Stripe account the place had then. Both histories are write-once (`opened_at`, and `archived_at` of a Stripe account that was replaced), so the answer never changes, and no money row is rewritten to hold it.
+1. **What the row stores.** A voucher and a card payment name both accounts. A paid bill takes them from its payment.
+2. **The dates, for what it does not store.** A cash bill, a bill nobody paid and the Stripe side of a gift take the last Partner account opened by then and the Stripe account the place had then. Both histories are write-once (`opened_at`, and `archived_at` of a Stripe account that was replaced), so the answer never changes, and no money row is rewritten to hold it.
 
 A row from before the place's first Partner account, or its first Stripe account, names none.
 

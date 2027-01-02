@@ -45,7 +45,7 @@ The list reads by box (Pato, 2026-12-22, MESITA-7691: "express that taxonomy and
 | **Profile** | Profile (Basic · Full) · Build (Idle · Running · Failed) · Built on |
 | **Team** | Owner (Unclaimed · Claim pending · Owned) |
 | **Premier** | Premier (Free · Premier) |
-| **Commerce** | Commerce (None · Setup · Selling · Blocked) · Signed on · Stripe Account · Prepaid capacity · Pay Bill · Card pay · Small voucher · Big voucher · Bids, each product Off · Stopped · On |
+| **Commerce** | Commerce (None · Setup · Selling · Blocked) · Signed on · Stripe Account · Prepaid capacity · Pay Bill · Card pay · Small voucher · Big voucher, each product Off · Stopped · On |
 
 The boxes, the words and the rules are one calculation, `placeBoxes` in `@mesita/place-profile`, which the phone runs from its generated copy; they are defined in [Place states](../places/place-states.md#states-by-box). A place Mesita closed reads Hidden: this page's read has no closure field. The admin console's tables say the same words (MESITA-7698), and add Closed, which only their read knows.
 

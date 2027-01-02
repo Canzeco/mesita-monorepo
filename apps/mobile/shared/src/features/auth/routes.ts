@@ -79,7 +79,7 @@ const BUSINESS_PATHS = [
 ];
 
 /** The addresses a link may open, as patterns. */
-const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|bid|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|bid|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/scan$/, /^\/ask$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/(places|code|methods|saved-card)$/, /^\/add-card$/, /^\/tickets$/, /^\/tickets\/(visit|credit|gift|receipt|report)$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/];
 
 const APP_PATHS: Record<App, readonly RegExp[]> = { consumer: PATHS, business: BUSINESS_PATHS, wallet: WALLET_PATHS };
 

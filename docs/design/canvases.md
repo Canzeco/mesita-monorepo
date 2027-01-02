@@ -90,7 +90,7 @@ The saved board is the canvas's own, as corrected there against the code (MESITA
 
 ### `prepaid-credit`, a whiteboard
 
-Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 265 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md), [Bids](../bids/README.md) and [Closure](../closure/README.md).
+Pato's working board on how prepaid credit works and where it could go; its title on the board is "How vouchers work". A snapshot of 2026-12-22: 265 elements on two pages. Most of it is proposal and open question, not the product. How Mesita works today is in [Credits](../credits/README.md), [Balance limit](../credit-lines/README.md) and [Closure](../closure/README.md).
 
 Page one, top to bottom:
 

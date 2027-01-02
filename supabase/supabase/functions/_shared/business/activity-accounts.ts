@@ -18,7 +18,7 @@ export type RowAccount = { id: string | null; number: number | null; stripe_acco
 export async function readActivityAccounts(
   admin: SupabaseClient,
   placeId: string,
-  kind: MonitorKind | "bids",
+  kind: MonitorKind,
   ids: string[],
 ): Promise<{ accounts: number; of: (id: unknown) => RowAccount | null }> {
   const none = { accounts: 0, of: () => null };

@@ -159,8 +159,8 @@ const twin = wf.jobs.closes.steps.find((s) =>
 const business = (body: string, files: string[]) =>
   withFiles(twin, body, files);
 
-const WEB = "apps/web-business/src/app/(console)/places/[id]/activity/past-bids/page.tsx";
-const PHONE = "apps/mobile/business/src/features/business/screens/past-bids-screen.tsx";
+const WEB = "apps/web-business/src/app/(console)/places/[id]/activity/vouchers/page.tsx";
+const PHONE = "apps/mobile/business/src/features/business/screens/vouchers-screen.tsx";
 
 Deno.test("closes.yml: a PR on one Business surface needs its twin or a Business line", async () => {
   for (
@@ -223,7 +223,6 @@ const MOVES: Record<string, string[]> = {
   reservation: [`${F}_shared/reservations/reservation-confirm.ts`, "sql:+update public.reservations set status = 'x';"],
   visit: [`${F}_shared/bills/pay-bill.ts`, `${F}service-sign-in/index.ts`, "sql:+create or replace function public.pay_bill_pay("],
   voucher: [`${F}consumer-voucher-buy/index.ts`, "sql:+alter table public.wallet_purchases"],
-  bid: [`${F}_shared/wallet/bids.ts`, "sql:+alter table public.wallet_bids"],
   refund: [`${F}_shared/refunds/pay-refund.ts`, "sql:+alter table public.commerce_refunds add column x int;"],
 };
 
@@ -238,7 +237,7 @@ Deno.test("closes.yml: every lifecycle in docs/diagrams/ is mapped to its code, 
       const alone = await diagrams("Closes MESITA-1", [f]);
       assert(!alone.ok, `${f} passed with no diagram`);
       assertStringIncludes(alone.out, `DIAGRAM NOT UPDATED: ${name} (`);
-      const other = name === "bid" ? "visit" : "bid";
+      const other = name === "voucher" ? "visit" : "voucher";
       const wrong = await diagrams("", [f, `docs/diagrams/${other}.mmd`]);
       assert(!wrong.ok, `${f} passed with ${other}'s diagram`);
       for (const d of [`docs/diagrams/${name}.mmd`, `docs/diagrams/${name}.md`]) {
@@ -254,7 +253,6 @@ Deno.test("closes.yml: a Diagrams reason, tests and undrawn code pass; a short r
   const cases: [string, string[]][] = [
     ["Closes MESITA-1\r\nDiagrams: none — a log line, no state moved", [
       MOVES.visit[0],
-      MOVES.bid[0],
     ]],
     ["", [`${F}_shared/bills/own-bill.test.ts`]],
     ["", ["apps/web-admin/src/app/page.tsx", "sql:+alter table public.profiles"]],

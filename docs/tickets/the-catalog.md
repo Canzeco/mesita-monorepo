@@ -1,6 +1,6 @@
 # The catalog
 
-The catalog is the one list of ticket statuses: the four tickets (voucher, bid, visit, refund), plus the gift and the reservation, which wear the same box, each with a fixed set of statuses, and nothing outside it. It lives in `packages/place-profile/src/lib/ticket-catalog.ts`, with copies for the Edge Functions and the phone, mappers that read stored rows into statuses, and database constraints that hold the tables to it.
+The catalog is the one list of ticket statuses: the three tickets (voucher, visit, refund), plus the gift and the reservation, which wear the same box, each with a fixed set of statuses, and nothing outside it. It lives in `packages/place-profile/src/lib/ticket-catalog.ts`, with copies for the Edge Functions and the phone, mappers that read stored rows into statuses, and database constraints that hold the tables to it.
 
 ## One source, three copies
 
@@ -36,15 +36,6 @@ A status is a key, an English label, a colour, whether it is final, and the stat
 | Gift | Sent | Amber | No | Received · Taken back | `open` |
 | Gift | Received | Green | Yes | None | `claimed` |
 | Gift | Taken back | Grey | Yes | None | `taken_back` |
-| Bid | Live | Amber | No | Paid, bonus pending · Completed · Expired · Cancelled · Failed · Taken by another place | `live` before `expires_at`; `accepting` for the place charging it (and for the guest) |
-| Bid | Paid, bonus pending | Blue | No | Completed · Disputed · Refunded | `accepted`, bonus not landed yet |
-| Bid | Completed | Green | No | Disputed · Refunded | `accepted`, once its bonus has landed |
-| Bid | Disputed | Red | No | Paid, bonus pending · Completed · Refunded | `accepted`, its purchase read Disputed by the voucher's rule |
-| Bid | Refunded | Grey | Yes | None | `accepted`, its purchase read Refunded by the voucher's rule |
-| Bid | Expired | Grey | Yes | None | `expired`, or `live` past `expires_at` |
-| Bid | Cancelled | Grey | Yes | None | `cancelled` |
-| Bid | Failed | Red | Yes | None | `failed` |
-| Bid | Taken by another place (Business only) | Grey | Yes | None | `accepting` or `accepted` with another `accepted_place_id` |
 | Refund | Pending | Amber | No | Processing · Bank account needed | None: worked out from the place's payment, the guest's bank account and the last payout |
 | Refund | Processing (`clearing`, `ready`) | Blue | No | Pending · Bank account needed · Sent | The same |
 | Refund | Bank account needed | Amber | No | Pending · Processing | The same |
@@ -58,13 +49,12 @@ Why a visit was cancelled, and the 13 reasons: [Visit cancel reasons](../pay-bil
 
 ## Stored values and the mappers
 
-The database stores its own words. Five pure mappers in the catalog read a stored row into its catalog status:
+The database stores its own words. Four pure mappers in the catalog read a stored row into its catalog status:
 
 - `reservationTicketStatus`: needs the time now; a pending ticket with an open counter-offer waits until the offer's deadline (`pending_until`).
 - `visitTicketStatus`, with `visitCancelReason` for a Cancelled visit.
 - `voucherTicketStatus`: needs when the bonus lands and the dispute state.
 - `giftTicketStatus`.
-- `bidTicketStatus`: takes the viewing place, so any other place reads Taken by another place.
 
 A refund has no mapper and no stored status: `refundState` in `_shared/refunds/refund.ts` works it out.
 
@@ -80,7 +70,6 @@ The status is worked out on each request and never stored.
 - **Vouchers and gifts.** `consumer-wallet-get` returns `ticket_status` on every balance entry (the status of the purchase or gift the line belongs to; null on a line that belongs to neither, such as a payment), on every `gifts` row and on every `sent_links` row. `consumer-voucher-purchase-get` returns it beside the poll's `status`. `ticketStatusesOf` in `_shared/wallet/wallet.ts` does the reading.
 - **Refunds.** `consumer-wallet-get` returns it on every `refunds` row.
 - **Visits.** `consumer-visits-list` returns it on every visit.
-- **Bids.** Bids are newer and send the catalog key in the bid's own `status` field, not `ticket_status`: `consumer-bids-list` for the guest and `business-bid-list` for the place reading it (`bidView` in `_shared/wallet/bid-view.ts`; the place's list, `listPlaceBids` in `_shared/wallet/bids.ts`, also sends `status_label`).
 - **Business Monitor and Admin › Tickets:** [Monitor and admin tickets](monitor-tickets.md).
 
 ## A voucher's status in detail

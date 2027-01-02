@@ -204,7 +204,6 @@ export type CommerceEnd = {
   owed_cents: number;
   guests: number;
   gifts: number;
-  bids: number;
   /** The money in flight an end waits for, or null. */
   in_flight: string | null;
 };

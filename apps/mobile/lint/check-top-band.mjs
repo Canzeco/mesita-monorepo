@@ -34,7 +34,6 @@ const OWN_TOP_BAND = {
   "tickets/credit.tsx": "components/task-header.tsx",
   "tickets/visit.tsx": "components/task-header.tsx",
   "tickets/gift.tsx": "components/task-header.tsx",
-  "tickets/bid.tsx": "components/task-header.tsx",
   "tickets/refund.tsx": "components/task-header.tsx",
   // Me has no band: its page pads the status bar itself.
   "(tabs)/me/index.tsx": "features/settings/screens/me-screen.tsx",
@@ -82,8 +81,6 @@ const BUSINESS_OWN_TOP_BAND = {
   "business/place/[placeId]/visits.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/bills.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/vouchers.tsx": "components/top-bar.tsx",
-  "business/place/[placeId]/bids.tsx": "components/top-bar.tsx",
-  "business/place/[placeId]/past-bids.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/gifts.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/card-payments.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/payouts.tsx": "components/top-bar.tsx",

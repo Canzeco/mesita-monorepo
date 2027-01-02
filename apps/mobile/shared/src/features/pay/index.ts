@@ -4,8 +4,5 @@ export { heldBuyOf } from "./mid-buy";
 export { PAY_UNKNOWN, payTruthView } from "./pay-truth";
 export { checkPayment } from "./voucher-api";
 export { legacyPayTarget } from "./legacy-address";
-export { BIDS_KEY, bidCredited, bidWon, readBids } from "./bids";
 export { usePayBillOn } from "./use-pay-bill-on";
-export { bidLeftLine, useTakesBids, useWarmBids } from "./use-bids";
-export type { Bid, BidsRead } from "./bids";
 export { useOpenBillPlace } from "./use-open-bill";

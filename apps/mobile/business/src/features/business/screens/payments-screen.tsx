@@ -22,7 +22,7 @@ import { getPayments } from "../payments/api";
 
 // PAYMENTS (MESITA-6782, web-business payments/PaymentsPanel): one column,
 // the web's order: the test band, Mesita's unread credit decision, Switches
-// (Bill · Voucher - Small · Voucher - Big · Bid with its flag, MESITA-6713),
+// (Bill · Voucher - Small · Voucher - Big, MESITA-6713),
 // any cash waiting for Received, then Accounts (Stripe account · Credit
 // Account · Credit line and its lines · Mesita fee with its flag). A switch
 // saves at once, one key a call; the decisions are ../payments/rules
@@ -41,7 +41,6 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const flags = useBusinessIdentity().data?.flags;
   const languageOn = flags?.business_language === true;
-  const bidsOn = flags?.bids === true;
   const t = useBusinessT(languageOn);
   const lng = useBusinessLng(languageOn);
   const key = ["business", "payments", guestId, placeId, lng];
@@ -96,7 +95,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
         <Panel placeId={placeId} data={read.data} onboarding={onboarding} queryKey={key} refetch={async () => {
           const r = await read.refetch();
           return r.isError ? null : (r.data ?? null);
-        }} t={t} lng={lng} bidsOn={bidsOn} scrollTo={scrollTo} view={view} onView={openView} aim={aim} />
+        }} t={t} lng={lng} scrollTo={scrollTo} view={view} onView={openView} aim={aim} />
       )}
     </ScrollView>
   );
