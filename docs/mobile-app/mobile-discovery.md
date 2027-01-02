@@ -9,7 +9,7 @@ Where a guest finds a new place, on the web and on the phone, and which app has 
 | For | Finding a place, reading about it, adding one | Finding a place, and prepaying there | Holding credits, buying more, paying the bill |
 | Sign-in | None, ever | Always; signed out it shows only sign-in | Always |
 | Places it shows | Every Mesita place, on a map | Every place, and the guest's own cards | Only the guest's own places |
-| Money | Only the price of adding a place, and Premier | Credits, bills and gifts (bids are [switched off](../bids/launching-bids.md)) | Credits, bills and gifts |
+| Money | Only the price of adding a place, and Premier | Credits, bills and gifts | Credits, bills and gifts |
 
 All three talk to the same backend, so a place, its photos and its hours are the same everywhere, and a guest's account and credits are the same in both apps. An owner signs in at business.mesita.ai, which is another site.
 
@@ -25,11 +25,11 @@ The bar is **Guide · Search · Pay · Wallet · Me**, on the phone and in a bro
 | **Wallet** | Buy Credits, Pay Bill, the guest's cards and Add card: the same page as Mesita Wallet's ([The Wallet](wallet-buy-pay.md#the-wallet)) |
 | **Me** | The profile, liked places, reservations, tickets, notifications and settings |
 
-How Home and Search work is [Home, Search and the place cards](home-search-cards.md). From a place's card or page a person reserves, likes, shares, buys credits or bids. A place's card in Wallet has View place, and Reservations with none offers Find a place.
+How Home and Search work is [Home, Search and the place cards](home-search-cards.md). From a place's card or page a person reserves, likes, shares or buys credits. A place's card in Wallet has View place, and Reservations with none offers Find a place.
 
 ## In Mesita Wallet
 
-There is no Home, Search, place page, Liked, Add a place or list of places, and no way to one: not from a tab, a link, a notice or a button (`discovery` in `shared/src/lib/app-features.ts`, [The phone apps](two-apps.md#mesita-wallet)). A place's name leads to the guest's card there (`placePath`), and no push names a place that is not theirs. Its Notifications page hides bids and team notices, but does not check whose place a notice is about. A reservation that is over at a place that is no longer theirs shows no link and no Book again.
+There is no Home, Search, place page, Liked, Add a place or list of places, and no way to one: not from a tab, a link, a notice or a button (`discovery` in `shared/src/lib/app-features.ts`, [The phone apps](two-apps.md#mesita-wallet)). A place's name leads to the guest's card there (`placePath`), and no push names a place that is not theirs. Its Notifications page hides team notices, but does not check whose place a notice is about. A reservation that is over at a place that is no longer theirs shows no link and no Book again.
 
 A place enters the Wallet when the guest scans its QR, opens its link and adds it, buys or receives credits there, pays a bill there, or has a reservation under way ([a guest's own places](../functions/my-places.md)). With none yet, Wallet, Buy and Pay each show one thing: **Scan QR**.
 

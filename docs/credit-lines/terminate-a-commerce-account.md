@@ -25,10 +25,10 @@ The owner confirms in three steps in one dialog: what it does, how much the rest
 
 `commerce_account_terminate` runs in one transaction, under the place's money lock, so no sale lands halfway:
 
-2. **Gift links.** Every open link of the account goes back to the guest who sent it. A link whose sender's account is gone stays unclaimable, and its amount stays in the debt.
-3. **Refunds.** One `commerce_refunds` row per guest: the credit they hold in this account at face value, bonus still pending included. Credit no guest can be named for is one row with no guest.
-4. **The debt.** `owed_cents` is the sum of those rows, in the place's currency. The account becomes `payment_due`, or `settled` when nothing is owed. Who ended it, when, as owner or staff, and the note are written once.
-5. **Everything stops.** The signature ends, a balance limit request still waiting is withdrawn, and Mesita's two switches (Vouchers and Pay Bill) go off and stay locked until staff open the next account.
+1. **Gift links.** Every open link of the account goes back to the guest who sent it. A link whose sender's account is gone stays unclaimable, and its amount stays in the debt.
+2. **Refunds.** One `commerce_refunds` row per guest: the credit they hold in this account at face value, bonus still pending included. Credit no guest can be named for is one row with no guest.
+3. **The debt.** `owed_cents` is the sum of those rows, in the place's currency. The account becomes `payment_due`, or `settled` when nothing is owed. Who ended it, when, as owner or staff, and the note are written once.
+4. **Everything stops.** The signature ends, a balance limit request still waiting is withdrawn, and Mesita's two switches (Vouchers and Pay Bill) go off and stay locked until staff open the next account.
 
 A second call answers the stored end with `already: true` and writes nothing. A deferred database check refuses any commit where an ended account's refunds do not sum to its debt.
 

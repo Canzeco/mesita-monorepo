@@ -51,7 +51,7 @@ Retired words: on the left the word never to write, on the right what to say now
 
 ## Money
 
-- **reward** → bonus (a voucher's or a bid's extra credit). **Rewards**, capitalised, is the removed visits card and nothing else ([Gone for good](../operations/gone.md)).
+- **reward** → bonus (a voucher's extra credit). **Rewards**, capitalised, is the removed visits card and nothing else ([Gone for good](../operations/gone.md)).
 - **Cashback** → nothing. No bill earns credit back.
 - **Welcome** (a voucher) → nothing.
 - **Story · Stories · Story Reward · Post** → nothing, as a thing a guest does or earns: no story earns anything.

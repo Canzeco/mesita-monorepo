@@ -28,7 +28,6 @@ Premier is never a subscription: one payment, one year, no renewal by itself. A 
 ## What exists today
 
 - **Premier**, bought in Mesita Business › Premier and at other doors ([Premier](../premier/README.md)).
-- **A fee on bids**, taken from the sale itself, so the place is never sent a bill for it ([Bids](../bids/README.md)).
 - Nothing else is sold to a place. There is no domain and no line to remove.
 
 ## What is missing

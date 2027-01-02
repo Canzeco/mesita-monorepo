@@ -9,7 +9,6 @@ A member's privacy level decides whether **the people who run a place** see thei
 - **Private:** "A private user" and the day, from the next UTC day, on opens and likes ([Views](../business-app/views.md#a-private-member)).
 - **Public:** the first name and photo, old opens and likes included.
 - **Records of money or a table** keep the name the place needs, at any level: what the guest pays, reserves, buys or gifts there.
-- **A live bid** shows the place a bidder's visits and spend there only when `consumer_social_level` is not `private`, and only when the guest bid with Show my profile on ([Who is bidding](../bids/business-app.md#who-is-bidding)).
 
 Changing the level covers the past as well: going Public puts the name on old events, going Private takes it off. Nothing about the level is stored on an event.
 

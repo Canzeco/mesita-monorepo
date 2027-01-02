@@ -19,7 +19,7 @@ Mesita holds no balance for payouts today: Stripe Global Payouts needs a financi
 | # | What | Who pays whom | How it moves | The seller | State |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Pay Bill, what credits do not cover | Guest → place | Outside Mesita: cash or the place's own terminal | The place | Live |
-| 2 | Buy Credits | Guest → place | The same | The place | Live |
+| 2 | Buy Credits | Guest → place | Card charge on the place's Stripe account | The place | Live |
 | 4 | Gift Credits | Guest → guest | No money. Credit moves in the ledger, at the same place | Nobody | Live |
 | 5 | Payout | Place → its bank | Stripe's own payout; Mesita has no code in it | — | Live |
 | 6 | Add a place (US$20) · Premier (US$200 a year) | Owner or guest → Mesita | Card charge on Mesita's own Stripe account | Mesita | Live |
