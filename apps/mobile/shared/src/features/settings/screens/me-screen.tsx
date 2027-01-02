@@ -52,8 +52,7 @@ type MeNav = {
 type Tile = { key: keyof MeNav; label: string; icon: IconName };
 
 /** THE GRID IS NINE CELLS, THREE BY THREE (Pato, MESITA-7145: Feedback is the
- *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Plan
- *  left with Mesita One (MESITA_ONE_ON); Phone is how
+ *  ninth, "visible, not hidden in Settings"; eight in pairs before it). Phone is how
  *  a guest signs in, never a cell or a Profile row (MESITA-7216). */
 const ME_TILES: readonly Tile[] = [
   { key: "onProfile", get label() { return i18n.t("settings.label.profile"); }, icon: "user" },

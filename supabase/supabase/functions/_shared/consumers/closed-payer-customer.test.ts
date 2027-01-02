@@ -85,12 +85,11 @@ const customer = (deleted_at: string | null, livemode = false, consumer_id = PAY
   stripe_customer,
   consumers: { deleted_at },
 });
-const NO_PLAN = { endPlan: () => Promise.resolve({ ok: true as const, ended: [] }) };
 
 Deno.test("closing a guest deletes their Stripe customer at once (MESITA-7315)", async () => {
   const customers = [customer(null)];
   const w = world({ customers });
-  const res = await deleteConsumerAccount(w.admin, PAYER, { ...NO_PLAN, stripeFor: () => w.stripe });
+  const res = await deleteConsumerAccount(w.admin, PAYER, { stripeFor: () => w.stripe });
   assert(res.ok);
   assertEquals(res.mode, "soft");
   assertEquals(w.calls, ["DELETE customers/cus_payer"]);
@@ -101,7 +100,7 @@ Deno.test("a customer Stripe refuses at the close keeps its row, and the sweep d
   const customers = [customer(null)];
   const w = world({ customers });
   const refusing: StripeCall = () => Promise.reject(new Error("stripe down"));
-  const res = await deleteConsumerAccount(w.admin, PAYER, { ...NO_PLAN, stripeFor: () => refusing });
+  const res = await deleteConsumerAccount(w.admin, PAYER, { stripeFor: () => refusing });
   assert(res.ok);
   assertEquals(customers.length, 1, "the mapping row stays for the sweep");
 

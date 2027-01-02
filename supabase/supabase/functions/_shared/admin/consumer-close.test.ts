@@ -34,7 +34,7 @@ type World = {
   admin?: boolean;
   owner?: boolean;
   locked?: { amount_cents: number; currency: string; refund_ids: string[] }[];
-  closeFails?: { error: string; status?: number; code?: string };
+  closeFails?: { error: string };
 };
 
 function deps(w: World) {
@@ -102,9 +102,9 @@ Deno.test("unpaid locked credit is warned with the amounts until the admin confi
   assertEquals([confirmed.status, confirmed.log.closed], [200, 1]);
 });
 
-Deno.test("a plan that cannot end at Stripe refuses with its status and logs a failed event", async () => {
-  const r = await run({ closeFails: { error: "stripe down", status: 503, code: "plan_end_failed" } });
-  assertEquals([r.status, r.body.code], [503, "plan_end_failed"]);
+Deno.test("a close that fails answers 500 and logs a failed event", async () => {
+  const r = await run({ closeFails: { error: "consumer_tombstone: db down" } });
+  assertEquals([r.status, r.body.ok], [500, false]);
   assertEquals(r.log.events.map((e) => e.outcome), ["failed"]);
 });
 

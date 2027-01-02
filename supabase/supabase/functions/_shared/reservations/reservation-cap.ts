@@ -8,8 +8,8 @@
 // is the one limit on a guest's reservations: no daily one, none per ticket.
 //
 // The number is app_limits' row MONTHLY_LIMIT_KEY, Pato's on Admin ›
-// Settings › Reservations: one number for every guest, whatever their Plan,
-// while Mesita One is off. limit_take never counts this key;
+// Settings › Reservations: one number for every guest. limit_take never
+// counts this key;
 // reservation_month_used does, for the booking (reservation_insert_capped),
 // the change (reservation_move_take) and the number the guest reads
 // (reservationsThisMonth).
@@ -59,6 +59,20 @@ export async function monthlyReservationCap(
   if (error) throw new Error(`app_limits: ${error.message}`);
   const row = data as { max: number; enabled: boolean } | null;
   return row?.enabled ? row.max : null;
+}
+
+/** How many of this month's reservations the guest has used: the month is
+ *  Mexico City's (MESITA-3626), and every request and every change counts;
+ *  only test tickets stay out (MESITA-7158, MESITA-7258). The database's own
+ *  count, the one the booking and the change are refused by. */
+export async function reservationsThisMonth(
+  admin: SupabaseClient,
+  consumerId: string,
+  monthStartIso: string,
+): Promise<number> {
+  const { data, error } = await admin.rpc("reservation_month_used", { p_consumer_id: consumerId, p_month_start: monthStartIso });
+  if (error) throw new Error(`reservation_month_used: ${error.message}`);
+  return typeof data === "number" ? data : 0;
 }
 
 /**

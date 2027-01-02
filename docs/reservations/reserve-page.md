@@ -51,13 +51,11 @@ Every question is a white box on the grey page. Its choices are white with a thi
 
 ## The cap inside the page
 
-The page reads the guest's plan once (`consumer-plan-get`, rules in `features/reservations/reserve-plan.ts`) and says the count in When's bar and after sending. The count is not shown while the plan loads, when its read fails, or when the limit is off. The cap applies only when the guest has no live table here. Every check fails open; the server enforces the cap at submit anyway.
+The page reads the guest's month once (`consumer-plan-get`, rules in `features/reservations/reserve-plan.ts`) and says the count in When's bar and after sending. The count is not shown while it loads, when its read fails, or when the limit is off. The cap applies only when the guest has no live table here. Every check fails open; the server enforces the cap at submit anyway.
 
 When none are left, the bar reads "You've used your N reservations this month." and "More on [day].", and the button is a disabled "No reservations left this month" from the first step on.
 
-A refusal at submit is read the same way: `reservation_limit_reached` reads the plan again and goes back to the first step, where the bar says it; if that read still shows some left, the page says "You've reached this month's reservation limit."
-
-**Mesita One is off** (`MESITA_ONE_ON` false in `reserve-plan.ts`), so `offerPro` never answers yes. Turned on, a Free guest with no personal cap who has none left gets **Get more reservations** on the button, opening the Mesita One step: how many were used and when more come, the Mesita One card with its price, "Your table is saved here" with the half-made table, then **Upgrade to Mesita One** over **Not now**. Upgrade opens Stripe Checkout in an auth sheet (`startPlan` in `features/reservations/plan.ts`, `consumer-plan-start`); the page stays mounted under the sheet, so the half-made booking is still there when Checkout returns with `?plan=cs_…`, read as paid, pending, failed or check failed, and while a payment is being checked **Try again** is the only button. A refusal then opens that step when it helps, else adds "See your plan". The funnel events are `reserve_pro_shown` and `reserve_upgrade_tap`; `reserve_you_view` is sent only by builds that still ask the name.
+A refusal at submit is read the same way: `reservation_limit_reached` reads the month again and goes back to the first step, where the bar says it; if that read still shows some left, the page says "You've reached this month's reservation limit."
 
 ## Sent
 
