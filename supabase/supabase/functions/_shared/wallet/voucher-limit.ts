@@ -30,8 +30,7 @@ export async function readPlaceCreditTerms(
 }
 
 /** Which of these places wait for a signature on the Partner account: a new
- *  owner's (MESITA-7108), or the guarantor's when the text the owner signed
- *  asks for one (MESITA-7125). They sell no credit (wallet_open_purchase
+ *  owner's (MESITA-7108). They sell no credit (wallet_open_purchase
  *  refuses it); a place with no signature at all is not one of them. */
 export async function placesAwaitingSignature(admin: SupabaseClient, placeIds: readonly string[]): Promise<Set<string>> {
   if (placeIds.length === 0) return new Set();

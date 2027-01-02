@@ -12,20 +12,20 @@ stateDiagram-v2
     state "In collection" as InCollection
     state "Payment clearing" as PaymentClearing
     PaymentDue --> Settled: refunds and lost disputes bring the debt to zero
-    PaymentDue --> PaymentClearing: the restaurant or its guarantor pays in full, by card
+    PaymentDue --> PaymentClearing: the restaurant pays in full, by card
     PaymentDue --> InCollection: it does not pay, and staff give it to an agency or a law firm
     PaymentDue --> Settled: staff saw the whole debt arrive by bank transfer
     Settled --> PaymentDue: the payment is refunded or disputed afterwards
     InCollection --> PaymentDue: staff take it back
-    InCollection --> PaymentClearing: the restaurant or its guarantor pays in full, by card
+    InCollection --> PaymentClearing: the restaurant pays in full, by card
     InCollection --> Settled: staff saw the whole debt arrive by bank transfer
     PaymentClearing --> Settled: Stripe says the money is available
     PaymentClearing --> PaymentDue: the payment is refunded or disputed
   }
 
   [*] --> SettingUp: the owner signs, or connects Stripe, for the first time
-  SettingUp --> Selling: Stripe charges, the Partner agreement is signed (with a guarantor, once the text asks for one) and Mesita approved a balance limit
-  Selling --> Paused: a Stripe problem, a new owner, a guarantor still to sign, the owner is taking the place out or switches its sales off, the place is hidden, or Mesita stops its sales
+  SettingUp --> Selling: Stripe charges, the Partner agreement is signed and Mesita approved a balance limit
+  Selling --> Paused: a Stripe problem, a new owner, the owner is taking the place out or switches its sales off, the place is hidden, or Mesita stops its sales
   Paused --> Selling: fixed
   Selling --> PaymentDue: the owner or Mesita terminates, guests hold credit
   Paused --> PaymentDue: the owner or Mesita terminates, guests hold credit

@@ -113,7 +113,7 @@ Deno.test("special stopped: a selling advance never hides why guests are refused
   // The place's own stop, read beside an advance that still says selling.
   const use = specialUseFrom({ places: [{ place_id: PLACE, stop: "owner_not_current" }], advances: [{ place_id: PLACE, status: "selling", payee_owner_id: OWNER }] }, PLACE, "mxn", OWNER)!;
   assertEquals([use.advance, use.stop], ["selling", "owner_not_current"]);
-  for (const [stop, stopped] of [["owner_not_current", "owner"], ["guarantor_missing", "guarantor"], ["place_closing", "closing"], ["no_special_capacity", "no_capacity"], ["a_new_stop", "other"]] as const) {
+  for (const [stop, stopped] of [["owner_not_current", "owner"], ["place_closing", "closing"], ["no_special_capacity", "no_capacity"], ["a_new_stop", "other"]] as const) {
     assertEquals(specialStoppedFrom({ ...base, stop }), stopped, stop);
   }
   // The guest's own refusals.

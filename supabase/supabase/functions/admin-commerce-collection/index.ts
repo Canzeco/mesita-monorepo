@@ -11,10 +11,10 @@
 //             "send"       agency: string (1 to 200), note: string (1 to 1000)
 //             "take_back"  note
 //             "not_recovered"  note. In collection only; take_back undoes it
-//             "notice"     sent_to: "owner" | "guarantor",
+//             "notice"     sent_to: "owner",
 //                          how: "phone" | "email" | "letter",
 //                          sent_on: "YYYY-MM-DD" (today or before), note
-// Response: { ok: true, collection: { status, not_recovered_at, has_guarantor,
+// Response: { ok: true, collection: { status, not_recovered_at,
 //             events: [{ kind: "sent" | "taken_back" | "not_recovered" |
 //                        "case_file", agency,
 //                        note, by_email, at }],
@@ -22,7 +22,7 @@
 // Errors:   bad_request, agency_required, note_required, bad_date 400 ·
 //           not_available (the flag), no_account 404 · not_ended,
 //           not_payment_due, not_in_collection, already_not_recovered,
-//           payment_in_review, no_guarantor 409
+//           payment_in_review 409
 // Auth:     super_admins only (requireAdminRequest).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

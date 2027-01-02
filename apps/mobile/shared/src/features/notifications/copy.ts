@@ -40,7 +40,6 @@ export type NoticeView =
   | { visitId: string }
   | { visits: true }
   | { commercePlaceId: string }
-  | { guarantorAccountId: string }
   | { bidId: string }
   | { refundId: string }
   | { contact: true }
@@ -90,11 +89,6 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   if (kind === "place_reported") {
     const reportedPlaceId = routeId(payload, "place_id");
     return reportedPlaceId ? { reportedPlaceId } : null;
-  }
-  if (kind === "guarantor_debt") {
-    // MESITA-7130: what the place they signed for owes, and paying it.
-    const guarantorAccountId = routeId(payload, "commerce_account_id");
-    return guarantorAccountId ? { guarantorAccountId } : null;
   }
   if (kind === "credit_ready" || kind === "credit_arrived" || kind === "credit_locked") {
     const placeId = routeId(payload, "place_id");
@@ -172,7 +166,6 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   // MESITA-8067: the place's own words, as it wrote them.
   if (kind === "place_notice") return `${place} · ${text(payload, "body") ?? ""}`;
   if (kind === "place_reported") return `${place} · ${i18n.t(text(payload, "signal") === "credits" ? "notifications.reportedCredits" : "notifications.reportedClosed")}`;
-  if (kind === "guarantor_debt") return `${place} · ${i18n.t("notifications.guarantorDebt")}`;
   if (kind === "ticket_ended") {
     // MESITA-5236: "Your ticket at {place} ended:
     // …". Rows from before it carry only `left`.

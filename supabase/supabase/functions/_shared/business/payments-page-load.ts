@@ -21,7 +21,6 @@ import { readDebt } from "./commerce-debt.ts";
 import { readCommerceState, terminateOn } from "./commerce-terminate.ts";
 import { readCatalog } from "./credit-lines-catalog.ts";
 import { readLineUse, readPlaceLines } from "./credit-lines-views.ts";
-import { readGuarantorState } from "./guarantor.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
 import { type LedgerView, readLedger } from "./payments-ledger.ts";
 import { syncPendingAccount } from "./payments-other-accounts.ts";
@@ -176,7 +175,6 @@ export async function loadPaymentsPage(
     prices,
     ledger,
     commerce,
-    guarantor,
     pending,
     terms,
     currencyOpen,
@@ -238,11 +236,6 @@ export async function loadPaymentsPage(
       console.error(`[business-payments-get] commerce: ${errorMessage(err)}`);
       return null;
     }),
-    // MESITA-7125: null when the read failed; the page then asks for nothing.
-    readGuarantorState(admin, placeId).catch((err) => {
-      console.error(`[business-payments-get] guarantor: ${errorMessage(err)}`);
-      return null;
-    }),
     pendingP,
     termsP,
     currencyOpenP,
@@ -268,7 +261,6 @@ export async function loadPaymentsPage(
     prices,
     ledger,
     commerce,
-    guarantor,
     pending,
     terms,
     currencyOpen,

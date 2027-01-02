@@ -71,7 +71,6 @@
   "specialNone": "Not selling",
   "specialNoneWhy": "No Mesita Capital purchase is open, so none is for sale. Special has no switch: it sells while a Mesita Capital purchase is open.",
   "specialStoppedOwner": "This place has a new owner. None is for sale until the owner signs the Partner agreement.",
-  "specialStoppedGuarantor": "None is for sale until your guarantor signs the Partner agreement.",
   "specialStoppedClosing": "This place is closing, so none is for sale. Credit guests already hold still works.",
   "specialStoppedCapacity": "This place has no live Growth capacity, so none is for sale. You can request it in Account.",
   "specialStoppedStripe": "Stripe isn't accepting charges for this place, so none is for sale. Credit guests already hold still works.",

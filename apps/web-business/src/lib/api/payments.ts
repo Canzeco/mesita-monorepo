@@ -10,7 +10,6 @@ import { type Result, fail } from "@/lib/api/core";
 import { efInvoke } from "@/lib/supabase-ef";
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
 import { type PlaceCommerce, readPlaceCommerce } from "@/lib/commerce-account";
-import { type Guarantor, readGuarantor } from "@/lib/guarantor";
 import { readSpecialPayments, type SpecialPayments } from "@/lib/special";
 
 // ── Payments (MESITA-3296) ──────────────────────────────────────────────
@@ -112,8 +111,6 @@ export type PlacePayments = {
   currency_open: boolean;
   /** The Loyalty Cards Agreement (MESITA-3589); older servers lack it. */
   contract?: LoyaltyCardsContract;
-  /** MESITA-7125: null while no guarantor is asked for. */
-  guarantor: Guarantor | null;
   /** MESITA-5300: the room left under the Credits Limit and how many of each
    *  voucher fit in it, alone; null when the limit is unknown. */
   stock?: { room_cents: number; left: Partial<Record<PaymentKey, number>> } | null;
@@ -142,7 +139,7 @@ export type PlacePayments = {
   /** MESITA-5134: the one Prepay flag and why not (the paused banner);
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
-  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | "guarantor" | null;
+  vouchers_paused?: "off" | "stripe" | "paused" | "no_line" | "limit" | "new_owner" | null;
   /** MESITA-5409: the limit (Σ live rows), what guests hold and
    *  Mesita's fee today; null when the read failed (the box hides). */
   credit_limit: CreditLimit | null;
@@ -261,7 +258,6 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       currency_open: r.data.currency_open === true,
       // MESITA-3599: dropped here, every reload read the signed agreement as "Not signed".
       contract: r.data.contract,
-      guarantor: readGuarantor((r.data as { guarantor?: unknown }).guarantor),
       credits_balance: r.data.credits_balance
         ? {
             available_cents: Number(r.data.credits_balance.available_cents) || 0,
@@ -275,7 +271,7 @@ export async function getPlacePayments(placeId: string): Promise<Result<PlacePay
       fee_rates: readFeeRates((r.data as { fee_rates?: unknown }).fee_rates),
       fee_charged: (r.data as { fee_charged?: unknown }).fee_charged === true,
       ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
-      ...(["off", "stripe", "paused", "no_line", "limit", "new_owner", "guarantor", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
+      ...(["off", "stripe", "paused", "no_line", "limit", "new_owner", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: readCreditLineCatalog((r.data as { credit_line_catalog?: unknown }).credit_line_catalog),

@@ -72,8 +72,7 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
     return json({ ok: false, code: "needs_stripe", error: NEEDS_STRIPE_LINE }, 409);
   }
 
-  // A signature on the Partner account is missing: a new owner's (MESITA-7108)
-  // or the guarantor's (MESITA-7125). The purchase's own lock refuses it too,
+  // A new owner's signature on the Partner account is missing (MESITA-7108). The purchase's own lock refuses it too,
   // as place_cap.
   if ((await placesAwaitingSignature(admin, [placeId])).has(placeId)) {
     return json({ ok: false, code: "needs_agreement", error: "A signature on the Partner account is missing. The owner finishes it in Payments first." }, 409);

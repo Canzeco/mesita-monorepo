@@ -36,9 +36,9 @@ const AREA: Record<string, NewsArea> = {
 };
 
 /** What Mesita Wallet never lists (MESITA-8063): bids, a won bid's credit, and
- *  what belongs to a place's team or its guarantor. That the guest's own bank
+ *  what belongs to a place's team. That the guest's own bank
  *  account changed is listed: whoever did not do it must be able to say so. */
-const NOT_IN_WALLET = new Set(["bids_open", "bid_ended", "commerce_ended", "guarantor_debt", "place_reported"]);
+const NOT_IN_WALLET = new Set(["bids_open", "bid_ended", "commerce_ended", "place_reported"]);
 const inWallet = (row: Notice): boolean => !NOT_IN_WALLET.has(row.kind) && typeof row.payload?.bid_id !== "string";
 export function useShownNotices(): (rows: readonly Notice[]) => Notice[] {
   return useCallback((rows) => rows.filter((row) => features.discovery || inWallet(row)), []);

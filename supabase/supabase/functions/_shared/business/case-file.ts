@@ -55,7 +55,6 @@ const EN = {
   by: "By",
   result: "Result",
   total: "Total",
-  guarantorWord: "The guarantor",
   transfer: "Bank transfer, recorded by Mesita",
   notices: "Notices",
   noticesNone: "No notice is recorded.",
@@ -78,9 +77,6 @@ const EN = {
   hash: "SHA-256 of the text",
   ip: "IP address",
   device: "Device",
-  guarantorSigned: "The guarantor's signature",
-  guarantorNone: "No guarantor signed for this account.",
-  sameText: "The guarantor signed the same text as the owner, below.",
   text: "The text they signed",
   textNone: "The text is not stored.",
   disputes: { watch: "the bank is asking", open: "dispute open", won: "dispute won", lost: "dispute lost", closed: "dispute closed" },
@@ -137,7 +133,6 @@ const ES: Words = {
   by: "Por",
   result: "Resultado",
   total: "Total",
-  guarantorWord: "El obligado solidario",
   transfer: "Transferencia bancaria, registrada por Mesita",
   notices: "Avisos",
   noticesNone: "No hay avisos registrados.",
@@ -160,9 +155,6 @@ const ES: Words = {
   hash: "SHA-256 del texto",
   ip: "Dirección IP",
   device: "Dispositivo",
-  guarantorSigned: "La firma del obligado solidario",
-  guarantorNone: "Nadie firmó como obligado solidario de esta cuenta.",
-  sameText: "Firmó el mismo texto que el dueño, abajo.",
   text: "El texto que firmaron",
   textNone: "El texto no está guardado.",
   disputes: { watch: "el banco está preguntando", open: "disputa abierta", won: "disputa ganada", lost: "disputa perdida", closed: "disputa cerrada" },
@@ -205,7 +197,7 @@ const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.map(obj).filter((r): r
 export function caseFile(data: Row, lang: CaseFileLang): { filename: string; html: string } {
   const w = lang === "es" ? ES : EN;
   const tag = lang === "es" ? "es-MX" : "en-US";
-  const [place, account, company, contract, guarantor, debt] = ["place", "account", "company", "contract", "guarantor", "debt"].map((k) => obj(data[k]));
+  const [place, account, company, contract, debt] = ["place", "account", "company", "contract", "debt"].map((k) => obj(data[k]));
   const currency = String(debt?.currency ?? "").toUpperCase();
 
   const text = (v: unknown, empty = w.notGiven) => escapeHtml(v === null || v === undefined || v === "" ? empty : String(v));
@@ -249,13 +241,13 @@ export function caseFile(data: Row, lang: CaseFileLang): { filename: string; htm
       Number(p.refunded_cents ?? 0) > 0 && p.status !== "refunded" ? `${cash(p.refunded_cents)} ${escapeHtml(w.refunded)}` : "",
       p.dispute_status ? text(w.disputes[p.dispute_status as keyof typeof w.disputes] ?? p.dispute_status) : "",
     ].filter(Boolean);
-    const by = p.paid_by === "transfer" ? w.transfer : p.paid_by === "guarantor" ? w.guarantorWord : w.owner;
+    const by = p.paid_by === "transfer" ? w.transfer : w.owner;
     const landed = p.paid_at ? `, ${when(p.paid_at)}` : "";
     return [when(p.started_at), escapeHtml(by), `${text(w.paid[String(p.status)] ?? p.status)}${landed}${more.length ? ` (${more.join(", ")})` : ""}`, cash(p.total_cents)];
   });
   const notices = rows(data.notices).map((n) => [
     n.how === "in_app" ? when(n.at) : date(n.sent_on),
-    escapeHtml(n.sent_to === "guarantor" ? w.guarantorWord : w.owner),
+    escapeHtml(w.owner),
     text(w.hows[String(n.how)] ?? n.how),
     n.how === "in_app" ? escapeHtml(w.staff) : text(n.by_email, w.staff),
     n.note ? text(n.note) : "",
@@ -303,12 +295,6 @@ export function caseFile(data: Row, lang: CaseFileLang): { filename: string; htm
     section(w.notices, ...(notices.length ? [say(w.noticesNote, true), list([w.on, w.to, w.how, w.by, w.note], notices)] : [say(w.noticesNone)])) +
     section(w.collection, collection.length ? list([w.on, w.result, w.by, w.note], collection) : say(w.collectionNone)) +
     section(w.ownerSigned, contract ? pairs([[w.email, text(contract.email)], [w.signedAs, text(w.roles[contract.role as keyof typeof w.roles] ?? contract.role)], ...evidence(contract)]) : say(w.contractNone)) +
-    section(
-      w.guarantorSigned,
-      ...(guarantor
-        ? [pairs([[w.name, text(guarantor.legal_name)], [w.phone, text(guarantor.phone)], [w.email, text(guarantor.email)], ...evidence(guarantor)]), say(w.sameText, true)]
-        : [say(w.guarantorNone)]),
-    ) +
     (contract ? section(w.text, `<div class="text">${text(contract.text, w.textNone)}</div>`) : "") +
     `</body></html>`;
 

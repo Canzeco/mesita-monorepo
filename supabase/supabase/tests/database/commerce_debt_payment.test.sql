@@ -164,7 +164,7 @@ select ok((select public.commerce_debt_payment_session(id, 'cs_debt_a') from nam
 select ok((select not public.commerce_debt_payment_session(id, 'cs_other') from named), 'once');
 select is((select concat_ws('|', r ->> 'result', (r -> 'payment' ->> 'id')::uuid = (select id from named)) from (select pg_temp.start() r) x),
   'resume|t', 'a later tap gets the same Checkout back');
-select is(pg_temp.code(pg_temp.start(pg_temp.beto(), 'guarantor')), 'replace', 'another person''s tap ends it first');
+select is(pg_temp.code(pg_temp.start(pg_temp.beto(), 'guarantor')), 'bad_request', 'nobody but the owner pays (MESITA-8238)');
 select throws_ok($$insert into public.commerce_debt_payments (commerce_account_id, paid_by, payer_id, debt_cents, fee_cents, currency, livemode)
   values (pg_temp.account(), 'owner', pg_temp.owner(), 22000, 0, 'mxn', false)$$, '23505', null, 'the table itself holds one');
 select is(pg_temp.transfer(22000), 'payment_open', 'no transfer is recorded while a Checkout waits');

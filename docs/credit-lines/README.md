@@ -38,7 +38,6 @@ Everything lives in the open Partner account: the acceptance, the limit and the 
 - [Request a balance limit](request-a-credit-line.md)
 - [Approvals](staff-decision.md)
 - [Capacity](capacity.md)
-- [The guarantor](the-guarantor.md)
 - [Terminate a Partner account](terminate-a-commerce-account.md)
 - [Pay the debt of an ended account](pay-the-debt.md)
 - [In collection](collection.md)

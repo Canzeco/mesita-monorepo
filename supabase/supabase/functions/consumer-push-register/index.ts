@@ -32,7 +32,7 @@ import { reservationCatchUp } from "../_shared/reservations/push.ts";
 import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credit-push.ts";
 import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
 import { bidEndedCatchUp } from "../_shared/wallet/bid-guest-push.ts";
-import { commerceEndedCatchUp, creditLockedCatchUp, guarantorDebtCatchUp } from "../_shared/business/commerce-notices.ts";
+import { commerceEndedCatchUp, creditLockedCatchUp } from "../_shared/business/commerce-notices.ts";
 import { refundCatchUps } from "../_shared/refunds/refund-notices.ts";
 
 function text(value: unknown, max: number): string {
@@ -75,7 +75,6 @@ serveJson("consumer-push-register", async (req) => {
     bidEndedCatchUp,
     creditLockedCatchUp,
     commerceEndedCatchUp,
-    guarantorDebtCatchUp,
     ...refundCatchUps,
   ]));
   return json({ ok: true });

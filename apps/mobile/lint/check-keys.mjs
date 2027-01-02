@@ -33,12 +33,6 @@ const FAMILIES = [
     keys: ["dailyLimit", "dailyLimitToday", "dailyLimitTomorrow", "dailyLimitOn"],
   },
   {
-    template: "me.guarantor.debt.${}",
-    files: [`${FEATURES}/settings/components/guarantor-debt.tsx`],
-    group: "me.guarantor.debt",
-    keys: ["review", "ask", "returned", "collection"],
-  },
-  {
     template: "tickets.empty.${}",
     files: [`${FEATURES}/wallet/components/place-tickets-panel.tsx`],
     group: "tickets.empty",
