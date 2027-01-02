@@ -44,11 +44,11 @@ One of each. If a screen needs something that is not on this list, the screen is
 | Buttons in PageHeader's dark band | Its bar's shape: 44 tall, a 12 corner, white at 12% (MESITA-7763) | A capsule or a pink button there |
 | Rows | 44 or taller, in a grouped list | Free-standing bordered rows |
 | Status | Five soft tones, on tickets only | A status colour on a button or a tile |
-| The map | The `map-*` colours: land, water, park, roads, labels; ink pins, the pink pin for a place that is Premier or sells credits, an ink you-are-here dot | A map colour off the map |
+| The map | The `map-*` colours: land, water, park, roads, labels; ink pins, a gold ring for Premier, green for a Partner, an ink you-are-here dot | A map colour off the map |
 | A drawn device | The `device-*` colours, only in the phone or laptop drawn around a screenshot on mesita.ai | A device colour as a fill, a word or a button |
 | Other companies' marks | The `mark-*` colours (Apple, Google, Outlook, Visa, Mastercard, Amex, Stripe, Instagram, Facebook, WhatsApp, Messages, Uber Eats, OpenTable), each only inside that company's own mark | A mark colour as a fill, a word or a button |
 
-Outfit writes the word "mesita." and nothing else. The vouchers are Small, Medium and Big, green. The system draws no Welcome voucher (Pato, 2026-12-19). Premier is a pink pill with dark words beside a place's name; `premier-gold` is for Premier's own pages.
+Outfit writes the word "mesita." and nothing else. The vouchers are Small, Medium and Big, green. The system draws no Welcome voucher (Pato, 2026-12-19). Premier is a gold seal or pill (`premier-gold`, dark words) and Partner the same in green (Pato, 2027-01-02).
 
 Every amount carries its currency.
 

@@ -1,15 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CreditCard, LayoutGrid } from "lucide-react";
-import { PremierRosette } from "@mesita/place-profile";
+import { LayoutGrid } from "lucide-react";
+import { PartnerRosette, PremierRosette } from "@mesita/place-profile";
 
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 
 import type { KindFilter } from "./search-pins";
 
-// THE FILTERS (MESITA-8271): All, Premier, Partners, a third of the row each,
+// THE FILTERS (MESITA-8271): All, Premier, Partner, a third of the row each,
 // for the list and the map together. White chips over a phone's map; from md a
 // circle over its word in the panel, black when on (Pato, MESITA-8197). The
 // lit one again goes back to All. All three show even while no place is one.
@@ -66,23 +66,12 @@ export function FilterChips({
       )}
       {chip(
         "premier",
-        <PremierRosette
-          decorative
-          className="size-[18px] md:size-6"
-          fill="var(--ds-tint)"
-        />,
+        <PremierRosette decorative className="size-[18px] md:size-6" />,
         t("guest.search.kinds.premier"),
       )}
       {chip(
         "partner",
-        <CreditCard
-          aria-hidden
-          className={cn(
-            "text-ds-positive size-[18px] md:size-6",
-            kind === "partner" && "text-(--ds-buy-credits)",
-          )}
-          strokeWidth={2.4}
-        />,
+        <PartnerRosette className="size-[18px] md:size-6" />,
         t("guest.search.kinds.partner"),
       )}
     </div>

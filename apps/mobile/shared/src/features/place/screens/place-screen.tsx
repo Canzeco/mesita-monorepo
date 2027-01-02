@@ -166,12 +166,11 @@ function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onC
             </View>
           </View>
           <View style={styles.facts}>
-            {/* PREMIER (MESITA-7659, Pato 2026-12-22): the cards' pink pill,
-                dark words, a dark seal with a white tick; it was gold
-                (MESITA-5095). */}
+            {/* PREMIER (MESITA-8270, Pato 2027-01-02): the cards' gold pill,
+                dark words, a dark seal with a gold tick. */}
             {isPremierPlace(place) ? (
               <View style={[factStyle, styles.premierFact]}>
-                <PremierSeal size={16} color={colors.ink} check={colors.onInk} />
+                <PremierSeal size={16} color={colors.premierInk} check={colors.premierGold} />
                 <Text role="chip" style={styles.premierWord} numberOfLines={1}>{pt("wordPremier")}</Text>
               </View>
             ) : null}
@@ -410,8 +409,8 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minWidth: 0, alignItems: "center", gap: space.sm },
   statLine: { height: 24, flexDirection: "row", alignItems: "center", gap: 2 },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  premierFact: { backgroundColor: colors.reserve, borderColor: colors.reserve },
-  premierWord: { color: colors.ink },
+  premierFact: { backgroundColor: colors.premierGold, borderColor: colors.premierGold },
+  premierWord: { color: colors.premierInk },
   actions: { flexDirection: "row", gap: space.sm },
   // The loading bones, in the page's own sizes (skeleton.tsx).
   boneTitle: { width: 160, height: 16 },

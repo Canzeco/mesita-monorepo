@@ -2,7 +2,7 @@
 
 // A PLACE'S PHOTO ON THE MAP (MESITA-8156, MESITA-8176): laid over its
 // marker's white disc (search-map-icons.ts), which keeps the tap. The ring is
-// white, pink for Premier; the tapped one wears an ink outline. A Partner
+// white, gold for Premier; the tapped one wears an ink outline. A Partner
 // carries its best bonus, "Up to N%", in green under the photo. A marker's icon cannot hold a remote picture, so this is an overlay. A photo that fails
 // to load leaves the place's emoji or initial.
 //
@@ -54,7 +54,7 @@ function faceElement(face: MapFace): HTMLElement {
   const disc = document.createElement("div");
   disc.className = [
     "bg-ds-paper text-ds-ink shadow-ds-float flex size-full items-center justify-center overflow-hidden rounded-full border-[3px] text-ds-title-3 leading-none font-semibold",
-    face.premier ? "border-ds-tint" : "border-ds-paper",
+    face.premier ? "border-ds-premier-gold" : "border-ds-paper",
     face.held ? "outline-ds-ink outline-[3px]" : "",
   ].join(" ");
   if (face.photo) {

@@ -116,7 +116,7 @@ export function labelClearance(kind: PlaceKind, photo: boolean): number {
   return look.radius + look.strokeWeight / 2 + 6;
 }
 
-/** The dot (MESITA-3980): pink for Premier, else ink, ringed white so it
+/** The dot (MESITA-3980): gold for Premier, else ink, ringed white so it
  *  reads on the basemap. */
 export function dotIcon(premier: boolean) {
   return sized(

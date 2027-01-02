@@ -21,7 +21,7 @@ The screen wears Mesita's one design system ([Design system](design-system.md); 
 | Phone | Web | What matches |
 | --- | --- | --- |
 | `place-screen.tsx` top bar | `PlaceTopBar`, `PlaceDetailTitle` | 24pt chevron, no hairline, the name centred, 16pt bold, tracking tight |
-| facts row | `profile-summary.tsx` | Premier is a pink chip with dark words and a dark seal, on one line; the zone stops at 180pt; open or closed comes from the place's hours on the phone's clock, read again every ten minutes (`lib/ten-minute-clock.ts`), and Overview's Hours reads the same |
+| facts row | `profile-summary.tsx` | Premier is a gold chip with dark words and a dark seal, on one line; the zone stops at 180pt; open or closed comes from the place's hours on the phone's clock, read again every ten minutes (`lib/ten-minute-clock.ts`), and Overview's Hours reads the same |
 | counts | `channel-stats.ts` (generated) | A count with no number fades its mark, Google's G included, and is read aloud with the reason |
 | grey tiles | `ProfileActions` | Maps is always drawn and fades, doing nothing, without a point; it opens `buildDirectionsUrl` (generated); tiles press to 0.99 |
 | `offer-row.tsx` | `mesita-row.ts` (generated) | Solid buttons, nothing moves. First Reserve, black, where the place takes bookings (with a live table here, its state in one word, opening its ticket, MESITA-7157), and beside it Pay Bill, black, where the place takes bills (`consumer-pay-place-name-get`), opening the QR (MESITA-7157, on trial); no row when neither shows. Under it the one bonus button, Reserve's height, corner and width (MESITA-7673; MESITA-7775): Buy Bonus with the highest voucher bonus on sale here; it opens the buy page; with none on sale there is no row |

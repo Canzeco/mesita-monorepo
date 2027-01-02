@@ -14,7 +14,7 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 | --- | --- | --- |
 | Normal | its round photo in a white ring | no tag |
 | Partner | that photo over "Up to N%" in green | the green **Partner** tag |
-| Premier | its photo in a pink ring | the pink **Premier** tag |
+| Premier | its photo in a gold ring | the gold **Premier** tag |
 | Premier + Partner | both marks | both tags |
 
 **The room rule** (`pickPhotoPins`): a place is its photo wherever the photo has room at this zoom, the better ranked place first. A place without room, or with no photo, is a dot (ink, or green for a Partner) until the visitor zooms in. Premier always keeps its disc, with its emoji when it has no photo.
@@ -47,9 +47,9 @@ Typing covers the screen under the field with results. A row opens its place at 
 
 ## The filters
 
-`FilterChips.tsx`: **All · Premier · Partners** and nothing else (Pato, MESITA-8271), a third of the row each, with no scrolling: chips over a phone's map, circles over their words in the panel, black when on, away while the visitor types.
+`FilterChips.tsx`: **All · Premier · Partner** and nothing else (Pato, MESITA-8271), a third of the row each, with no scrolling: chips over a phone's map, circles over their words in the panel, black when on, away while the visitor types.
 
-- One of Premier and Partners, and one family, at a time: a Partner that serves coffee.
+- One at a time.
 - The lit one again lets it go. **All** clears everything, and is lit when nothing is on.
 - They filter the list and the map together. The server filters (`kind` on `consumer-places-list`) over every place in view, before the cut to the best ones.
 - The filter lasts until the page is left. A place's families filter nothing here; they show in its Tags box ([Families](../families/README.md)).

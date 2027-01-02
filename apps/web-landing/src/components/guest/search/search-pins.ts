@@ -4,7 +4,7 @@
 //   Premier   paid to be shown higher (`boost_tier` 1)
 //   Partner   accepts prepayments, so its credit can be added to a Wallet
 //
-// On the map a place is its round photo, in a white ring or, Premier, a pink
+// On the map a place is its round photo, in a white ring or, Premier, a gold
 // one, and a Partner carries its bonus in green under it (search-map-icons.ts,
 // SearchMapFaces.tsx). In the list and on the map's card the same two facts
 // are tags (home/place-tags.tsx).

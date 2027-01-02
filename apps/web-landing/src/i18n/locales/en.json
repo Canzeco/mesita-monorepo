@@ -127,7 +127,7 @@
         "label": "Show",
         "all": "All",
         "premier": "Premier",
-        "partner": "Partners",
+        "partner": "Partner",
         "none": {
           "premier": "No Premier places here yet.",
           "partner": "No Partners here yet."
