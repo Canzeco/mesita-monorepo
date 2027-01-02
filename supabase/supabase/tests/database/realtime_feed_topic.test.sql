@@ -75,7 +75,7 @@ select is(
   'the like itself is stored'
 );
 select is(
-  (select likes from public.place_like_counts where place_id = '00000000-0000-4000-8000-0000000a5798'),
+  (select likes::bigint from public.place_like_counts where place_id = '00000000-0000-4000-8000-0000000a5798'),
   1::bigint,
   'and counted'
 );
