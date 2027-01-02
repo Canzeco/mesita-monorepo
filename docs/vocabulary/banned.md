@@ -47,7 +47,7 @@ Retired words: on the left the word never to write, on the right what to say now
 
 - **Official · Boosted · Sponsored · Spotlight · Boost · Promoted** → Premier, also the word on its tag. "official" stays ordinary English for a place's own channels.
 - **Business plans** *(ratchet)* → Premier (a place's plan: Free · Premier; Max is retired).
-- **Premium · Pro** (as the guest's Plan) → Mesita One. Pro was a place's Premier plan only, now Premier.
+- **Premium · Pro** (as a guest's plan) → nothing: guests have no plan ([Mesita One](../future/mesita-one.md) was removed). Pro was a place's Premier plan only, now Premier.
 
 ## Money
 

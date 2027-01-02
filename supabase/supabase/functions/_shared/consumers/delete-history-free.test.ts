@@ -19,9 +19,6 @@ Deno.test("validateConsumerPatch: accepts deleted_at ISO or null", () => {
   assert(!validateConsumerPatch({ deleted_at: 1 }).ok);
 });
 
-/** A guest with no Mesita One: nothing to end at Stripe. */
-const NO_PLAN = { endPlan: () => Promise.resolve({ ok: true as const, ended: [] }) };
-
 function fakeHistoryAdmin(opts: {
   reservations: number;
   /** Rows per other history table. */
@@ -130,7 +127,6 @@ Deno.test("deleteConsumerAccount: history-free hard-deletes auth", async () => {
   const res = await deleteConsumerAccount(
     fakeHistoryAdmin({ reservations: 0 }),
     "c1",
-    NO_PLAN,
   );
   assert(res.ok);
   assertEquals(res.mode, "hard");
@@ -145,7 +141,7 @@ Deno.test("deleteConsumerAccount: history soft-deletes and never calls auth.dele
       deleted = true;
       return Promise.resolve({ data: { user: {} }, error: null });
     };
-  const res = await deleteConsumerAccount(admin, "c1", NO_PLAN);
+  const res = await deleteConsumerAccount(admin, "c1");
   assert(res.ok);
   assertEquals(res.mode, "soft");
   assertEquals(deleted, false);
@@ -176,7 +172,7 @@ Deno.test("consumer-account-delete never wipes tickets", async () => {
 
 Deno.test("every money table alone makes a close soft (MESITA-4921)", async () => {
   for (const [table] of HISTORY.filter(([t]) => t !== "reservations")) {
-    const res = await deleteConsumerAccount(fakeHistoryAdmin({ reservations: 0, rows: { [table]: 1 } }), "c1", NO_PLAN);
+    const res = await deleteConsumerAccount(fakeHistoryAdmin({ reservations: 0, rows: { [table]: 1 } }), "c1");
     assert(res.ok, table);
     assertEquals(res.mode, "soft", table);
   }
@@ -189,7 +185,7 @@ Deno.test("a history read that fails deletes nothing", async () => {
   (admin as unknown as { auth: { admin: { deleteUser: () => never } } }).auth.admin.deleteUser = () => {
     throw new Error("deleted on an unread table");
   };
-  const res = await deleteConsumerAccount(admin, "c1", NO_PLAN);
+  const res = await deleteConsumerAccount(admin, "c1");
   assertEquals(res.ok, false);
   assertEquals(patches, []);
   assertEquals(removed, []);
@@ -204,7 +200,6 @@ Deno.test("a soft close clears the person, their personal rows, their sign-in an
   const res = await deleteConsumerAccount(
     fakeHistoryAdmin({ reservations: 1, patches, cleared, removed, authCalls, identitiesDeleted }),
     "c1",
-    NO_PLAN,
   );
   assert(res.ok);
   for (const k of ["first_name", "last_name", "sex", "birthday", "birth_year", "avatar_url", "phone"]) {
@@ -235,7 +230,6 @@ Deno.test("a close that cannot free the phone is not a success (MESITA-6169)", a
   const res = await deleteConsumerAccount(
     fakeHistoryAdmin({ reservations: 1, authCalls, authFail: (a) => a.phone === "" }),
     "c1",
-    NO_PLAN,
   );
   assertEquals(res.ok, false);
   assertEquals(authCalls.length, 2, "the whole update, then the phone alone");
@@ -247,7 +241,6 @@ Deno.test("a whole auth update that fails is retried phone first, then the rest 
   const res = await deleteConsumerAccount(
     fakeHistoryAdmin({ reservations: 1, authCalls, authFail: (a) => "ban_duration" in a && "phone" in a }),
     "c1",
-    NO_PLAN,
   );
   assert(res.ok);
   assertEquals(authCalls.length, 3);
@@ -274,7 +267,6 @@ Deno.test("a hard close deletes the guest's Stripe customers before the user (ME
     return Promise.resolve({ data: { user: {} }, error: null });
   };
   const res = await deleteConsumerAccount(admin, "c1", {
-    ...NO_PLAN,
     stripeFor: () => (method: string, path: string) => {
       order.push(`${method} ${path}`);
       return Promise.resolve({});
@@ -297,40 +289,4 @@ Deno.test("every foreign key to consumers or auth.users is classified, here and 
   );
   const inSql = [...sql.matchAll(/^\s+'([a-z_]+\.[a-z_]+)',?$/gm)].map((m) => m[1]).sort();
   assertEquals(inSql, classified);
-});
-
-Deno.test("a Mesita One that cannot be ended closes nothing (MESITA-5976)", async () => {
-  for (const reservations of [0, 1]) {
-    const patches: Record<string, unknown>[] = [];
-    const removed: string[] = [];
-    let deleted = false;
-    const admin = fakeHistoryAdmin({ reservations, patches, removed });
-    (admin as unknown as { auth: { admin: { deleteUser: () => Promise<unknown> } } }).auth.admin.deleteUser = () => {
-      deleted = true;
-      return Promise.resolve({ data: { user: {} }, error: null });
-    };
-    const res = await deleteConsumerAccount(admin, "c1", {
-      endPlan: () =>
-        Promise.resolve({ ok: false as const, status: 502 as const, code: "plan_cancel_failed", error: "stripe down" }),
-    });
-    assertEquals(res, { ok: false, error: "stripe down", status: 502, code: "plan_cancel_failed" });
-    assertEquals(patches, []);
-    assertEquals(removed, []);
-    assertEquals(deleted, false);
-  }
-});
-
-Deno.test("Mesita One ends before the account closes (MESITA-5976)", async () => {
-  const order: string[] = [];
-  const patches: Record<string, unknown>[] = [];
-  const admin = fakeHistoryAdmin({ reservations: 1, patches });
-  const res = await deleteConsumerAccount(admin, "c1", {
-    endPlan: () => {
-      order.push(`plan ended, ${patches.length} writes`);
-      return Promise.resolve({ ok: true as const, ended: ["sub_1"] });
-    },
-  });
-  assert(res.ok);
-  assertEquals(order, ["plan ended, 0 writes"]);
-  assert(patches.length > 0);
 });

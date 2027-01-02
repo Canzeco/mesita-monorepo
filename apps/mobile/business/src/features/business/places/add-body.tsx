@@ -128,7 +128,7 @@ export function AddBody({
         <View style={styles.gets}>
           {GETS.map((k) => (
             <View key={k} style={styles.get}>
-              <Icon name="check" size={18} strokeWidth={2.6} color={colors.mesitaOne} />
+              <Icon name="check" size={18} strokeWidth={2.6} color={colors.reserve} />
               <Text role="small" tone="muted" style={styles.flex}>
                 {t(`add.box.gets.${k}`)}
               </Text>

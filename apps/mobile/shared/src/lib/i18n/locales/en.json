@@ -457,8 +457,6 @@
       "digitCode": "{{digits}}-digit code",
       "textMeTheCode": "Text me the code",
       "notNow": "Not now",
-      "mesitaFree": "Mesita Free",
-      "mesitaOne": "Mesita One",
       "removing": "Removing…",
       "removeCard": "Remove card",
       "signOut": "Sign out",
@@ -655,15 +653,8 @@
       "noTimesLeft": "No times left",
       "noneLeftMonth": "No reservations left this month",
       "requesting": "Requesting…",
-      "onMesitaOne": "You're on Mesita One.",
-      "paymentProcessing": "Your payment is still processing. Check back in a minute.",
-      "paymentNotChecked": "We couldn't check your payment yet.",
-      "paymentFailed": "Your payment didn't go through. Try again.",
-      "paymentCheckFailed": "Couldn't check your payment. Try again.",
       "yoursHere": "Your reservations here",
       "checking": "Checking…",
-      "getMore": "Get more reservations",
-      "notNow": "Not now",
       "tryAgain": "Try again",
       "agentCallsOn": "Our AI phone agent calls {{place}} and asks for your table. You get a notification as soon as it's settled, so keep them on.",
       "turnOn": "Turn on notifications",
@@ -674,7 +665,6 @@
       "anythingElse": "Anything they should know?",
       "under": "Under",
       "seeReservation": "See reservation",
-      "savedHere": "Your table is saved here",
       "weCall": "We call them for you"
     },
     "detail": {
@@ -837,7 +827,6 @@
       "counts": "You get {{cap}} a month. Changing one counts too. More on {{date}}."
     },
     "label": {
-      "mesitaOne": "Mesita One",
       "reservation": "Reservation",
       "buy": "Buy",
       "exact": "Exact",
@@ -848,7 +837,6 @@
       "today": "Today",
       "changeIt": "Change it",
       "cancelIt": "Cancel it",
-      "seeYourPlan": "See your plan",
       "reschedule": "Reschedule"
     },
     "date": {
@@ -1079,48 +1067,6 @@
       "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>.",
       "rereadFailed": "Your number is verified, but this screen didn't update. Try again."
     },
-    "plan": {
-      "reachedLabel": "Limit reached",
-      "thisMonthLabel": "This month",
-      "currentMark": "Current",
-      "soon": {
-        "prepayBig": "Better",
-        "prepayRest": "voucher rates",
-        "mcpBig": "MCP",
-        "mcpRest": "connector",
-        "mark": "Soon"
-      },
-      "loadFailed": "Couldn't load your plan.",
-      "reservationsPerMonth_one": "{{count}} reservation per month",
-      "reservationsPerMonth_other": "{{count}} reservations per month",
-      "used": "{{used}} of {{cap}} reservations used",
-      "usedOver": "{{used}} reservations used · limit {{cap}}",
-      "reservationsPerMonthRest_one": "reservation per month",
-      "reservationsPerMonthRest_other": "reservations per month",
-      "aMonth": "a month",
-      "billed": "Billed monthly in USD · Cancel anytime",
-      "resets": "Resets {{date}}",
-      "renewsEndOfMonth": "Renews at the end of the month",
-      "endsEndOfMonth": "Ends at the end of the month, then you're on Free.",
-      "checkFailed": "Couldn't check your payment. Reload to try again.",
-      "willRenew": "Mesita One will renew.",
-      "alreadyPro": "You're already on Mesita One.",
-      "wontRenew": "Mesita One won't renew. It stays on until {{date}}.",
-      "wontRenewEndOfMonth": "Mesita One won't renew. It stays on until the end of the month.",
-      "cancelFailed": "Couldn't cancel. Try again.",
-      "renews": "Renews {{date}}",
-      "ends": "Ends {{date}}, then you're on Free.",
-      "upgrade": "Upgrade to Mesita One",
-      "cancelPro": "Cancel Mesita One",
-      "keepPro": "Keep Mesita One",
-      "checkAgain": "Check again",
-      "checkoutFailed": "Couldn't open checkout. Try again.",
-      "refused": {
-        "not_subscribed": "You're not paying for Mesita One.",
-        "payment_pending": "Your last payment is still processing. Check back in a minute.",
-        "stripe_unavailable": "Payments are not available right now."
-      }
-    },
     "delete": {
       "askTitle": "Delete your account?",
       "askBody": "You hold {{amount}} in credits. This cannot be undone.",
@@ -1322,7 +1268,6 @@
       "profile": "Profile",
       "reservations": "Reservations",
       "notifications": "Notifications",
-      "subscriptions": "Subscriptions",
       "settings": "Settings",
       "feedback": "Feedback",
       "integrations": "Integrations",

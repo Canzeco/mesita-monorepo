@@ -125,7 +125,9 @@ const LEGACY: Record<string, string> = {
   "/me/passport": "/me/profile",
   "/me/help": "/me/settings",
   "/me/settings/metrics": "/me/settings",
-  "/me/connector": "/me/plan",
+  // The guest's paid plan and its connector (docs/future/mesita-one.md).
+  "/me/plan": "/me",
+  "/me/connector": "/me",
   "/me/transactions": "/tickets",
   "/me/tickets/stories": "/tickets",
   // Mesita makes no refunds (MESITA-7114): a voucher whose money went back is on Tickets.
@@ -329,10 +331,9 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // Me's web pages under other names (MESITA-6289): one saved card.
   const method = bare.match(/^\/me\/methods\/([^/]+)$/);
   if (method) return { kind: "path", path: `/pay/saved-card?id=${segment(method[1])}` };
-  // THE THREE PURCHASES ARE THE APP'S (MESITA-6289): Premier's Upgrade,
-  // Add a place's checkout and Mesita One open their native screens, and a
-  // Stripe return (?refill=, ?place_create=, ?pro=1&plan=) rides along for
-  // the screen to settle (@/lib/web-return).
+  // THE PURCHASES ARE THE APP'S (MESITA-6289): Premier's Upgrade and Add a
+  // place's checkout open their native screens, and a Stripe return
+  // (?refill=, ?place_create=) rides along for the screen to settle (@/lib/web-return).
   const upgrade = bare.match(/^\/place\/([^/]+)\/upgrade$/);
   if (upgrade) return { kind: "path", path: `/place/${segment(upgrade[1])}/upgrade${url.search}` };
   const reserveWeb = bare.match(/^\/place\/([^/]+)\/reserve$/);
