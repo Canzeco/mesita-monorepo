@@ -10,6 +10,7 @@ The key idea for the consoles is *one kit*: a page never builds its own card, bu
 
 - [The design system](design-system.md): the one look every app must follow
 - [Design canvases and whiteboards](canvases.md): the designs saved in `designs/`, and what each shows
+- [The Guide canvases](guide-canvases.md): where the web Guide's cities go, and its side panel
 - [The Mesita Wallet canvas](mini-canvas.md): the eight boards of its Wallet, Buy, Pay and Me and a place's card, and what the build takes from them
 - [Design map: web-admin](design-map-web-admin.md)
 - [Design map: web-landing](design-map-web-landing.md)

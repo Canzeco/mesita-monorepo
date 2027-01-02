@@ -2,7 +2,8 @@
 
 // THE CITIES IN SIGHT, FROM md (Pato, MESITA-8197: "i also want to see the
 // list of cities to go to fast", "use flags"): one line that slides sideways,
-// a flag and a name each, those with places first. A press moves the map there.
+// a flag and a name each, those with places first, across the page over the
+// list and the map (MESITA-8260). A press moves the map there.
 // Every city is a real link to its page, in the HTML the server sends, which
 // is how a search engine finds it (MESITA-8167).
 
@@ -51,13 +52,13 @@ export function CityLine({
   return (
     <nav
       aria-label={t("guest.search.cities.title")}
-      className="border-ds-separator hidden shrink-0 border-b md:[@media(min-height:500px)]:block"
+      className="h-full min-w-0 flex-1"
       data-city-line
     >
       <div
         ref={line}
         onWheel={slideWithWheel}
-        className="scrollbar-hide relative flex gap-6 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] pt-2 pr-14 pl-5 lg:pl-8"
+        className="scrollbar-hide relative flex h-full gap-7 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] pr-14 pl-5 lg:pl-8"
       >
         {lineOf(order).map(({ city, country }) => {
           const on = city.id === activeId;
@@ -72,7 +73,7 @@ export function CityLine({
                 onPick(city);
               }}
               className={cn(
-                "focus-visible:ring-ds-ink flex h-12 shrink-0 items-center gap-2 border-b-3 pt-[3px] text-[16px] leading-[22px] font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                "focus-visible:ring-ds-ink flex h-full shrink-0 items-center gap-2 border-b-3 pt-[3px] text-[15px] leading-5 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset",
                 on
                   ? "border-ds-ink text-ds-ink"
                   : "text-ds-muted hover:text-ds-ink border-transparent",
@@ -81,7 +82,7 @@ export function CityLine({
               <CountryFlag
                 countryId={country.id}
                 color={country.color}
-                size={24}
+                size={20}
               />
               {city.name}
             </a>
