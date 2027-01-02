@@ -16,8 +16,7 @@
 // "Config changed, reload" instead of overwriting a newer save (H-3).
 //
 // This file is what every box shares. Each box is its own file (MESITA-7020):
-// FeedsBox, MapDisplayBox, SearchbarsBox; Settings ›
-// Memo's are in memo-config/MemoBoxes.tsx.
+// FeedsBox, MapDisplayBox, SearchbarsBox.
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { Notice, usePageSave } from "@/components/admin-ui";
@@ -33,9 +32,6 @@ export const BOX_SLICES = {
   searchbars: ["nameDeep", "nameLocations", "nameIdle", "nameAdmin"],
   feeds: ["feeds"],
   map: ["map"],
-  // Settings › Memo (memo-config/MemoBoxes.tsx, MESITA-7173).
-  memoVoice: ["memoVoice"],
-  memoSearch: ["memoSearch"],
 } as const satisfies Record<string, readonly DiscoverySlice[]>;
 
 // ── The page's stamp (H-3) ────────────────────────────────────────────────

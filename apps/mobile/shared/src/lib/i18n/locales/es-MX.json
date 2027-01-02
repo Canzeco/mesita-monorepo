@@ -1215,8 +1215,7 @@
       "feedback": "Feedback",
       "integrations": "Integrations",
       "calendar": "Calendar",
-      "guarantor": "Guarantor",
-      "memo": "Memo"
+      "guarantor": "Guarantor"
     }
   },
   "search": {
@@ -1243,45 +1242,6 @@
     "locateFailedTitle": "No pudimos encontrarte",
     "locateFailedLine": "Activa la Localización y vuelve a tocar.",
     "areaFailed": "No pudimos cargar los lugares de esta zona.",
-    "ask": {
-      "open": "Memo",
-      "openSpoken": "Pregúntale a Memo",
-      "title": "¿Qué se te antoja?",
-      "line": "Dime: busco el lugar y pido la mesa.",
-      "placeholder": "Escríbele a Memo…",
-      "again": "Empezar de nuevo",
-      "around": "Abierto por aquí",
-      "seePlace": "Ver el lugar",
-      "send": "Enviar",
-      "thinking": "Pensando",
-      "try": {
-        "near": "¿Qué hay cerca de mí?",
-        "open": "¿Qué está abierto ahorita?",
-        "book": "Reservar una mesa",
-        "mine": "Mis reservaciones"
-      },
-      "people_one": "{{count}} persona",
-      "people_many": "{{count}} personas",
-      "people_other": "{{count}} personas",
-      "under": "A nombre de {{name}}",
-      "see": "Ver reservación",
-      "book": {
-        "title": "Nueva reservación",
-        "button": "Reservar",
-        "sent": "Solicitud enviada. Mesita le llama al lugar y la respuesta llega a Reservaciones."
-      },
-      "change": {
-        "counts": "Cuenta como una de tus reservas del mes.",
-        "title": "Cambiar tu reservación",
-        "button": "Cambiar reservación",
-        "sent": "Cambio enviado. Mesita le llama al lugar y la respuesta llega a Reservaciones."
-      },
-      "cancel": {
-        "title": "Cancelar tu reservación",
-        "button": "Cancelar reservación",
-        "sent": "Reservación cancelada."
-      }
-    },
     "failed": "Search falló; inténtalo de nuevo.",
     "results": {
       "basicProfile": "Perfil básico de Mesita",
@@ -2002,11 +1962,6 @@
     "sold": {
       "title": "Agregar",
       "line": "Una IA crea su perfil y todos lo encuentran"
-    }
-  },
-  "memo": {
-    "label": {
-      "closed": "Closed"
     }
   }
 }

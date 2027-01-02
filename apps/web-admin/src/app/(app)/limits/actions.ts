@@ -36,21 +36,12 @@ type SavedLimit = { key: string; max: number; window_seconds: number; enabled: b
  *  (MESITA-6015), so the page never prints a number of its own. */
 const capOf = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
 
-/** Limits the page does not list (MESITA-7318, MESITA-7319): each guards a
- *  door that is closed while its feature is off (Memo chat), so its number is never reached. The server keeps
- *  them. */
-const OFF_FEATURE_LIMITS: ReadonlySet<string> = new Set([
-  "ask_turns_per_member_day",
-  "ask_turns_per_visitor_day",
-  "ask_turns_visitors_day",
-]);
-
 export async function listLimits(): Promise<
   { ok: true; limits: AdminLimit[]; hits: LimitHit[]; hitsCap: number | null } | { ok: false; error: string }
 > {
   const r = await efInvoke<{ limits?: AdminLimit[]; hits?: LimitHit[]; hitsCap?: unknown }>("admin-limits-list", {});
   if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, limits: (r.data.limits ?? []).filter((l) => !OFF_FEATURE_LIMITS.has(l.key)), hits: r.data.hits ?? [], hitsCap: capOf(r.data.hitsCap) };
+  return { ok: true, limits: r.data.limits ?? [], hits: r.data.hits ?? [], hitsCap: capOf(r.data.hitsCap) };
 }
 
 // Not exported: a "use server" file exports async functions only.

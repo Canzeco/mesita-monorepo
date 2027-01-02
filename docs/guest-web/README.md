@@ -12,7 +12,6 @@ Key words: **Discover** (the map screen), **the frame** (top bar, phone header, 
 - [The frame: menus, bands and modals](frame.md)
 - [Discover](discover.md)
 - [Discover's search bar](search-bar.md)
-- [Memo on the web](memo.md)
 - [A place on the web](place.md)
 - [Add a place on the web](add-a-place.md)
 - [Products, About and the legal pages](app-and-business.md)

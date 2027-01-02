@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, space, text } from "@/theme";
@@ -13,31 +13,8 @@ import { useT } from "@/lib/i18n/useT";
 // MESITA-7513; Pato, 2026-11-28, MESITA-5102: "Use Mesita own components for
 // both bottom menu and headers"). A 44pt bar on paper with a hairline under
 // it: Back is a pink chevron and the name of where it returns, the title is
-// centred in the 17pt headline, at most one action on the right as a pink
-// icon. Every stack draws it through `headerOptions.header`, so a screen only
+// centred in the 17pt headline. Every stack draws it through `headerOptions.header`, so a screen only
 // names its title; no screen imports this file to get a header.
-
-/** The NavBar's one right action: a pink icon in a 44pt target, no frame. */
-export function HeaderButton({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && pressedStyle]}
-    >
-      <Icon name={icon} size={22} strokeWidth={2.25} color={colors.navTint} />
-    </Pressable>
-  );
-}
 
 /** A route's own name ("index", "[id]") is no word for Back to say. */
 function backWord(title: string | undefined, fallback: string): string {
@@ -158,6 +135,4 @@ const styles = StyleSheet.create({
   backWord: { ...text.lg, color: colors.navTint, flexShrink: 1 },
   // .bar b: 17pt semibold, centred, one line
   title: { textAlign: "center", flexShrink: 1, maxWidth: "60%" },
-  // .rt: a 44pt target, no frame
-  action: { minWidth: BAR, minHeight: BAR, alignItems: "center", justifyContent: "center" },
 });

@@ -5,9 +5,9 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 ## The parts
 
 - **source** — a callable retrieval unit with declared output fields. Four: **Google Autocomplete · Google Text Search · Mesita Places Search · Mesita Social Search**. Mesita Social Search is declared and not wired: nothing retrieves events yet. Mesita Places Search never searches by name. Perplexity is not a source.
-- **pipeline** — runs sources, gates and signals for one kind of question. Four (`DISCOVERY_PIPELINE_KEYS`): **Name** (a place by its name: the search bar, Chat; [Search](../search/README.md)) · **Map** (Mesita places inside the visible map: the Search tab; [Map](../map/README.md)) · **Catalog** (every Mesita place ranked for the guest's location: Home) · **Deep** (a request in the guest's own words, for Chat; [Chat agent](../chat-agent/README.md)).
+- **pipeline** — runs sources, gates and signals for one kind of question. Three (`DISCOVERY_PIPELINE_KEYS`): **Name** (a place by its name: the search bar; [Search](../search/README.md)) · **Map** (Mesita places inside the visible map: the Search tab; [Map](../map/README.md)) · **Catalog** (every Mesita place ranked for the guest's location: Home).
 - **view** — a screen showing a pipeline's answer: the Search tab shows Map, Home shows Catalog. **Liked** is a collection, not a pipeline.
-- **signal** — a continuous score. Three (`_shared/discovery/pipeline-signals.ts`): **Description** (the request's embedding against the place's summary embedding; Deep) · **Proximity** (closer scores higher; Map and Catalog) · **Google** (key `popularity`: stars, review count and review growth, times a Foursquare boost).
+- **signal** — a continuous score. Two (`_shared/discovery/pipeline-signals.ts`): **Proximity** (closer scores higher; Map and Catalog) · **Google** (key `popularity`: stars, review count and review growth, times a Foursquare boost).
 - **gate** — a yes-or-no check. Two: **Family** (the place is in a requested family) · **Radius** (the place is inside the visible map). A place a gate closes is dropped, never ranked at zero; the Catalog has no radius, so a far place is lowered, never cut.
 - **factor** — a multiplier on the score: it orders, never excludes. One: **Premier**, the feed's Premier number for a Premier place (`premierFactorOf` in `_shared/premier/boost.ts`), read only by Premier slots.
 - **feed** — one list a guest sees and its row of eleven numbers on Admin › Discovery: **Proximity · Map · City · Credits · Pay** ([The feed table](../discovery/lanes-and-feeds.md)).
@@ -24,10 +24,9 @@ The words for how a guest finds a place. Discovery is built from five parts, eac
 
 - **Home** — the Catalog view. Two **lenses**: **Nearby** (the default: ranked by distance and popularity) · **Popular** (ranked by popularity alone); Home shows one list today, with no bar ([One Home list](../discovery/one-home-list.md)). A row of families under the lenses filters the lens's pool and never re-ranks it.
 - **row card** — a place in a list: a **Mesita card**, or a **Google card** (no photo; it draws its family emoji). Never "carousel".
-- **Memo** — the guest's name for Chat, the agent ([Agents](agents.md)). The black button beside the search bar that opens it, on the phone and on mesita.ai, is hidden today ([Chat agent](../chat-agent/README.md)).
 - **location** — the point Map and Catalog search from: **Current location** (the device), a city from the fixed list, or the map's cross. It is kept on the device; no client saves pins. In the search bar a Location is also the second kind of result: a city or region from Google Autocomplete, with a location icon, never a place. Distinct from **city / zone**, the Google fields stored on a place (locality, neighborhood).
 - **like** — the guest's heart on a place. The button reads **Like** / **Liked**; the collection reads **Liked**. Routes and code keep `saved` / `favorites`. Never "Save" for the heart.
-- **summary** — the short machine-facing text the summary embedding reads (`place_enrichment.embedding_source_text` → `embedding`). Not the Presentation.
+- **summary** — the short machine-facing text the summary embedding reads (`place_enrichment.embedding_source_text` → `embedding`, which nothing reads today). Not the Presentation.
 
 ## The taxonomy
 

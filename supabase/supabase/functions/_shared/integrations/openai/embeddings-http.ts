@@ -1,6 +1,5 @@
-// Low-level OpenAI embeddings HTTP — used by deep-pipeline.ts (embeds
-// the search query) and place-embeddings.ts (the one place-vector writer) so model/dims/request shape
-// cannot drift. No DB imports; safe for either side of the synth↔embed cycle.
+// Low-level OpenAI embeddings HTTP — used by place-embeddings.ts, the
+// one place-vector writer, so model/dims/request shape cannot drift. No DB imports; safe for either side of the synth↔embed cycle.
 // Default model string mirrors models_config.embeddings.model (MESITA-941/943,
 // key renamed off `lineup` in MESITA-1216).
 

@@ -26,7 +26,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-my-place-add": "open",
   "consumer-my-place-remove": "open",
   "consumer-bill-answer": "pay",
-  "consumer-memo-ask": "open",
   // MESITA-5145: the Pay Bill offer's Prepay; the test guest can buy none.
   "consumer-voucher-buy": "buy",
   "consumer-reservation-cancel": "open",

@@ -75,8 +75,7 @@ export const OBJECTS_NAV: NavItem[] = [
 ];
 
 // Settings: Places is one page of four sections (families/nav.ts), then a
-// guest's night. Memo left the rail while its chat is off (MESITA-7306); its
-// page stays at /memo-config. Prices is at /payments.
+// guest's night. Prices is at /payments.
 export const SETTINGS_NAV: NavItem[] = [
   PLACE_SETTINGS_PARENT,
   FILTERS_PARENT,

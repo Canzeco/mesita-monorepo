@@ -1,18 +1,8 @@
-import { useRouter } from "expo-router";
-
-import { AskScreen } from "@/features/ask/screens/ask-screen";
-import { reserveHref, useLiveTables } from "@/features/reservations";
+import { Redirect } from "expo-router";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
+/** Memo, the AI chat, lived here until MESITA-8237. An old link opens Search. */
 export default function Route() {
-  const router = useRouter();
-  const live = useLiveTables();
-  return (
-    <AskScreen
-      onPlace={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
-      onReserve={(id) => router.push(reserveHref(live, id))}
-      onReservation={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
-    />
-  );
+  return <Redirect href="/search" />;
 }

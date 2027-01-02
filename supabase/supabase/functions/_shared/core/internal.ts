@@ -23,7 +23,6 @@
 //   cron-place-creates-sync
 //   cron-premier-sync
 //   internal-places-discover
-//   internal-memo-config-get
 //   internal-reservation-call-place
 //   internal-agent-enrich-start
 //   internal-agent-place-create

@@ -1,6 +1,6 @@
 import { useIsFocused } from "expo-router";
-import { useEffect, type ComponentRef, type RefObject } from "react";
-import { AppState, Dimensions, type View } from "react-native";
+import { useEffect } from "react";
+import { AppState } from "react-native";
 
 import { anyAnswer, callEdge } from "@/lib/edge";
 import { UUID } from "@/lib/uuid";
@@ -11,7 +11,7 @@ import { UUID } from "@/lib/uuid";
 // every ten seconds to consumer-impressions-record; a batch that fails is
 // dropped and never reaches the guest.
 
-type SeenSource = "home" | "search" | "memo";
+type SeenSource = "home" | "search";
 
 /** The same place again inside this is the same view. */
 const SAME_VIEW_MS = 30 * 60_000;
@@ -66,26 +66,4 @@ export function useSeenPlace(placeId: string | null, source: SeenSource): void {
     const id = setTimeout(() => noteSeen(placeId, source), DWELL_MS);
     return () => clearTimeout(id);
   }, [placeId, source, focused]);
-}
-
-/** A card outside a list (Memo's answers): looked at once a second until two
- *  looks in a row find half of it inside the window. */
-export function useSeenCard(card: RefObject<ComponentRef<typeof View> | null>, placeId: string, source: SeenSource): void {
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (!focused) return;
-    let before = false;
-    const id = setInterval(() => {
-      card.current?.measureInWindow((_x, y, _width, height) => {
-        const shown = Math.min(y + height, Dimensions.get("window").height) - Math.max(y, 0);
-        const now = height > 0 && shown >= height / 2;
-        if (now && before) {
-          clearInterval(id);
-          noteSeen(placeId, source);
-        }
-        before = now;
-      });
-    }, DWELL_MS);
-    return () => clearInterval(id);
-  }, [card, placeId, source, focused]);
 }

@@ -62,7 +62,6 @@ The plan, in order. Each step is its own issue.
 - Every place already created: its profile, photos, reviews, hours and links are read from Mesita's own tables and bucket.
 - Home, the feeds, the Map's ranking, the place screen, likes, Reserve, Pay Bill, vouchers, bids and Premier. None calls Google.
 - Everything an owner edits in Business, and Claim.
-- Chat: it reads a Google failure as "not found" and answers from Mesita.
 - Deep Update's numbers, Foursquare and Rush, which come through Apify and an LLM.
 - The signed-out web's name filter over the places on its map.
 

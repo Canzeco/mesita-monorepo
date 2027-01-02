@@ -58,8 +58,6 @@ import { useT } from "@/lib/i18n/useT";
 
 type Nav = {
   onMenu: () => void;
-  /** Memo, the chat that finds a place and asks for a table (MESITA-7163). */
-  onAsk: () => void;
   onOpen: (placeId: string) => void;
   onReserve: (placeId: string) => void;
   /** A card's Prepay: the place's Offers page (MESITA-5171). */
@@ -73,7 +71,7 @@ const SEARCH_FAILED = "search.failed";
 const SEARCH_UNAVAILABLE = "search.unavailable";
 
 /** The web's Search: the map is the page; the bar, chips, ring and cards float on it. */
-export function SearchScreen({ onAsk, onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
+export function SearchScreen({ onMenu, onOpen, onReserve, onOffers, onAdd }: Nav) {
   const t = useT();
   const { location, mapChip, selectMapChip } = useActiveLocation();
   // Reads the guest's saved places before a place opens: without it an already
@@ -528,7 +526,6 @@ export function SearchScreen({ onAsk, onMenu, onOpen, onReserve, onOffers, onAdd
           chosen={mapChip}
           onChip={selectMapChip}
           onMenu={onMenu}
-          onAsk={onAsk}
           chipsHidden={querying}
         >
           {querying ? (

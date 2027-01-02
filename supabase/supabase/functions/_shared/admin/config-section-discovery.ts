@@ -17,17 +17,15 @@
 //    (MESITA-5631): written blind it would land over another admin's save. A
 //    stamp that is not a timestamp is 400.
 //
-// 3. AN OVER-LONG CHAT PROMPT IS REFUSED, NOT CUT. `chat.prompt` over
-//    `CHAT_PROMPT_MAX` (12,000 characters) is 400 naming the limit.
+// 3. A SAVE KEEPS THE PARKED KEYS. Nothing reads `chat` and `deep` since Memo
+//    left (MESITA-8237); a save writes the stored copies back untouched and
+//    ignores any a caller sends.
 //
-// Answer: `{ ok, config, updatedAt }`, the saved config normalized. The read
-// adds `memoDefaultVoice`: the voice Memo uses while `chat.prompt` is blank, so
-// Settings › Memo shows it and keeps no copy (MESITA-7173).
+// Answer: `{ ok, config, updatedAt }`, the saved config normalized.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { asRecord } from "../core/config-coerce.ts";
-import { SYSTEM_PROMPT } from "../discovery/memo-prompt.ts";
-import { chatPromptError } from "../discovery/discovery-config.ts";
-import { jsonError, jsonOk } from "../core/http.ts";
+import { PARKED_DISCOVERY_KEYS } from "../discovery/discovery-config.ts";
+import { jsonOk } from "../core/http.ts";
 import {
   readAppConfig,
   readExpectedUpdatedAt,
@@ -68,7 +66,6 @@ export async function readDiscoverySection(admin: SupabaseClient, section: Confi
   return jsonOk({
     config: section.normalize(res.row[section.column]),
     updatedAt: res.row.updated_at,
-    memoDefaultVoice: SYSTEM_PROMPT,
   });
 }
 
@@ -79,12 +76,14 @@ export async function writeDiscoverySection(
   const expected = readExpectedUpdatedAt(ctx.body.expectedUpdatedAt);
   if (!expected.ok) return expected.response;
   if (expected.stamp === null) return stampRequired();
-  const promptRefused = chatPromptError(asRecord(ctx.body.config).chat);
-  if (promptRefused) return jsonError(promptRefused, 400);
   const cur = await readAppConfig(ctx.admin, `${section.column}, updated_at`, `${section.column}_read`);
   if (!cur.ok) return cur.response;
   if (!cur.row) return appConfigMissing();
-  const next = section.normalize(mergeDiscoveryWrite(cur.row[section.column], ctx.body.config));
+  const stored = asRecord(cur.row[section.column]);
+  const next = {
+    ...asRecord(section.normalize(mergeDiscoveryWrite(stored, ctx.body.config))),
+    ...Object.fromEntries(PARKED_DISCOVERY_KEYS.filter((k) => k in stored).map((k) => [k, stored[k]])),
+  };
   const res = await writeAppConfig(
     ctx.admin,
     { [section.column]: next, updated_by: ctx.userId },

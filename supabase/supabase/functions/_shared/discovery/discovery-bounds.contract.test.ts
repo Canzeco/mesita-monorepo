@@ -3,24 +3,6 @@
 // catalog.ts keeps its own copies; this pins them, so a server clamp and an
 // admin field can never disagree on what a value may be.
 import { assertEquals } from "jsr:@std/assert@1";
-import { DEEP_LIMIT_MAX, DEEP_LIMIT_MIN, DEFAULT_DEEP } from "./discovery-config.ts";
-
-const admin = await Deno.readTextFile(
-  new URL("../../../../../apps/web-admin/src/app/(app)/filters-config/catalog.ts", import.meta.url),
-);
-
-function constant(name: string): number {
-  const m = admin.match(new RegExp(`export const ${name} = ([0-9_.]+);`));
-  if (!m) throw new Error(`catalog.ts has no ${name}`);
-  return Number(m[1].replaceAll("_", ""));
-}
-
-Deno.test("Deep box bounds and defaults match the server", () => {
-  assertEquals(constant("DEEP_LIMIT_MIN"), DEEP_LIMIT_MIN);
-  assertEquals(constant("DEEP_LIMIT_MAX"), DEEP_LIMIT_MAX);
-  const m = admin.match(/export const DEFAULT_DEEP: DeepConfig = \{ limit: (\d+), minSimilarity: ([0-9.]+) \};/);
-  assertEquals(m ? { limit: Number(m[1]), minSimilarity: Number(m[2]) } : null, DEFAULT_DEEP);
-});
 
 // MESITA-7432: the feed table's type, defaults and bounds are the same text in
 // both files, so no cell can save a value the server would change.

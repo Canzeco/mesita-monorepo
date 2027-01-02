@@ -10,7 +10,7 @@ import { availability } from "./rush.ts";
 import type { FeedLane } from "./discovery-feed-params.ts";
 
 /** Which pipeline runs: the Map (the Search tab) or the Catalog (Home),
- *  MESITA-2909. Chat ranks like the Catalog. */
+ *  MESITA-2909. */
 export type AreaSurface = "map" | "catalog";
 
 /** A Mesita row in the pool: active and ready. */

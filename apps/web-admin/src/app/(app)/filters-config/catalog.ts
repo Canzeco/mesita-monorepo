@@ -70,26 +70,20 @@ export type GeneralConfig = {
 };
 
 // `premier`, the business plan prices (MESITA-3043), retired with the plans
-// (MESITA-5423): Mesita never bills a place. A stored key is ignored.
+// (MESITA-5423): Mesita never bills a place. A stored key is ignored. So are
+// Memo's `chat` and `deep` (MESITA-8237): the server keeps what is stored.
 
 export type DiscoveryConfig = {
   params: SignalParams;
   general: GeneralConfig;
   map: MapConfig;
   name: NameConfig;
-  deep: DeepConfig;
-  chat: { prompt: string };
 };
 
 // The feed table's types, bounds and defaults live in catalog-feeds.ts
 // (MESITA-7432); importers still read them here.
 export { DEFAULT_FEEDS, FEED_BOUNDS, type FeedField, type FeedParams, type Feeds } from "./catalog-feeds";
 
-/** Mirrors DeepConfig in _shared/discovery/discovery-config.ts (MESITA-2327). */
-export type DeepConfig = { limit: number; minSimilarity: number };
-export const DEEP_LIMIT_MIN = 1;
-export const DEEP_LIMIT_MAX = 20;
-export const DEFAULT_DEEP: DeepConfig = { limit: 5, minSimilarity: 0 };
 
 /** Timing's periods (MESITA-5421), designed with Pato: hours in each period
  *  after this hour, p1 to p4 (the fourth powers 1 to 4); p0 is this hour, read as
@@ -137,9 +131,6 @@ export type MapConfig = {
 export const NAME_LANE_COUNT_MAX = 20;
 const NAME_FAST_COUNT_DEFAULT = 5;
 const NAME_GOOGLE_COUNT_DEFAULT = 3;
-
-/** Mirrors CHAT_PROMPT_MAX in _shared/discovery/discovery-config.ts. */
-export const CHAT_PROMPT_MAX = 12_000;
 
 export const DEFAULT_MAP: MapConfig = {
   reloadIdleSec: MAP_RELOAD_IDLE_SEC_DEFAULT,
@@ -191,8 +182,6 @@ export const DEFAULT_CONFIG: DiscoveryConfig = {
   general: DEFAULT_GENERAL,
   map: DEFAULT_MAP,
   name: DEFAULT_NAME,
-  deep: DEFAULT_DEEP,
-  chat: { prompt: "" },
 };
 
 /**
@@ -211,12 +200,6 @@ export function coerceConfig(raw: unknown): DiscoveryConfig {
     general: coerceGeneral(r.general),
     map: { ...asRecord(r.map), ...coerceMap(r.map) },
     name: coerceName(r.name),
-    deep: coerceDeep(r.deep),
-    chat: {
-      prompt: typeof (r.chat as { prompt?: unknown } | undefined)?.prompt === "string"
-        ? (r.chat as { prompt: string }).prompt.slice(0, CHAT_PROMPT_MAX)
-        : DEFAULT_CONFIG.chat.prompt,
-    },
   };
 }
 
@@ -229,14 +212,6 @@ function coerceGeneral(raw: unknown): GeneralConfig {
         : DEFAULT_GENERAL.requireActive,
     showScores:
       typeof g.showScores === "boolean" ? g.showScores : DEFAULT_GENERAL.showScores,
-  };
-}
-
-function coerceDeep(raw: unknown): DeepConfig {
-  const d = (raw ?? {}) as Record<string, unknown>;
-  return {
-    limit: Math.round(num(d.limit, DEFAULT_DEEP.limit, DEEP_LIMIT_MIN, DEEP_LIMIT_MAX)),
-    minSimilarity: Math.round(num(d.minSimilarity, DEFAULT_DEEP.minSimilarity, 0, 1) * 100) / 100,
   };
 }
 

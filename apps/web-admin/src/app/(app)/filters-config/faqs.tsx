@@ -47,8 +47,8 @@ const RANKING_FAQS: readonly Faq[] = [
     a: (
       <>
         <p>
-          <strong>Proximity</strong> is Home for a guest with a location, inside a family chip too. Memo and the place
-          screen&apos;s score read its numbers as well, with no Premier places and no shuffle.{" "}
+          <strong>Proximity</strong> is Home for a guest with a location, inside a family chip too. The place
+          screen&apos;s score reads its numbers as well, with no Premier places and no shuffle.{" "}
           <strong>Map</strong> is the Search map: the places inside the screen&apos;s circle. <strong>City</strong> is
           Home with a city picked: the places inside the city&apos;s circle.
         </p>

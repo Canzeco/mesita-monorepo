@@ -152,10 +152,10 @@ const LEGACY: Record<string, string> = {
   // Home's and Search's retired addresses: Nearby, or Search.
   "/get-the-app": "/?lens=nearby",
   "/places": "/?lens=nearby",
-  "/search/chat": "/ask",
+  "/search/chat": "/search",
   "/discover/search": "/search",
   "/discover/map": "/search",
-  "/discover/chat": "/ask",
+  "/discover/chat": "/search",
   // Social left (Pato, 2027-01-02, MESITA-8234): its pages, which a link or an
   // old notice may still name, open Home.
   "/discover/social": "/",

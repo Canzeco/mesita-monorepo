@@ -192,21 +192,6 @@ verify_jwt = true
 [functions.cron-reservations-retry]
 verify_jwt = true
 
-# --- Memo's data surface (the agent holds NO database client) ---
-#
-# Memo reads Mesita ONLY through the endpoint below, called via
-# _shared/discovery/memo-data.ts from consumer-memo-ask. It owns its SELECT and
-# returns a fixed shape, so Memo's reach is a closed set you can enumerate
-# instead of an open service-role query capability. Read-only — there is
-# deliberately no write endpoint here to add a tool for. MESITA-2136 retired
-# the recall / search / consumer-context endpoints: no caller was left once
-# ask-memo became a stateless OpenAI turn.
-
-# Memo's own config: greeting, persona instructions and model. Read side only —
-# Chat persona writes stay on admin-config-update's `discovery` section.
-[functions.internal-memo-config-get]
-verify_jwt = true
-
 # Render posts the finished place here. The gateway does not check a JWT:
 # the function compares Authorization to ENRICH_WRITE_KEY. Render does not
 # hold the service-role key.
@@ -253,16 +238,6 @@ verify_jwt = false
 # MESITA-7724: which products are on, for the guest web's pages that read no
 # place. Public: no input, and the answer is five booleans.
 [functions.public-capabilities-get]
-verify_jwt = false
-
-# Memo — the consumer AI concierge (Mesita's third agent, alongside the
-# Enricher and the Reservationist). Members only (MESITA-4246): the
-# function opens through requireConsumerRequest, which checks the session, a
-# suspension and the Ask turn limit itself (MESITA-6161), so the platform's JWT
-# check stays off and the 401 stays the app's own `sign_in`. Each message is
-# one stateless OpenAI turn over the thread the client resends. Greeting,
-# persona and model come from internal-memo-config-get.
-[functions.consumer-memo-ask]
 verify_jwt = false
 
 # Home › Feed rails, the Area pipeline's Catalog view. JWT required. Reads

@@ -85,7 +85,6 @@ A file exists only when it has content; a small feature has `api.ts` and `screen
 | `discovery` | Home's catalog, families, Search, the active location and cities, Liked places |
 | `place` | The place screen and its Menu, Contact, Offers, Upgrade and Report pages; Add a place |
 | `reservations` | Reserve, a reservation, Reschedule, the reads behind Me › Reservations, calendar links |
-| `ask` | Memo, the chat at `ask`, closed today (`MEMO_OPEN`) ([Chat agent](../chat-agent/README.md)) |
 | `wallet` | The Wallet, one page for both guest apps (`my-wallet-screen.tsx`), Mesita Wallet's Add this card, Scan, a place's card (`place-card-screen.tsx`), Send Gift and the read behind its picker (the picker's screen is `pay`'s) |
 | `pay` | Mesita's Pay tab and the Buy Credits list, Mesita Wallet's Buy and Pay tabs, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
 | `notifications` | The list, push registration |

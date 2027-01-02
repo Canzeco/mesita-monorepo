@@ -16,7 +16,7 @@ Every list orders its places by one product of five factors; only the numbers of
 - The score is a plain product, never clamped or normalized.
 - A place with no coordinates, measured from a point, has Proximity 0 while Distance is on. With Google on, a place with no reviews or no stars scores 0.
 - **Credits and Pay** are scored in TypeScript by the same functions (`orderForDoor`, [The two money lists](lanes-and-feeds.md#the-two-money-lists)).
-- **SQL does the ranking**: `catalog_rank_lanes` for Home and `map_rank_lanes` for the Map, both STABLE and service-role only. TypeScript (`recipeScore` in `_shared/discovery/pipeline-signals-score.ts`) scores only the cards it returns, for their breakdown (`area`), and the Chat Agent's area read. `availability.fixtures.ts` and `timing-weights.test.ts` pin the TypeScript and SQL arithmetic together.
+- **SQL does the ranking**: `catalog_rank_lanes` for Home and `map_rank_lanes` for the Map, both STABLE and service-role only. TypeScript (`recipeScore` in `_shared/discovery/pipeline-signals-score.ts`) scores only the cards it returns, for their breakdown (`area`). `availability.fixtures.ts` and `timing-weights.test.ts` pin the TypeScript and SQL arithmetic together.
 
 ## Commerce
 

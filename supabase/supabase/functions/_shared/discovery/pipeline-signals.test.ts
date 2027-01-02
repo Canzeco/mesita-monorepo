@@ -2,7 +2,6 @@
 import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
 import { growthWeight } from "./review-growth.ts";
 import {
-  descriptionSimilarity,
   PROXIMITY_EXPONENT_DEFAULT,
   proximityFromDistance,
 } from "./pipeline-signals.ts";
@@ -67,12 +66,6 @@ Deno.test("proximity: a non-positive D cannot place a distance", () => {
   assertEquals(proximityFromDistance(D, 0), 0);
   assertEquals(proximityFromDistance(D, Number.NaN), 0);
   assertEquals(proximityFromDistance(D, -3), 0);
-});
-
-Deno.test("description: cosine of the request against the summary; no summary vector cannot judge", () => {
-  assertAlmostEquals(descriptionSimilarity([1, 0], [1, 0])!, 1, 1e-12);
-  assertEquals(descriptionSimilarity([1, 0], null), null);
-  assertEquals(descriptionSimilarity([1, 0, 0], [1, 0]), null);
 });
 
 // ── MESITA-2338: non-finite inputs ───────────────────────────────────────

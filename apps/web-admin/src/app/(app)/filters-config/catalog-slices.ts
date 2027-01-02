@@ -13,9 +13,6 @@ export type DiscoverySlice =
   | "nameDeep"
   // The Feeds card: the whole table, `params.feeds` (MESITA-7432).
   | "feeds"
-  // Settings › Memo's two cards (MESITA-7173): `chat` and `deep`.
-  | "memoVoice"
-  | "memoSearch"
   // Name's Locations switch (MESITA-2319).
   | "nameLocations"
   // Name's idle seconds and Name by Admin's caps (MESITA-2322).
@@ -61,8 +58,6 @@ export function laySlices(
       ...live.params,
       ...(keys.has("feeds") ? { feeds: edited.params.feeds } : null),
     },
-    chat: keys.has("memoVoice") ? edited.chat : live.chat,
-    deep: keys.has("memoSearch") ? edited.deep : live.deep,
   };
 }
 

@@ -33,7 +33,7 @@ const LIVE_BLOB = {
 describe("the Swipe deck's keys are gone (MESITA-2328)", () => {
   it("coerceConfig drops swipe, engines, weights and weightsByMode", () => {
     const cfg = coerceConfig({ ...LIVE_BLOB, weightsByMode: { swipe: { timing: 1.5 } } });
-    for (const dead of ["swipe", "engines", "weights", "weightsByMode"]) {
+    for (const dead of ["swipe", "engines", "weights", "weightsByMode", "chat"]) {
       expect(cfg).not.toHaveProperty(dead);
     }
     expect(Object.keys(cfg).sort()).toEqual(Object.keys(DEFAULT_CONFIG).sort());
