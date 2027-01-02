@@ -1,5 +1,4 @@
 import { type CreditLineView, lastRejection } from "./credit";
-import type { Guarantor } from "./guarantor";
 
 // THE ONBOARDING STEPS: a cited port of web-business lib/onboarding.ts
 // (MESITA-5683, MESITA-5865, MESITA-6353, MESITA-7407). Each step is null when
@@ -90,8 +89,6 @@ export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): 
 
 export const SETUP_STEPS = [
   { key: "account", title: "Sign agreement" },
-  // MESITA-7125: shown only while the terms ask for one.
-  { key: "guarantor", title: "Your guarantor signs" },
   { key: "stripe", title: "Connect Stripe" },
   // MESITA-7661: the request and Mesita's answer are one step.
   { key: "limits", title: "Request capacity" },
@@ -99,8 +96,6 @@ export const SETUP_STEPS = [
 export type StepKey = (typeof SETUP_STEPS)[number]["key"];
 export type StepStates = Record<StepKey, StepStatus>;
 
-const GUARANTOR_STATUS: Record<Guarantor["state"], StepStatus> = { needs_contract: "locked", none: "open", invited: "review", signed: "done" };
-
-export function stepStates(steps: OnboardSteps, guarantor: Guarantor | null): StepStates {
-  return { account: steps.account, guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done", stripe: steps.stripe, limits: steps.limits };
+export function stepStates(steps: OnboardSteps): StepStates {
+  return { account: steps.account, stripe: steps.stripe, limits: steps.limits };
 }

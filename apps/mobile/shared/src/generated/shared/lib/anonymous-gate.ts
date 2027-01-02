@@ -39,7 +39,6 @@ const OPEN: ReadonlySet<string> = new Set([
   "consumer-impressions-record",
   "consumer-vouchers-list",
   "consumer-gift-preview-get",
-  "consumer-guarantor-link-get",
   "consumer-pay-place-name-get",
   "consumer-activity-list",
   // A visitor talks to Memo on mesita.ai (MESITA-7170), under limits of its

@@ -92,7 +92,7 @@ Deno.test("live: nothing is written while anything it waits for is missing", asy
 });
 
 Deno.test("live: a second call, or the database's refusal, is not a new limit", async () => {
-  for (const answer of [{ ok: true, replay: true }, { ok: false, code: "needs_guarantor" }]) {
+  for (const answer of [{ ok: true, replay: true }, { ok: false, code: "stripe_not_charging" }]) {
     assertEquals(await go(fake({ answer }).client), false);
   }
 });

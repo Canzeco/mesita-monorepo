@@ -23,7 +23,6 @@ export const PAUSED_BY = {
   leaving: "Its owner is taking the place out",
   hidden: "Guests can't see the place",
   new_owner: "The new owner has not signed",
-  guarantor: "The guarantor has not signed",
   stripe: "Its Stripe account can't charge cards",
   capacity: "No live Prepaid capacity",
   switched_off: "The owner switched its sales off",

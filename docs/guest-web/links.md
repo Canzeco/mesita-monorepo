@@ -45,10 +45,6 @@ The visits card's site is gone (MESITA-8195); its host only forwards. **The forw
 
 The query is never carried: `/auth/callback` was where Google returned with a one-time code. An address with a last slash, or one mesita.ai itself redirects (`/app`), takes one more hop and ends in the same place.
 
-## A guarantor's link, `/guarantor/<key>`
-
-`app/(guest)/guarantor/[key]/page.tsx` and `components/guarantor/GuarantorLinkView.tsx`: who asks, for which place, what signing means and the whole Partner account terms, from `consumer-guarantor-link-get` (`lib/guarantor-link.ts`, read on the server). An open link ends in **Get the app to sign** and the `mesita://guarantor/<key>` hand-off; a signed one shows the date and the text and never who signed, nor any debt; a replaced one says to ask the owner for another. Nothing is signed on the web. The key is a secret, treated as a gift's: `no-store`, `no-referrer`, `noindex`, never logged. It is no universal link, so the text is always read here first ([The guarantor](../credit-lines/the-guarantor.md)).
-
 ## Every other app-only address
 
 `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations` and `/saved` are the `(guest)/[...path]` page: the app's photo in the guest frame (`components/guest/AppHandoff.tsx`) with one line, "This link opens in the Mesita app.", and the same path as a `mesita://` link. These pages are `noindex`, and `next.config.ts` sends `no-referrer` for their roots.

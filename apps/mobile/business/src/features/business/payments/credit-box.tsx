@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -68,7 +68,6 @@ export function CreditBox({
   t,
   lng,
   setup = null,
-  guarantor = null,
 }: {
   input: CreditInput;
   /** Reads the page again; false when the read failed. */
@@ -79,8 +78,6 @@ export function CreditBox({
   /** Setup draws the terms' button or the Prepaid capacity row; null draws the
    *  Accounts card's rows. */
   setup?: "account" | "request" | null;
-  /** The Guarantor row, between the Partner account and the balance limit. */
-  guarantor?: ReactNode;
 }) {
   const { placeId, canEdit, currency, currencyOpen, contract, limit, lines, catalog } = input;
   const choosing = currencyOpen && !contract.signed;
@@ -273,8 +270,6 @@ export function CreditBox({
           </Text>
         ) : null}
       </AccountRow>
-
-      {guarantor}
 
       {capacityRow}
 

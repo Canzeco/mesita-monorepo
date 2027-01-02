@@ -1,6 +1,6 @@
 // The one SHA-256 of a text, as hex (MESITA-7911). Stored rows are keyed by
 // its output (pay codes, tab tokens, staff devices, legacy gift keys, claim
-// codes, guarantor links, signed terms), the voice agents' drift and deploy
+// codes, signed terms), the voice agents' drift and deploy
 // checks compare it (agentHash, specHash), a stamp card picture's storage
 // path carries its first 12 characters as the photo's version, and the
 // sign-in SMS status door checks Twilio's bodySHA256 against it. So it never

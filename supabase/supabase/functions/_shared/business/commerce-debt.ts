@@ -3,10 +3,9 @@
 // screen reads it. Dark behind the `commerce_terminate` flag; what Stripe says
 // afterwards is commerce-debt-sync.ts, which never reads the flag.
 //
-// startDebtCheckout is the door for whoever pays: the owner
-// (business-commerce-debt-start) and, with paidBy "guarantor", the person who
-// answers for the place. The caller proves who they are; the database checks
-// the owner again. The amount is always the database's, under the place's
+// startDebtCheckout is the door for who pays: the owner
+// (business-commerce-debt-start). The caller proves who they are; the database
+// checks the owner again. The amount is always the database's, under the place's
 // money lock and after a debt sync: the whole debt, a late charge when one is
 // set, and the fee that leaves both whole after Stripe takes its price.
 
@@ -61,7 +60,7 @@ export function debtRefusal(code: string, extra: Record<string, unknown> = {}): 
 /** A commerce_debt_payments row as its functions answer it. */
 type DebtPayment = {
   id: string;
-  paid_by: "owner" | "guarantor" | "transfer";
+  paid_by: "owner" | "transfer";
   status: "open" | "expired" | "clearing" | "settled" | "needs_review" | "refunded" | "disputed";
   review_reason: string | null;
   debt_cents: number;
@@ -230,17 +229,16 @@ function debtCheckoutParams(a: {
 }
 
 type DebtPayer = {
-  paidBy: "owner" | "guarantor";
-  /** The payer's account. A guarantor may have none. */
-  payerId: string | null;
+  paidBy: "owner";
+  /** The payer's account. */
+  payerId: string;
   email: string | null;
 };
 
 type Deps = { universe?: Universe | null; now?: () => number; wait?: (ms: number) => Promise<void> };
 
 /** Opens the Checkout that pays an ended account's whole debt, or answers the
- *  one this person already has open. The caller proved who `payer` is and, for
- *  a guarantor, that they answer for this account.
+ *  one this person already has open. The caller proved who `payer` is.
  *  200 { ok, url, resumed, payment_id, debt_cents, fee_cents, late_cents,
  *  total_cents, currency }, or a refusal of REFUSALS. */
 export async function startDebtCheckout(

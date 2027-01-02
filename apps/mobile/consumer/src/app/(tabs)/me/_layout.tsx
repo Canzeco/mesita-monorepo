@@ -29,7 +29,7 @@ const TITLE: Record<string, string> = {
   instagram: "Instagram",
   get delete() { return i18n.t("app.label.deleteAccount"); },
   get saved() { return i18n.t("app.label.liked"); },
-  get guarantor() { return i18n.t("app.label.guarantor"); },
+  get guarantor() { return i18n.t("app.label.me"); },
 };
 
 /** Me and its pages; the root layout lets only a member this far. */

@@ -26,11 +26,9 @@
 // (`onboardSteps`), and the server repeats each lock when the step is tried
 // (MESITA-5577); its refusal is shown as it says it. A step the server could
 // not read is "unknown": it offers nothing.
-// While something waits on Mesita or the guarantor, the page reads again when
+// While something waits on Mesita, the page reads again when
 // the owner comes back to the tab and once a minute in view; a live limit calls
 // router.refresh(), and the management view takes this one's place.
-// A FOURTH STEP (MESITA-7125), only while the terms ask for a guarantor (none
-// does today): "Your guarantor signs", after the agreement.
 // Each step is its circle, its title and one line; a step asking for something
 // now is tinted and carries the one button; a done step wears a dark tick.
 // Explanations read in the owner's language (the `onboard` catalog keys);
@@ -44,20 +42,18 @@ import { PlainCard } from "@/components/place-manage/SettingsRows";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { accountCopy, openStripe, type StripeAct, stripeAsks } from "./StripeRow";
 import { QUIET } from "./rows";
-import { GuarantorDialogs, guarantorButton, guarantorSays, useGuarantorLink } from "./Guarantor";
 import { AgreementDialog, useAgreement } from "./AgreementRow";
 import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { creditLineCase, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { specialLimit, type SpecialPayments } from "@/lib/special";
 import { day } from "@/lib/format";
-import type { Guarantor } from "@/lib/guarantor";
 import { onboardSteps, type OnboardingState, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { getPlacePayments, type LoyaltyCardsContract, type PlacePayments } from "@/lib/api/payments";
 import { attempt } from "@/lib/attempt";
-import { useLanguage, useT } from "@/i18n/useT";
+import { useT } from "@/i18n/useT";
 import { word } from "@/i18n/word";
 
 /** The page's one colour: `bg-wine`, the design system's ink since MESITA-7529. */
@@ -69,13 +65,10 @@ const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full f
 
 const STEPS = [
   { key: "account", get title() { return word("commerce.label.signTheCommerceAgreement"); } },
-  { key: "guarantor", get title() { return word("commerce.label.yourGuarantorSigns"); } },
   { key: "stripe", get title() { return word("commerce.label.connectStripe"); } },
   { key: "limits", get title() { return word("commerce.label.getYourLimits"); } },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
-
-const GUARANTOR_STATUS: Record<Guarantor["state"], StepStatus> = { needs_contract: "locked", none: "open", invited: "review", signed: "done" };
 
 /** While a request waits on Mesita, ask again when the owner comes back to
  *  the tab, and once a minute while it is in view (MESITA-6353). */
@@ -94,7 +87,6 @@ export function OnboardingView({
   back: "return" | "refresh" | null;
 }) {
   const t = useT();
-  const { language } = useLanguage();
   const router = useRouter();
   const currency = initial.currency ?? "MXN";
   const { account, can_edit: canEdit, test_mode: testMode } = initial;
@@ -106,7 +98,6 @@ export function OnboardingView({
   // MESITA-7752: Mesita Capital; null while the Special gate is off.
   const [special, setSpecial] = useState<SpecialPayments | null>(initial.special);
   const specialLines = special?.lines ?? [];
-  const [guarantor, setGuarantor] = useState<Guarantor | null>(initial.guarantor);
 
   async function refetch(): Promise<PlacePayments | null> {
     const r = await attempt(getPlacePayments(placeId));
@@ -115,18 +106,15 @@ export function OnboardingView({
     setCatalog(r.data.credit_line_catalog);
     setSpecial(r.data.special);
     if (r.data.contract) setContract(r.data.contract);
-    setGuarantor(r.data.guarantor);
     return r.data;
   }
 
   const steps = onboardSteps(onboarding, lines);
   const status: Record<StepKey, StepStatus> = {
     account: steps.account,
-    guarantor: guarantor ? GUARANTOR_STATUS[guarantor.state] : "done",
     stripe: steps.stripe,
     limits: steps.limits,
   };
-  const shown = STEPS.filter((s) => s.key !== "guarantor" || guarantor !== null);
 
   async function stripe(act: StripeAct) {
     const asks = stripeAsks(account, act);
@@ -146,7 +134,7 @@ export function OnboardingView({
   }
 
   const live = lines.some((l) => l.state === "live");
-  const waiting = [...lines, ...specialLines].some((l) => l.state === "pending" || l.state === "approved") || guarantor?.state === "invited";
+  const waiting = [...lines, ...specialLines].some((l) => l.state === "pending" || l.state === "approved");
   // THE SWITCH (MESITA-6353): Mesita approves in Admin, so the answer comes from
   // elsewhere. While something waits, read again on focus and once a minute in
   // view; a live limit means the place is onboarded, and the server's next
@@ -170,7 +158,6 @@ export function OnboardingView({
   useEffect(() => {
     if (live) router.refresh();
   }, [live, router]);
-  const link = useGuarantorLink({ placeId, guarantor, onMade: setGuarantor, onError: setError });
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
   const specialFlow = useCreditLines({ placeId, lines: specialLines, catalog: special?.catalog ?? null, refetch, onPageError: setError, special: true });
   const row = { currency, canEdit, agreementSigned: contract.signed, formatDay: day, t };
@@ -204,7 +191,6 @@ export function OnboardingView({
   const unread = t("onboard.unread");
   const say: Record<StepKey, string> = {
     account: status.account === "done" ? t("onboard.termsDone") : status.account === "unknown" ? unread : t("onboard.termsOpen"),
-    guarantor: guarantor ? guarantorSays(guarantor, t, language) : "",
     stripe:
       status.stripe === "done"
         ? t("onboard.stripeDone")
@@ -236,12 +222,6 @@ export function OnboardingView({
         {t("commerce.label.readAndSign")}
       </button>
     ),
-    guarantor:
-      guarantor && guarantorButton(guarantor) ? (
-        <button type="button" className={cn(BUTTON, guarantor.state === "invited" && QUIET)} disabled={!canEdit || link.busy} onClick={link.press}>
-          {guarantorButton(guarantor)}
-        </button>
-      ) : null,
     stripe: (
       <span className="flex flex-wrap items-center gap-3">
         {stripeCopy.second ? (
@@ -268,9 +248,9 @@ export function OnboardingView({
         </p>
       ) : null}
 
-      <PlainCard title={<span data-onboard-title>{t(guarantor ? "guarantor.setupTitle" : "offers.setupTitle")}</span>}>
+      <PlainCard title={<span data-onboard-title>{t("offers.setupTitle")}</span>}>
         <ol className="divide-hairline border-hairline divide-y border-t">
-          {shown.map(({ key, title }, i) => {
+          {STEPS.map(({ key, title }, i) => {
             const n = i + 1;
             const state = status[key];
             const done = state === "done";
@@ -309,7 +289,6 @@ export function OnboardingView({
         </ol>
       </PlainCard>
 
-      <GuarantorDialogs flow={link} />
       <AgreementDialog contract={contract} currency={currency} currencyOpen={initial.currency_open} owes={null} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} lines={lines} flow={flow} /> : null}
       {specialFlow.open && special?.catalog ? <CreditLineRequestDialog catalog={special.catalog} currency={currency} lines={specialLines} flow={specialFlow} special /> : null}

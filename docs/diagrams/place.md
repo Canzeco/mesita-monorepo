@@ -24,7 +24,6 @@ A place has one owner. A second person who proves they run it asks that owner, a
 | Partner account | None · Open · Terminated (built, and off until the contract text is published) |
 | Stripe account, in the Partner account | None · Onboarding · In review · Connected · Action needed · Payouts paused · Restricted · New owner |
 | Partner agreement | Not signed · Signed · New owner |
-| Guarantor, in the Partner account | Not required (every place today) · Not asked · Waiting · Signed |
 | Balance limit, in the Partner account | Waiting (`pending`) · Approved · Live (`accepted_at`) · Ended |
 | Reservations, Vouchers | On · Off, each the owner's switch. Setup ends with Small and Medium on and Big off (MESITA-7697, MESITA-8092) |
 | Pay Bill | Always on once the limit is live; the owner has no switch |

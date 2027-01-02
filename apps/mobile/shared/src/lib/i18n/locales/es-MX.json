@@ -421,7 +421,6 @@
     "label": {
       "turnOff": "Turn off",
       "makeNewLinks": "Make new links",
-      "pay": "Pay {{amount}}",
       "addCard": "Add card",
       "retry": "Retry",
       "remove": "Remove {{title}}",
@@ -430,8 +429,6 @@
       "keepMyAccount": "Keep my account",
       "seeMyRefund": "See my Refund",
       "feedback": "Feedback",
-      "verifyPhone": "Verify phone",
-      "agreeAndSign": "Agree and sign",
       "save": "Save",
       "continue": "Continue",
       "yourInstagram": "Your Instagram",
@@ -645,7 +642,6 @@
     "commerceEnded": "Tu cuenta Partner terminó. Ya no vende nada.",
     "reportedClosed": "Algunos comensales reportaron que tu lugar cerró.",
     "reportedCredits": "Algunos comensales reportaron que tu lugar no acepta créditos.",
-    "guarantorDebt": "Su cuenta Partner terminó y le debe a Mesita. Firmaste como su obligado solidario.",
     "bidAccepted": "Aceptó tu oferta. {{amount}} en créditos ahora, bono de {{bonus}} {{wait}}.",
     "bidFailed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
     "bidExpired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
@@ -961,40 +957,6 @@
     }
   },
   "me": {
-    "guarantor": {
-      "asksBy": "{{name}} te pide firmar por {{place}}",
-      "asks": "{{place}} te pide firmar",
-      "means": "Este es el acuerdo entre Mesita y la empresa de {{place}}. Si firmas, respondes junto con la empresa por lo que le deba a Mesita según este acuerdo. Léelo completo antes.",
-      "name": "Tu nombre legal completo",
-      "nameHint": "Como en tu identificación",
-      "email": "Correo (opcional)",
-      "badEmail": "Ese correo no parece correcto.",
-      "record": "Firmas con el teléfono de tu cuenta de Mesita. Nadie puede cambiar ni borrar tu firma.",
-      "needsPhone": "Verifica un teléfono en tu cuenta de Mesita y vuelve para firmar.",
-      "gone": "Este enlace ya no funciona. Pide uno nuevo al dueño.",
-      "openFailed": "No pudimos abrir este enlace",
-      "failed": "No se pudo firmar. Intenta de nuevo.",
-      "signed": "Firmado el {{date}}",
-      "kept": "Guarda este enlace: abre tu copia.",
-      "debt": {
-        "owes": "{{place}} debe {{amount}}",
-        "why": "Su cuenta Partner terminó el {{ended}}. Firmaste como su obligado solidario el {{signed}}, así que respondes por esta deuda junto con la empresa.",
-        "collection": "Esta deuda está en cobranza. Todavía puedes pagarla aquí.",
-        "fee": "Comisión por pago con tarjeta",
-        "late": "Cargo por pago tardío",
-        "total": "Total",
-        "payFailed": "No se pudo abrir el pago. Intenta de nuevo.",
-        "review": "Mesita recibió un pago y lo está revisando. No pagues otra vez.",
-        "ask": "Todavía no se puede pagar con tarjeta. Pregunta a Mesita cómo pagarla.",
-        "returned": "El último pago fue devuelto, así que esto se debe otra vez.",
-        "clearing": "Un pago de {{amount}} va en camino a Mesita",
-        "arrives": "Llega el {{date}}. No hay nada más que pagar.",
-        "clearingNote": "No hay nada más que pagar.",
-        "settled": "{{place}} no debe nada",
-        "settledNote": "La deuda por la que firmaste está pagada.",
-        "nothing": "Aquí no hay nada que pagar."
-      }
-    },
     "signal": {
       "upcoming_one": "{{count}} próxima",
       "upcoming_other": "{{count}} próximas",
@@ -1401,7 +1363,6 @@
       "feedback": "Feedback",
       "integrations": "Integrations",
       "calendar": "Calendar",
-      "guarantor": "Guarantor",
       "memo": "Memo"
     }
   },

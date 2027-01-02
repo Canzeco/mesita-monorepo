@@ -9,7 +9,7 @@ The life of one account is drawn in [Partner account](../diagrams/commerce-accou
 | Box | What it holds |
 | --- | --- |
 | The place | Profile, photos, reviews, reservations, team, Premier, the switches, the one Stripe connection |
-| Its Partner account | The signed terms and the guarantor's signature, the balance limit, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
+| Its Partner account | The signed terms, the balance limit, the vouchers and bids sold, the credit guests hold, the gifts in transit, the credit spent on bills |
 
 The Stripe connection is one per place (`place_payment_accounts`), not one per Partner account, because a place may keep the same Stripe account when it opens another Partner account. The owner confirms it again each time.
 
@@ -81,7 +81,7 @@ Staff open it, never the owner. On Admin › Revisions › Approvals › All pla
 
 Opening it turns Mesita's two switches (Vouchers and Pay Bill) back on, which the end had locked off. The new account starts empty:
 
-- **No signature.** The owner signs the Partner agreement again ([Sign the Partner agreement](sign-the-commerce-account.md)), and where the text asks for one, so does a [guarantor](the-guarantor.md).
+- **No signature.** The owner signs the Partner agreement again ([Sign the Partner agreement](sign-the-commerce-account.md)).
 - **No balance limit.** The owner asks again, from US$1,000 or US$10,000, whatever the last account reached ([Request a balance limit](request-a-credit-line.md)).
 - **No debt and no guests' credit.**
 - **Stripe waits for the owner.** Card payments stay off until the owner keeps the connected Stripe account or connects another, with the same step a new owner takes ([Connect Stripe](../stripe-connect/connect-stripe.md#a-new-owner)).

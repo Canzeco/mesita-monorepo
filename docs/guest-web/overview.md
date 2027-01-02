@@ -24,7 +24,7 @@
 | `/consumer-app` | Getting the app, the address the QR points at: the phone's store once its address is set, else `/products#wallet`; `/app` and `/consumers` are 308s to it |
 | `/investors/thesis` | The Mesita Thesis, two pillars, five products and a conclusion ([For Investors](investors.md)) |
 | `/business-portal`, `/investors`, `/investors/questions` | Old pages, 307s to their sections of `/mesita` ([Old addresses](app-and-business.md#old-addresses)) |
-| `/g/<token>`, `/guarantor/<key>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
+| `/g/<token>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |
 | `/terms`, `/privacy` | The legal pages |
 | `/app/return` | Stripe's way back into the phone app |
@@ -44,7 +44,7 @@ Every guest page lives in the route group `src/app/(guest)/`. `/pricing`, `/term
 
 - **One host.** `src/lib/site.ts` holds `https://mesita.ai`; `metadataBase`, the sitemap, robots.txt, canonicals and structured data use it, never `www`. `landing.mesita.ai` keeps answering, because Stripe returns and older phone builds link it.
 - **Builds.** Vercel builds `main` only (region `pdx1`). The `ignoreCommand` and the `web-landing` CI filter also watch `packages/place-profile/**`, since the place screen comes from that package.
-- **Headers.** `next.config.ts` sets the security headers on every path, `no-store` and `no-referrer` on `/g/*` and `/guarantor/*`, `no-referrer` on the app-only roots, and `X-Robots-Tag: noindex, nofollow` on `/g/*`, `/guarantor/*` and `/app/return`. The CSP names the Supabase project and the Google origins the map needs ([Operations](../operations/security-headers.md)).
+- **Headers.** `next.config.ts` sets the security headers on every path, `no-store` and `no-referrer` on `/g/*`, `no-referrer` on the app-only roots, and `X-Robots-Tag: noindex, nofollow` on `/g/*` and `/app/return`. The CSP names the Supabase project and the Google origins the map needs ([Operations](../operations/security-headers.md)).
 
 ## Language
 

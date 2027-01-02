@@ -39,8 +39,8 @@
 //
 // MESITA WALLET (MESITA-8062, MESITA-8153): a guest's Mesita Wallet installs get
 // a push only while the `wallet_push` flag is on, only about one of the guest's
-// own places (guest_own_places), and never one about a bid, a place's team or a
-// guarantor (./wallet-push.ts). That is settled before the claim, so a notice
+// own places (guest_own_places), and never one about a bid or a place's team
+// (./wallet-push.ts). That is settled before the claim, so a notice
 // only Mesita Wallet would refuse uses up no try. Expo takes one app per
 // request, so each app's devices go in their own.
 //

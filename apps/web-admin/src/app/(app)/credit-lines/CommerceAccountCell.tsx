@@ -15,7 +15,7 @@ import { toCents } from "../payments/pricing-rules";
 import { previewCommerceEnd, recordDebtTransfer, terminateCommerce, type AdminCreditPlace, type CommerceEnd, type DebtPayment } from "./actions";
 import { OpenCommerceAccount } from "./PlaceActions";
 
-const PAID_BY: Record<DebtPayment["paid_by"], string> = { owner: "the owner", guarantor: "the guarantor", transfer: "bank transfer" };
+const PAID_BY: Record<DebtPayment["paid_by"], string> = { owner: "the owner", transfer: "bank transfer" };
 
 const REVIEW: Record<NonNullable<DebtPayment["review_reason"]>, string> = {
   amount_mismatch: "Stripe charged another amount than this debt. Refund it in Stripe.",

@@ -58,7 +58,7 @@ The roads say the List's words (MESITA-7691).
 - **The whole life**: Live, Owned, Signed, Stripe connected, Selling; the place stands on the furthest step it has reached with every step before it. New is off the road, secondary (Pato, 2026-12-20, MESITA-7574), with Hidden, Closed and Deleted; Closed has no field on this page, so a closed place reads Hidden. **Build running** is lit beside the step while a build runs on a live place, since a place can be live and building at once.
 - **Owner**: Unclaimed, Claim pending, Owned.
 - **Stripe Account**: None, Onboarding, In review, Connected. Off the road: Action needed, Payouts paused, Restricted, New owner.
-- **Commerce**: None, Setup, Selling. Off the road: Blocked (set up, and a new owner, the guarantor, Mesita's pause or full Prepaid capacity stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
+- **Commerce**: None, Setup, Selling. Off the road: Blocked (set up, and a new owner, Mesita's pause or full Prepaid capacity stops the sale) and Terminated (built and off). A signed account that does not sell says why under the road's name.
 - **Premier**: Free, Premier.
 
 ## Special actions

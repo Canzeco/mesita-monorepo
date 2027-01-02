@@ -30,15 +30,6 @@
       "limit": "Demasiados mensajes por ahora. Intenta más tarde.",
       "failed": "No pudimos enviar tu mensaje. Intenta de nuevo."
     },
-    "guarantor": {
-      "asksBy": "{{name}} te pide firmar por {{place}}",
-      "asks": "{{place}} te pide firmar",
-      "means": "Este es el acuerdo entre Mesita y la empresa de {{place}}. Si firmas, respondes junto con la empresa por lo que le deba a Mesita según este acuerdo. Léelo completo antes.",
-      "gone": "Este enlace ya no funciona. Pide uno nuevo al dueño.",
-      "signed": "Firmado el {{date}}",
-      "get": "Descarga la app para firmar",
-      "signing": "Firmas en la app de Mesita, con tu propio teléfono."
-    },
     "gift": {
       "cardLabel": "Tarjeta de regalo, {{amount}} en {{place}}",
       "from": "De {{name}}",
@@ -199,7 +190,6 @@
       "description": "Mesita es la app para salir. Encuentra un lugar, reserva una mesa y ahorra pagando por adelantado. Restaurantes: aparezcan y cobren antes de la comida. Llegando a Monterrey.",
       "discover": "Mesita Guide",
       "getApp": "Apps de Mesita",
-      "guarantor": "Obligado solidario",
       "gift": "Regalo",
       "create": "Agrega un lugar",
       "investorsThesis": "Tesis de Mesita",

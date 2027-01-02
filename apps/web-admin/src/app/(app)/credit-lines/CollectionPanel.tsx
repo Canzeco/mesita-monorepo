@@ -12,7 +12,6 @@ import { formatDateTime, formatUtcDay } from "@/lib/format";
 import { changeCollection, downloadCaseFile, readCollection, type CollectionChange, type CollectionState } from "./actions";
 
 const HOW: Record<CollectionState["notices"][number]["how"], string> = { in_app: "in the app", phone: "by phone", email: "by email", letter: "by letter" };
-const WHO = { owner: "the owner", guarantor: "the guarantor" } as const;
 
 /** One line of the history and, under it, what staff wrote. */
 function eventLine(e: CollectionState["events"][number]): string {
@@ -22,7 +21,7 @@ function eventLine(e: CollectionState["events"][number]): string {
   return `${e.kind === "taken_back" ? "Taken back" : "Case file downloaded"}${by}`;
 }
 function noticeLine(n: CollectionState["notices"][number]): string {
-  return `Told ${WHO[n.sent_to]} ${HOW[n.how]}${n.by_email ? `, by ${n.by_email}` : ""}`;
+  return `Told the owner ${HOW[n.how]}${n.by_email ? `, by ${n.by_email}` : ""}`;
 }
 
 type Asking = "send" | "take_back" | "not_recovered" | "notice";
@@ -82,7 +81,6 @@ export function CollectionPanel({
           key={asking}
           action={asking}
           placeName={placeName}
-          hasGuarantor={state.collection.has_guarantor}
           onCancel={() => setAsking(null)}
           onSave={async (change) => {
             const r = await changeCollection(placeId, accountId, change);
@@ -179,19 +177,16 @@ const ASK: Record<Asking, { title: (place: string) => string; body: string; conf
 function CollectionDialog({
   action,
   placeName,
-  hasGuarantor,
   onSave,
   onCancel,
 }: {
   action: Asking;
   placeName: string;
-  hasGuarantor: boolean;
   /** Saves, and answers what went wrong, or null. */
   onSave: (change: CollectionChange) => Promise<string | null>;
   onCancel: () => void;
 }) {
   const [agency, setAgency] = useState("");
-  const [sentTo, setSentTo] = useState<"owner" | "guarantor">("owner");
   const [how, setHow] = useState<"phone" | "email" | "letter">("phone");
   const [sentOn, setSentOn] = useState("");
   const [note, setNote] = useState("");
@@ -212,7 +207,7 @@ function CollectionDialog({
             ? { action, agency: agency.trim(), note: note.trim() }
             : action === "take_back" || action === "not_recovered"
               ? { action, note: note.trim() }
-              : { action, sent_to: sentTo, how, sent_on: sentOn, note: note.trim() },
+              : { action, sent_to: "owner", how, sent_on: sentOn, note: note.trim() },
         ),
       );
     } finally {
@@ -232,12 +227,6 @@ function CollectionDialog({
           {action === "send" ? <TextField label="Agency or law firm" autoComplete="off" maxLength={200} value={agency} onChange={setAgency} /> : null}
           {action === "notice" ? (
             <>
-              {hasGuarantor ? (
-                <SelectField label="Who was told" value={sentTo} onChange={(v) => setSentTo(v === "guarantor" ? "guarantor" : "owner")}>
-                  <option value="owner">The owner</option>
-                  <option value="guarantor">The guarantor</option>
-                </SelectField>
-              ) : null}
               <SelectField label="How" value={how} onChange={(v) => setHow(v === "email" || v === "letter" ? v : "phone")}>
                 <option value="phone">Phone</option>
                 <option value="email">Email</option>

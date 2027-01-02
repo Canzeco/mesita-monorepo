@@ -45,9 +45,10 @@ consumer/src/app/
       _layout.tsx             Me's stack
       index.tsx               Me
       profile plan instagram phone notifications reservations saved settings
-      contact integrations delete guarantor feedback
+      contact integrations delete feedback
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
+      guarantor.tsx           redirects to /me (MESITA-8238)
   sign-in/                    the only screens signed out: index (the ways in), code (the SMS code)
   onboarding.tsx  update.tsx
   categories.tsx  add-card.tsx                windows (Add card: Stripe's card sheet over the page that asked)

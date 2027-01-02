@@ -17,7 +17,7 @@ type SpecialVoucherKey = "special_small" | "special_big";
 type SpecialAdvanceState = "selling" | "sold_out" | "paused" | "none";
 /** Why nothing Special sells whatever the advances say, the server's reason.
  *  `other` is also any reason this build does not know. */
-type SpecialStopped = "owner" | "guarantor" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
+type SpecialStopped = "owner" | "closing" | "no_capacity" | "stripe" | "mesita" | "vouchers_off" | "other";
 
 /** One Special voucher: how one sale divides, and how many more can sell
  *  (null when the server could not count). */
@@ -51,7 +51,6 @@ const KEYS: readonly SpecialVoucherKey[] = ["special_small", "special_big"];
 const ADVANCE: readonly SpecialAdvanceState[] = ["selling", "sold_out", "paused", "none"];
 const STOPPED_WHY: Record<SpecialStopped, string> = {
   owner: "offers.specialStoppedOwner",
-  guarantor: "offers.specialStoppedGuarantor",
   closing: "offers.specialStoppedClosing",
   no_capacity: "offers.specialStoppedCapacity",
   stripe: "offers.specialStoppedStripe",

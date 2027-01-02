@@ -133,7 +133,6 @@ describe("links", () => {
     ["https://mesita.ai/sign", "/sign-in"],
     ["https://mesita.ai/wallet/gift/abc?x=1", "/pay/gift/abc?x=1"],
     ["https://mesita.ai/g/abc", "/pay/gift/abc"],
-    ["mesita://guarantor/Jc0mYgQ5m3l9xw2Zr8uYHk7TqB1vNfE4sAoPdLiXbCw", "/me/guarantor?key=Jc0mYgQ5m3l9xw2Zr8uYHk7TqB1vNfE4sAoPdLiXbCw"],
     // Deep link gaps closed (MESITA-5400): each old or singular shape opens
     // mobile's own address for the same screen, never the browser bounce.
     ["https://mesita.ai/place/google/abc123", "/place/add-place?gid=abc123"],
