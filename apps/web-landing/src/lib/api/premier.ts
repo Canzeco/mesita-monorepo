@@ -29,7 +29,7 @@ type PremierPurchase = {
 };
 
 export type PremierView = {
-  /** 0 Free, 1 Premier (2: old Max days). */
+  /** 0 Free, 1 Premier. */
   level: number;
   /** The place has an owner; never who. */
   claimed: boolean;

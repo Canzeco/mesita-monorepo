@@ -203,7 +203,7 @@ export type PlaceDetail = {
   /** Enricher finished (`places.enriched_at`). False → Enrich vote tab. */
   is_enriched: boolean;
   /** Mesita Premier (MESITA-2925, the paid tier since MESITA-2789):
-   *  `places.boost_tier`, 0 none · 1 Pro · 2 Max. Above 0 the place
+   *  `places.boost_tier`, 0 none · 1 Premier. At 1 the place
    *  wears "Premier". Absent on callers that never read it. */
   boost_tier?: number;
   /** Consumer vote count. Progress toward the Crenup threshold. */

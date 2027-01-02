@@ -6,13 +6,13 @@ import { callBusiness } from "@/lib/edge";
 // business-premier-get, the level guests see, the Upgrade days, the ad
 // counts, the catalog, and the owner's shop while genesis_premier_plans is on.
 
-const tier = z.union([z.literal(1), z.literal(2)]);
+const tier = z.literal(1);
 const pack = z.object({
   tier,
   days: z.number(),
   price_cents: z.number(),
   currency: z.string(),
-  kind: z.enum(["new", "upgrade", "renew"]).optional().catch(undefined),
+  kind: z.enum(["new", "renew"]).optional().catch(undefined),
   ends_at: z.string().optional().catch(undefined),
   available: z.boolean().catch(false),
   code: z.string().optional().catch(undefined),
@@ -34,11 +34,11 @@ const read = z.object({
 
 export type PremierPack = z.infer<typeof pack>;
 type PremierUpgrade = z.infer<typeof upgrade>;
-type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
-type PremierShop = { plan: { tier: 1 | 2; ends_at: string } | null; packs: PremierPack[]; noRefund: { en: string; es: string } | null };
+type PremierCatalogLine = { tier: 1; days: number; price_cents: number; currency: string };
+type PremierShop = { plan: { tier: 1; ends_at: string } | null; packs: PremierPack[]; noRefund: { en: string; es: string } | null };
 export type PlacePremier = {
   role: string;
-  level: 0 | 1 | 2;
+  level: 0 | 1;
   upgrades: PremierUpgrade[];
   ads: { impressions: number; taps: number };
   catalog: PremierCatalogLine[];
@@ -49,10 +49,10 @@ export async function getPremier(placeId: string, signal?: AbortSignal): Promise
   const d = await callBusiness("business-premier-get", { place_id: placeId }, read, { signal });
   return {
     role: d.role,
-    level: d.level === 1 || d.level === 2 ? d.level : 0,
+    level: d.level === 1 ? 1 : 0,
     upgrades: d.upgrades,
     ads: d.ads,
-    catalog: (d.catalog ?? []).filter((c): c is PremierCatalogLine => (c.tier === 1 || c.tier === 2) && c.price_cents > 0),
+    catalog: (d.catalog ?? []).filter((c): c is PremierCatalogLine => c.tier === 1 && c.price_cents > 0),
     shop: d.plans === true ? { plan: d.plan ?? null, packs: d.packs ?? [], noRefund: d.no_refund ?? null } : null,
   };
 }
