@@ -7,13 +7,9 @@ import type { PlaceActions, PlaceDetail } from "@mesita/place-profile";
 import { openAppDialog } from "@/components/guest/app/open-app-dialogs";
 import { appBuyHref } from "@/lib/app-site";
 
-import { PlaceFlash } from "./Dialog";
 import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
-import { usePlaceCopy } from "./copy";
-import { placeHref } from "@/lib/place-route";
 import { placeContactPath, placeMenuPath } from "./place-links";
-import { canShareNatively, shareOrCopy } from "./share";
-import { ShareModal } from "./ShareModal";
+import { useSharePlace } from "./use-share-place";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
@@ -32,7 +28,6 @@ export function useGuestPlaceActions(
   placeRef: string,
 ): { actions: PlaceActions; sheets: ReactNode } {
   const router = useRouter();
-  const t = usePlaceCopy();
   const contactPath = placeContactPath(placeRef);
 
   useEffect(() => {
@@ -57,28 +52,7 @@ export function useGuestPlaceActions(
     window.open(url, "_blank", "noopener,noreferrer");
   }, []);
 
-  // "Link copied" for two seconds, set in the share's callback.
-  const [flash, setFlash] = useState<string | null>(null);
-  useEffect(() => {
-    if (!flash) return;
-    const timer = setTimeout(() => setFlash(null), 2_000);
-    return () => clearTimeout(timer);
-  }, [flash]);
-
-  // The OS share sheet where there is one; else the Share modal (MESITA-6948).
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const onShare = useCallback(() => {
-    const url = new URL(placeHref(placeRef), window.location.origin).toString();
-    const data = { title: place.name ?? undefined, url };
-    if (!canShareNatively(data)) {
-      setShareUrl(url);
-      return;
-    }
-    void shareOrCopy(data, url).then((outcome) => {
-      if (outcome === "copied") setFlash(t("linkCopied"));
-      else if (outcome === "failed") setFlash(t("shareFailed"));
-    });
-  }, [place.name, placeRef, t]);
+  const { onShare, sheet: shareSheet } = useSharePlace(place.name ?? null, placeRef);
 
   const openCredits = () => window.location.assign(appBuyHref(place.id));
 
@@ -104,8 +78,7 @@ export function useGuestPlaceActions(
   const sheets = (
     <>
       <MapsLeaveModal url={mapsAsk} placeName={place.name ?? null} onClose={() => setMapsAsk(null)} />
-      <ShareModal url={shareUrl} placeName={place.name ?? null} onClose={() => setShareUrl(null)} />
-      <PlaceFlash text={flash} />
+      {shareSheet}
     </>
   );
   return { actions, sheets };
