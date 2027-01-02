@@ -66,7 +66,7 @@ With no location, Proximity counts as 1. The phone's in-list search and older bu
 
 ## SQL and TypeScript
 
-`catalog_rank_lanes` and `map_rank_lanes` (STABLE, service role only, no row cap) answer the same places twice: `ids` by the score and `inorganic` by score × Premier, with `premier`, the Premier ids. `p_config` is `{organic, ad, premier1, premier2}`, both halves the feed's row (`feedConfig` in `rank-lanes-sql.ts`); the words organic and ad are only those two answers' names. SQL owns the arithmetic; TypeScript places the slots, cuts and shuffles.
+`catalog_rank_lanes` and `map_rank_lanes` (STABLE, service role only, no row cap) answer the same places twice: `ids` by the score and `inorganic` by score × Premier, with `premier`, the Premier ids. `p_config` is `{organic, ad, premier1}`, both halves the feed's row (`feedConfig` in `rank-lanes-sql.ts`); the words organic and ad are only those two answers' names. SQL owns the arithmetic; TypeScript places the slots, cuts and shuffles.
 
 `laneOf` in an answer names each id's feed, with `Premier` added for a place in a slot (`proximity`, `proximityPremier`), and a fill sends it back so each card carries `lane`. A name from an older build is ignored.
 

@@ -66,8 +66,7 @@ returns jsonb language sql as $$
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
       'ad', jsonb_build_object('halfKm', 1, 'distanceExp', 2, 'googleExp', 0.5, 'premierExp', 0, 'commerceFactor', p_factor),
-      'premier1', 2,
-      'premier2', 3))
+      'premier1', 2))
 $$;
 
 -- ━━━ The count ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -151,8 +150,7 @@ select is(
     p_config => jsonb_build_object(
       'organic', jsonb_build_object('googleExp', 0.5, 'premierExp', 0, 'commerceFactor', 10),
       'ad', jsonb_build_object('googleExp', 0.5, 'premierExp', 0, 'commerceFactor', 10),
-      'premier1', 2,
-      'premier2', 3),
+      'premier1', 2),
     p_limit => 1000) -> 'ids'),
   '4321',
   'map_rank_lanes: no Proximity, so the points alone order the four');
