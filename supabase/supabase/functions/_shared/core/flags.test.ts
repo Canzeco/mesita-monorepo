@@ -24,7 +24,6 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     go_reservations: false,
     go_vouchers: false,
     guest_language: false,
-    instagram_verification: false,
     wallet_push: false,
     place_signal_notice: false,
     place_web_buy: false,

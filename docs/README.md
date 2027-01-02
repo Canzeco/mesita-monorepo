@@ -6,7 +6,7 @@ The lifecycle of a place, a reservation, a visit, a voucher and a bid, one pictu
 
 ## People and apps
 
-- [Consumers](consumers/README.md): the guest account, member number, Plan, Me, Instagram, data and privacy.
+- [Consumers](consumers/README.md): the guest account, member number, Plan, Me, data and privacy.
 - [Sign-in](sign-in/README.md): Apple, Google or a phone code, onboarding, the text message.
 - [Managers](managers/README.md): the owner and editors who run a place, invites, handing it over.
 - [Verifications](verifications/README.md): how an owner proves a place is theirs; Admin › Verifications.

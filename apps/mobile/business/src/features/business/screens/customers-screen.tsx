@@ -104,7 +104,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             setClosedAuto(true);
             setReporting(false);
           }}
-          face={<GuestAvatar photo={open.face?.avatar_url ?? null} instagram={open.face?.instagram ?? false} size={40} />}
+          face={<GuestAvatar photo={open.face?.avatar_url ?? null} size={40} />}
           title={open.guest}
           sub={`${customerLabel(open.customer)} · ${t("customers.lastSeen", { when: when(open.last_seen, tz, lng) })}`}
           figure={reporting ? undefined : money(open.spent_cents, open.currency)}

@@ -26,7 +26,3 @@ Removing Social deleted no row, table, column or SQL function (MESITA-8234). Whe
 - **`reports`**, category `person_reported`: reports already sent stay readable in Admin › [Reports](../admins/reports.md). No new one can be sent.
 - **The feed's SQL:** `social_feed_page`, `social_place_page`, `place_activity_history_by`, and `app_config.social_private_likes_since`. No Edge Function calls them.
 - **`place_activity_to_feed`**, the trigger that announced a like on `feed:all`, is dropped ([The feed topic](../realtime/topics.md#the-feed-topic-feedall)).
-
-## Instagram facts on the same rows
-
-From `consumer_instagram`: `instagram_handle`; `instagram_verified_at`, the time the handle was saved (a handle is never stored without it); `instagram_proved_at`, the DM proof; `instagram_handle_shown`; and the optional `instagram_followers_count`, stored only together with `instagram_synced_at` (CHECK `consumer_instagram_follower_stamp_check`) and cleared when the handle changes. Nothing reads Instagram, so a new handle has no count. Ownership of these columns is in [Consumers](../consumers/README.md).

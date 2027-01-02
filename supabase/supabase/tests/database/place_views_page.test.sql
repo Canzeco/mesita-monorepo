@@ -1,12 +1,12 @@
 -- MESITA-3213 — Business Views names guests to a place's owner. It may name them
--- only as far as Social does, and only to the server. MESITA-4659: the handle
--- only when the guest opted in (instagram_handle_shown = true).
+-- only as far as Social does, and only to the server. MESITA-8233: never
+-- their Instagram.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(11);
+select plan(9);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3213'),
@@ -47,24 +47,12 @@ select results_eq(
   'each list reads its own kind; no closed account and no quiet save'
 );
 
-select ok(
-  (select instagram_handle is null and instagram_followers_count = 1200 and not anonymous and instagram
-     from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where first_name = 'Public'),
-  'no choice recorded: the handle is hidden, the guest is still named (MESITA-4659)'
-);
-
-update public.consumer_instagram set instagram_handle_shown = false where consumer_id = '00000000-0000-4000-8000-0000000a3213';
-select is(
-  (select instagram_handle from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where first_name = 'Public'),
-  null,
-  'a guest who chose to hide their handle: hidden (MESITA-4659)'
-);
-
+-- MESITA-8233: shared, proved and with a count, and still none of it comes back.
 update public.consumer_instagram set instagram_handle_shown = true, instagram_proved_at = now() where consumer_id = '00000000-0000-4000-8000-0000000a3213';
-select is(
-  (select instagram_handle from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where first_name = 'Public'),
-  'public_one',
-  'a guest who opted in shows their handle (MESITA-4659)'
+select ok(
+  (select avatar_url = 'https://x.test/a.jpg' and instagram_handle is null and instagram_followers_count is null and not instagram
+     from public.place_views_page('00000000-0000-4000-8000-000000003213', 'viewed') where first_name = 'Public'),
+  'a guest who shared their handle: named, with a photo and no Instagram'
 );
 
 -- MESITA-4690: every profile is public. A signed-in guest without a verified

@@ -8,17 +8,16 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
 import { ActionButton, signOut, useAuthMetadata, useMyProfile } from "@/features/auth";
-import { normalizeInstagramHandle } from "@/generated/shared/lib/instagram-handle";
 import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { buttonHeight, colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { birthYears, checkSignUp, draftOf, googleNameOf, SEXES, type Draft, type Sex } from "../model";
-import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
+import { useCreateAccount } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
-// FOUR STEPS, FOUR PAGES (Pato, 2026-12-06, MESITA-6256):
-// Name (first and last) · Sex · Year of birth · Instagram, one question per
+// THREE STEPS, THREE PAGES (Pato, 2026-12-06, MESITA-6256; Instagram left in
+// MESITA-8233): Name (first and last) · Sex · Year of birth, one question per
 // screen, in MESITA-5299's Typeform shell: a thin progress line, a number
 // badge, a big title and nothing under it (Pato, 2026-12-17: "remove subtitles,
 // keep screen clean"), underline answers, A/B/C rows for sex,
@@ -30,16 +29,8 @@ import { useT } from "@/lib/i18n/useT";
 // the button white (MESITA-6333: "not black and green"). Both
 // names (Pato, 2026-12-17, MESITA-7256), so Reserve asks neither; no phone
 // step. Next stays off until the page is answered. A guest from before, with
-// everything but a last name, sees the first page alone. Nothing is sent until Create
-// account; then the details, then the handle (queries.ts createAccount). If
-// the handle fails the account exists: "Try again" or "Skip", no Back
-// (Android's Back does nothing here). The handle is saved shown for an adult
-// by year; the photo yes stays in Me › Instagram (MESITA-5233).
-
-/** Surely an adult by the year alone, the server's own line (social-level). */
-function adultBy(year: number | null): boolean {
-  return year !== null && new Date().getUTCFullYear() - year >= 19;
-}
+// everything but a last name, sees the first page alone. Nothing is sent until
+// Create account on the last page (queries.ts createAccount).
 
 // ─── Copy, one block, the same order as the web ────────────────────────────
 // Catalog keys (MESITA-5833), read with t().
@@ -47,18 +38,12 @@ const STEPS = [
   { title: "me.onboarding.nameTitle" },
   { title: "me.onboarding.sexTitle" },
   { title: "me.onboarding.ageTitle" },
-  { title: "me.onboarding.instagramTitle" },
 ] as const;
-const UNDER_18_NOTE = "me.onboarding.under18";
-const INSTAGRAM_FAILED = "me.onboarding.instagramFailed";
-const INSTAGRAM_LATER = "me.onboarding.instagramLater";
 const COUNT = STEPS.length;
 const SEX_STEP = 1;
 const YEAR_STEP = 2;
 
 const MOTION = { duration: 400, easing: Easing.bezier(0.215, 0.61, 0.355, 1) };
-
-type Phase = "steps" | "a1";
 
 export function OnboardingScreen() {
   const t = useT();
@@ -67,13 +52,11 @@ export function OnboardingScreen() {
   const keyboard = useKeyboardHeight();
   // Typing wins over a profile that arrives late; a failed save keeps it all.
   const [typed, setTyped] = useState<Partial<Draft>>({});
-  const [instagram, setInstagram] = useState("");
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
-  const [phase, setPhase] = useState<Phase>("steps");
   const [error, setError] = useState<string | null>(null);
-  const { create, finish } = useCreateAccount();
-  const busy = create.isPending || finish.isPending;
+  const create = useCreateAccount();
+  const busy = create.isPending;
 
   // A Google account's name prefills the first page.
   const stored = draftOf(profile, googleNameOf(useAuthMetadata()));
@@ -88,11 +71,6 @@ export function OnboardingScreen() {
     setError(null);
   };
   const { details, errors } = checkSignUp(draft);
-  // The web's check (MESITA-5985): a username or a profile link, else step 4 says so.
-  const typedHandle = instagram.trim() !== "";
-  const handle = normalizeInstagramHandle(instagram);
-  const adult = adultBy(details?.birthYear ?? null);
-  const choice: InstagramChoice | null = handle ? { handle, show: adult } : null;
 
   function go(to: number) {
     setDir(to > step ? 1 : -1);
@@ -101,10 +79,10 @@ export function OnboardingScreen() {
   }
 
   // Android's Back steps back a step; on the first step it does what it
-  // always did; after the details saved it does nothing.
+  // always did; while the save runs it does nothing.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (busy || phase === "a1") return true;
+      if (busy) return true;
       if (step === 0) return false;
       setDir(-1);
       setStep(step - 1);
@@ -112,18 +90,16 @@ export function OnboardingScreen() {
       return true;
     });
     return () => sub.remove();
-  }, [busy, phase, step]);
+  }, [busy, step]);
 
   function stepError(): string | null {
     if (step === 0 && (errors?.firstName || errors?.lastName)) return errors.firstName ?? errors.lastName ?? null;
     if (step === SEX_STEP && errors?.sex) return errors.sex;
     if (step === YEAR_STEP && errors?.birthYear) return errors.birthYear;
-    if (step === COUNT - 1 && typedHandle && !handle) return t("me.onboarding.notAHandle");
     return null;
   }
 
   function failureLine(err: unknown): string {
-    if (err instanceof InstagramNotSaved) return `${err.message || t(INSTAGRAM_FAILED)} ${t(INSTAGRAM_LATER)}`;
     if (isOutcomeUnknown(err)) return t("me.onboarding.unconfirmed");
     // This error's own words, not the render's: the first failure has not reached the hook yet.
     const copy = errorCopy(err, false);
@@ -132,11 +108,6 @@ export function OnboardingScreen() {
 
   function next() {
     if (busy) return;
-    if (phase === "a1") {
-      if (typedHandle && !handle) return setError(t("me.onboarding.notAHandle"));
-      finish.mutate(choice, { onError: (err) => setError(failureLine(err)) });
-      return;
-    }
     const gap = stepError();
     if (gap) return setError(gap);
     if (step < count - 1) return go(step + 1);
@@ -144,15 +115,7 @@ export function OnboardingScreen() {
       // A field emptied after its step: go back to it.
       return go(errors?.firstName || errors?.lastName ? 0 : errors?.sex ? SEX_STEP : YEAR_STEP);
     }
-    create.mutate(
-      { details, instagram: choice },
-      {
-        onError: (err) => {
-          if (err instanceof InstagramNotSaved) setPhase("a1");
-          setError(failureLine(err));
-        },
-      },
-    );
+    create.mutate(details, { onError: (err) => setError(failureLine(err)) });
   }
 
   /** A tap on a sex row picks it and moves on, as on the web. */
@@ -162,9 +125,9 @@ export function OnboardingScreen() {
   }
 
   const meta = STEPS[step];
-  const label = phase === "a1" ? t("app.label.tryAgain") : nameOnly ? t("me.label.save") : step === COUNT - 1 ? t("me.label.createAccount") : t("me.label.next");
+  const label = nameOnly ? t("me.label.save") : step === COUNT - 1 ? t("me.label.createAccount") : t("me.label.next");
   // The sex step has no button: a row is the answer and the way on.
-  const showPrimary = phase === "a1" || step !== SEX_STEP;
+  const showPrimary = step !== SEX_STEP;
   const bottom = keyboard > 0 ? keyboard : insets.bottom;
 
   return (
@@ -174,7 +137,7 @@ export function OnboardingScreen() {
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <Animated.View
-          key={`${step}-${phase}`}
+          key={step}
           entering={(dir === 1 ? FadeInUp : FadeInDown).duration(MOTION.duration).easing(MOTION.easing)}
           style={styles.block}
         >
@@ -259,42 +222,6 @@ export function OnboardingScreen() {
                 onChange={set("birthYear")}
               />
             ) : null}
-
-            {step === 3 ? (
-              <View style={styles.field}>
-                <View style={styles.handle}>
-                  <Text role="answer" tone="onPhotoLine">
-                    @
-                  </Text>
-                  <TextInput
-                    accessibilityLabel={t("me.instagram.usernameLabel")}
-                    value={instagram}
-                    onChangeText={(v) => {
-                      setInstagram(v.replace(/^@+/, ""));
-                      setError(null);
-                    }}
-                    // Optional is said here, since nothing sits under the title.
-                    placeholder={t("me.onboarding.usernameOptional")}
-                    placeholderTextColor={colors.onPhotoPlaceholder}
-                    selectionColor={colors.onPhoto}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="username"
-                    autoFocus
-                    returnKeyType="go"
-                    onSubmitEditing={next}
-                    maxFontSizeMultiplier={maxFontSizeMultiplier}
-                    style={[styles.answer, styles.handleInput]}
-                    testID="instagram"
-                  />
-                </View>
-                {handle && !adult ? (
-                  <Text role="small" tone="onInkSoft">
-                    {t(UNDER_18_NOTE)}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
           </View>
 
           {error ? (
@@ -309,7 +236,7 @@ export function OnboardingScreen() {
 
       <View style={styles.controls}>
         <View style={styles.buttons}>
-          {step > 0 && phase === "steps" ? (
+          {step > 0 ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("app.label.back")}
@@ -322,23 +249,11 @@ export function OnboardingScreen() {
           ) : null}
           {showPrimary ? (
             <View style={styles.primary}>
-              <ActionButton label={label} busy={busy} disabled={phase === "steps" && step !== COUNT - 1 && stepError() !== null} onPress={next} testID="onboard-next" onPink />
+              <ActionButton label={label} busy={busy} disabled={stepError() !== null} onPress={next} testID="onboard-next" onPink />
             </View>
           ) : null}
         </View>
-        {phase === "a1" ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => finish.mutate(null, { onError: (err) => setError(failureLine(err)) })}
-            style={styles.quiet}
-          >
-            <Text role="strong" tone="onInkSoft">
-              {t("me.label.skip")}
-            </Text>
-          </Pressable>
-        ) : null}
-        {step === 0 && phase === "steps" ? (
+        {step === 0 ? (
           <Pressable accessibilityRole="button" onPress={() => void signOut()} style={styles.quiet}>
             <Text role="label" tone="onInkSoft">
               {t("me.label.notYouSignOut")}
@@ -454,15 +369,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.onPhotoTint,
   },
   letterOn: { backgroundColor: colors.onPhoto },
-  handle: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
-    paddingVertical: space.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.onPhotoLine,
-  },
-  handleInput: { letterSpacing: 0, flex: 1, color: colors.onPhoto, padding: 0 },
   error: { marginTop: space.xl, paddingHorizontal: space.md, paddingVertical: space.md, borderRadius: radius.lg, backgroundColor: colors.onboardError },
   controls: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.lg, gap: space.sm },
   buttons: { flexDirection: "row", alignItems: "center", gap: space.md },

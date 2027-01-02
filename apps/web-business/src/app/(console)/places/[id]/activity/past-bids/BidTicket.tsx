@@ -33,7 +33,7 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
   const note = bid.status === "refunded" ? t("bids.refundedNote") : bid.status === "disputed" ? t("bids.disputedNote") : passed ? t(passed) : null;
   return (
     <RowModal
-      face={<GuestAvatar face={bid.guest.private ? null : { avatar_url: bid.guest.avatar_url, instagram: false }} size={40} />}
+      face={<GuestAvatar face={bid.guest.private ? null : { avatar_url: bid.guest.avatar_url }} size={40} />}
       title={t("bids.label.bidFrom", { name })}
       badge={box ? <StatusBox label={box.label} color={box.color} /> : null}
       sub={when(bid.created_at, BID_TIMEZONE, language)}

@@ -6,7 +6,7 @@
 //
 // MESITA-8185 (Pato, 2026-12-30): anyone else, by consumer_social_level, is a
 // row that says "A private user" and the UTC day, from the next day on, after
-// that day's other rows: no name, photo, handle, customer key or time, and
+// that day's other rows: no name, photo, customer key or time, and
 // nothing that ties two rows. With `customer`, none comes.
 //
 // MESITA-4538: each event carries the viewer's per-place customer key (never
@@ -15,16 +15,15 @@
 // MESITA-4678 (Pato: "Anonymous users cannot be customers. however the log
 // events for views can count for anonymous. Just mention Anonymous user"): a
 // signed-out open is a row with no consumer. It reads "Anonymous user", with
-// no face, handle or marks, and `customer: null`, so it is never a customer.
-// Branch on the missing consumer, never on `anonymous`: that flag also marks
-// a signed-in guest with no Instagram.
+// no face, and `customer: null`, so it is never a customer. Branch on the
+// missing consumer. No row carries a guest's Instagram (MESITA-8233).
 //
 // Body: { place_id: uuid, before?: the `next` of the page before, customer?: key,
 //         list?: "views" (opens) | "likes" (MESITA-7262; default views),
 //         period?: 7d|30d|90d|all (MESITA-6861: week|month from older builds; MESITA-6754; default all) }
 // Response: { ok: true,
 //             events: [{ kind: "viewed" | "saved", at,
-//                        customer, person: { name, avatarUrl, handle, followers, instagram },
+//                        customer, person: { name, avatarUrl },
 //                        private?: true, day?: "YYYY-MM-DD" (a private row; its `at` is that day's noon) }],
 //             next: opaque page cursor | null }
 
@@ -58,5 +57,5 @@ serveJson("business-place-views-log-list", async (req) => {
 
   const since = await placePeriodSince(admin, placeId, isMonitorPeriod(period) ? period : null);
   if (since instanceof Response) return since;
-  return await listPlaceViewsLog(admin, user.id, { placeId, before, customer, since, list: isViewsList(list) ? list : null });
+  return await listPlaceViewsLog(admin, { placeId, before, customer, since, list: isViewsList(list) ? list : null });
 });

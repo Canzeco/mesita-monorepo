@@ -1,22 +1,22 @@
 # The account
 
-A guest's account is one `consumers` row, plus an optional `consumer_instagram` row. This page lists what is on them, how each fact is written, and the few other tables that belong to a guest. How the row is first made is [Sign-in](../sign-in/README.md); the Instagram half is [Instagram on the account](instagram.md).
+A guest's account is one `consumers` row, plus an optional `consumer_instagram` row. This page lists what is on them, how each fact is written, and the few other tables that belong to a guest. How the row is first made is [Sign-in](../sign-in/README.md).
 
 ## The two tables
 
 **`consumers`**, one row per guest, `id` = the Auth user id: `id, created_at, deleted_at, first_name, last_name, full_name, phone, sex, birthday, birth_year, avatar_url, avatar_key, code, locale, pay_method, social_private, reservation_cap_override, is_test_guest, plan, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end`.
 
-**`consumer_instagram`**, one row per guest who saved a handle (no row = no Instagram): `consumer_id, instagram_handle, instagram_handle_shown, instagram_followers_count, instagram_followers_emulated, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_photo_asked_at`.
+**`consumer_instagram`**, one row per guest who saved a handle before Instagram left Mesita (MESITA-8233). Nothing adds or shows one, and the only write left is the erase when an account closes: `consumer_id, instagram_handle, instagram_handle_shown, instagram_followers_count, instagram_followers_emulated, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_photo_asked_at`.
 
-Both have RLS on and no client policy. `_shared/consumers/consumer-doc.ts` is the one writer: `writeConsumer` takes one flat patch, checks it with `validateConsumerPatch` (`_shared/consumers/consumer-doc-patch.ts`: the closed key set and the stored shape), splits it into its two halves and writes them through the database function `consumer_write()` in one transaction, the Instagram half first, so a refused handle writes nothing. `consumerSelect` and `foldInstagram` (`_shared/consumers/consumer-instagram.ts`) read the pair back as one flat row.
+Both have RLS on and no client policy. `_shared/consumers/consumer-doc.ts` is the one writer: `writeConsumer` takes one flat patch, checks it with `validateConsumerPatch` (`_shared/consumers/consumer-doc-patch.ts`: the closed key set and the stored shape), splits it into its two halves and writes them through the database function `consumer_write()` in one transaction, and accepts only null for the Instagram half. Reads take `consumers` alone.
 
 ## The doors
 
 - **`consumer-profile-get`** reads the guest's own account, with the `guest_language` and `realtime` feature flags beside it.
-- **`consumer-profile-update`** writes it (`_shared/consumers/profile-update.ts`, `update-profile-fields.ts`). It takes names, sex, `birth_year`, `avatar_url`, `locale`, `phone`, `social_level`, `use_instagram_photo` and `instagram_handle_shown`. It refuses loudly rather than ignoring:
+- **`consumer-profile-update`** writes it (`_shared/consumers/profile-update.ts`, `update-profile-fields.ts`). It takes names, sex, `birth_year`, `avatar_url`, `locale`, `phone` and `social_level`. An old phone build may still send `use_instagram_photo` or `instagram_handle_shown`: both are ignored. Anything else it does not take, it refuses loudly:
   - 400 `field_not_writable` for `plan`, `reservation_cap_override` / `reservationCapOverride` or `diamond`: no client sets them.
   - 400 `field_removed` for `appear_anonymous`, a retired field.
-  - 400 `bad_locale`, `bad_phone`, `avatar_name_reserved`; 403 `birth_year_locked`, `minor_private`; 409 `birth_year_needed`, `instagram_needed`; 429 `photo_too_soon`.
+  - 400 `bad_locale`, `bad_phone`, `avatar_name_reserved`; 403 `birth_year_locked`, `minor_private`; 409 `birth_year_needed`.
 
 ## The member number
 
@@ -37,7 +37,7 @@ Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)
 
 - **The phone's upload** (`apps/mobile/shared/src/features/identity/avatar.ts`) shrinks the picked image to a 512px square JPEG at quality 0.85 and stores it at `<auth uid>/<epoch ms>-<uuid>.jpg`. The bucket's insert policy accepts only that shape of name, ending in `.jpg`, `.png` or `.webp`. That insert is the one thing a signed-in guest may do in the bucket: no policy lets a guest read, overwrite or delete an object there (MESITA-7899), so every delete is the service role's. It then sends the URL to `consumer-profile-update`, which accepts only a public object in this account's own folder, named by one plain file name (letters, digits, `.`, `_`, `-`; at most 128 characters, no subfolder, `..` or encoded character, MESITA-8017).
 - **The saved photo is a copy** (MESITA-8024): `consumer-profile-update` stores the bytes it read and checked as `saved-<epoch ms>-<uuid>.<ext>` in the same folder, points `avatar_url` at that, builds the three sizes screens load and deletes the upload. No guest can write a `saved-` name, so a saved address can never show a picture that was not checked, even after the photo is deleted. Sending the address the row already holds changes nothing.
-- **A second folder**, the guest's random `consumers.avatar_key`, holds the copied Instagram photo (`<avatar_key>/instagram-photo-<ms>.<ext>`, [Instagram on the account](instagram.md)); `consumer-profile-update` accepts a URL under it too.
+- **A second folder**, the guest's random `consumers.avatar_key`, holds any photo copied from Instagram before MESITA-8233 (`<avatar_key>/instagram-photo-<ms>.<ext>`). No new one is made; one already on a profile stays, and `consumer-profile-update` still accepts a URL under it.
 - **A replaced or cleared photo is deleted:** after a changed or cleared `avatar_url` is saved, the previous object and its three sizes are removed, but only when they sit directly in the guest's own folder. Another folder, bucket or foreign URL is never touched.
 - With no photo, screens show the name's initial.
 

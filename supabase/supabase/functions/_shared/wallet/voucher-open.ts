@@ -39,7 +39,6 @@ export const REFUSAL_FOR: Record<VoucherReason, { code: MoneyCode; error: string
   needs_loyalty_cards: { code: "not_available", error: "This place doesn't accept prepayments" },
   not_yet: { code: "not_yet", error: "This voucher is not on sale yet" },
   needs_card_payments: { code: "needs_card_payments", error: "This voucher needs card payments, which are not on yet" },
-  needs_instagram: { code: "needs_instagram", error: "This voucher needs the Instagram connection, which is not on yet" },
   paused: { code: "paused", error: "Voucher sales are paused for a moment" },
 };
 

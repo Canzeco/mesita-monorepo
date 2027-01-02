@@ -26,13 +26,13 @@ Phones installed before Social was removed still call these, and there is no way
 
 In `supabase/supabase/functions/_shared/social/`:
 
-- `place-activity.ts` — the two kinds, the Mesita-place check, and a member as Mesita Business draws them (`toPerson`).
+- `place-activity.ts` — the two kinds, the Mesita-place check, and a member's name as Mesita Business shows it (`memberName`).
 - `place-activity-read.ts` — place cards for guest-visible places (`readCards`).
 - `social-level.ts` — the privacy rule in TypeScript ([Privacy levels](privacy-levels.md)).
 - `activity-record.ts`, `impressions.ts` — the bodies of the functions above.
 - `place-activity-stats.ts` — a place's views, opens and likes: the place detail shows Mesita Views and Mesita Likes, Admin's place search shows opens and likes.
 
-The `instagram-*` and `share-*` files in the same folder belong to [Consumers](../consumers/README.md) (Instagram on the account) and to place sharing.
+The `share-*` files in the same folder belong to place sharing.
 
 ## The apps
 

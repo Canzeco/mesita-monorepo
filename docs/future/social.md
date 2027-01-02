@@ -20,7 +20,7 @@ The heart, a private list of their own likes in Me › Liked, and two totals on 
 | The report page | Four reasons and a note, to Admin › Reports |
 | The top of a place card, phone | Three faces and "Ana and 12 others like this" |
 
-- **Who was shown.** Public members: first name, age and sex on a coloured circle; with a saved Instagram, their photo and @handle too. A Private member's like showed as "A private user" with only its day, from the next day, and nothing else of them showed. Minors and guests with no year of birth never appeared.
+- **Who was shown.** Public members: first name, age and sex on a coloured circle; with a saved Instagram, their photo and @handle too, until Instagram left the same day ([Gone](../operations/gone.md)). A Private member's like showed as "A private user" with only its day, from the next day, and nothing else of them showed. Minors and guests with no year of birth never appeared.
 - **Who could look.** Public adults. A Private guest, a minor or a guest with no year saw a notice instead. A visitor with no account saw "Guest", with age, sex and the day.
 - **Blocking** hid two members from each other. It had no button since December 2026.
 - **Live.** A like was announced with no name on the shared channel `feed:all`, and the app counted "N new posts" that a tap loaded.

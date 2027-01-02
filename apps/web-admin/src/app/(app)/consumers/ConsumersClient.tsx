@@ -17,7 +17,6 @@ const COLUMNS: readonly ObjectColumn<Consumer>[] = [
   { label: "Number", cell: (c) => (c.code ? `#${c.code}` : null) },
   { label: "Email", cell: (c) => c.email },
   { label: "Phone", cell: (c) => c.phone },
-  { label: "Instagram", cell: (c) => (c.instagram ? `@${c.instagram}` : null) },
   // A dash for an account Auth no longer holds.
   { label: "Signs in with", cell: (c) => (c.signIn ?? []).map((m) => SIGN_IN[m] ?? m).join(" · ") || null },
   { label: "Joined", cell: (c) => formatShortDate(c.createdAt) },
@@ -31,7 +30,7 @@ const COLUMNS: readonly ObjectColumn<Consumer>[] = [
 /** Delete account: open accounts only; the test guest keeps its account. */
 const action = (c: Consumer) => (c.closedAt || c.isTest ? null : <DeleteConsumerButton consumer={c} />);
 
-const words = (c: Consumer) => [c.name, c.code, c.code?.replace("-", ""), c.email, c.phone, c.instagram, c.closedAt ? "closed" : null];
+const words = (c: Consumer) => [c.name, c.code, c.code?.replace("-", ""), c.email, c.phone, c.closedAt ? "closed" : null];
 
 export function ConsumersClient({ consumers, loadError }: { consumers: Consumer[]; loadError: string | null }) {
   return (
@@ -43,7 +42,7 @@ export function ConsumersClient({ consumers, loadError }: { consumers: Consumer[
       columns={COLUMNS}
       action={action}
       words={words}
-      placeholder="Name, number, email, phone or Instagram"
+      placeholder="Name, number, email or phone"
       empty="No consumers yet."
       loadError={loadError}
     />

@@ -69,7 +69,7 @@
 //   404 card_not_found (not the guest's saved card: list the cards again)
 //   409 card_declined (+decline_code) | card_needs_auth | closed | in_progress
 //   404 place · 409 no_account | currency_mismatch | paused | not_available |
-//   not_yet | needs_card_payments | needs_instagram | voucher_retired |
+//   not_yet | needs_card_payments | voucher_retired |
 //   price_changed (+lines) |
 //   below_minimum | place_cap (MESITA-3947) | guest_cap (MESITA-7247: more
 //   than one guest may hold here; +held_cents, limit_cents, currency)

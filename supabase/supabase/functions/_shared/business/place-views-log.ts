@@ -10,15 +10,12 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import { type ActivityRow, PRIVATE_NAME, toPerson } from "../social/place-activity.ts";
+import { memberName, PRIVATE_NAME } from "../social/place-activity.ts";
 
 const PAGE = 30;
 const ANONYMOUS_PERSON = {
   name: "Anonymous user",
   avatarUrl: null,
-  handle: null,
-  followers: 0,
-  instagram: false,
 } as const;
 
 /** "Anonymous user · 4F2A91": the first six characters of the visitor's
@@ -37,8 +34,13 @@ export type LogCursor =
 /** The most private rows of one day a cursor counts. */
 const PRIVATE_READ_MAX = 100_000;
 
-type LogRow = Omit<ActivityRow, "consumer_id"> & {
+type LogRow = {
   consumer_id: string | null;
+  kind: string;
+  created_at: string;
+  first_name: string | null;
+  birth_year?: number | null;
+  avatar_url: string | null;
   private?: boolean | null;
   customer?: string | null;
   anonymous_id: string | null;
@@ -91,7 +93,6 @@ export const isViewsList = (v: unknown): v is ViewsList => v === "views" || v ==
 /** One page of the log, newest first; `next` is the cursor for the page after. */
 export async function listPlaceViewsLog(
   admin: SupabaseClient,
-  viewerId: string,
   input: { placeId: string; before: unknown; customer: unknown; since?: Date | null; list?: ViewsList | null },
 ): Promise<Response> {
   const { placeId, before, customer } = input;
@@ -136,12 +137,11 @@ export async function listPlaceViewsLog(
     if (row.consumer_id == null) {
       return { kind: row.kind, at: row.created_at, customer: null, person: { ...ANONYMOUS_PERSON, name: anonymousName(row.anonymous_id) } };
     }
-    const { name, avatarUrl, handle, followers, instagram } = toPerson({ ...row, consumer_id: row.consumer_id }, viewerId);
     return {
       kind: row.kind,
       at: row.created_at,
       customer: row.customer ?? null,
-      person: { name, avatarUrl, handle, followers, instagram },
+      person: { name: memberName(row), avatarUrl: row.avatar_url ?? null },
     };
   });
   return json({ ok: true, events, next: !cut && rows.length > PAGE ? encodeCursor(page, cursor) : null });

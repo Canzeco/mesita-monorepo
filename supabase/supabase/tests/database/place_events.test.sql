@@ -6,7 +6,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(24);
+select plan(23);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a3219');
 insert into public.consumers (id, first_name, birth_year) values ('00000000-0000-4000-8000-0000000a3219', 'Probe', 1990);
@@ -132,31 +132,19 @@ select throws_ok(
   'only a view may have no person: a like or share without one is refused'
 );
 
--- MESITA-4659: Social shows a handle only when its guest opted in. The guest
--- links a verified Instagram; no choice is recorded yet.
-insert into public.consumer_instagram (consumer_id, instagram_handle, instagram_verified_at)
-values ('00000000-0000-4000-8000-0000000a3219', 'probe.3219', now());
+-- MESITA-8233: a handle the guest saved and shared, even proved, makes them a
+-- Public member like any other, and no answer carries it.
+insert into public.consumer_instagram (consumer_id, instagram_handle, instagram_verified_at, instagram_proved_at, instagram_handle_shown)
+values ('00000000-0000-4000-8000-0000000a3219', 'probe.3219', now(), now(), true);
 select ok(
-  (select bool_and(instagram_handle is null) and count(*) = 5
-     from public.social_place_page('00000000-0000-4000-8000-000000003219', 500))
-    and (select bool_and(instagram_handle is null) and count(*) = 5
-           from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
-  'no choice recorded: feed and person card hide the handle'
-);
-
-update public.consumer_instagram set instagram_handle_shown = true where consumer_id = '00000000-0000-4000-8000-0000000a3219';
-select ok(
-  (select public.consumer_social_level(c) = 'instagram' and public.place_shown_handle(c) = 'probe.3219'
+  (select public.consumer_social_level(c) = 'public' and public.place_shown_handle(c) is null
      from public.consumers c where id = '00000000-0000-4000-8000-0000000a3219'),
-  'opted in without proof: shared, unverified (MESITA-4858)'
+  'a shared, proved handle: the member is Public and the handle is not shown'
 );
-update public.consumer_instagram set instagram_proved_at = now() where consumer_id = '00000000-0000-4000-8000-0000000a3219';
 select ok(
-  (select bool_and(instagram_handle = 'probe.3219')
-     from public.social_place_page('00000000-0000-4000-8000-000000003219', 500))
-    and (select bool_and(instagram_handle = 'probe.3219')
-           from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
-  'opted in: feed and person card show the handle'
+  (select count(*) = 5 and bool_and(instagram_handle is null and avatar_url is null and not instagram)
+     from public.place_activity_history_by('00000000-0000-4000-8000-000000003219', 'viewed', now() - interval '2 hours')),
+  'the person card has no handle, photo or mark'
 );
 
 -- MESITA-4850: private and minors never appear, past events included; a Public

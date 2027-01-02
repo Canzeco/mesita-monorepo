@@ -45,7 +45,7 @@ There is one Share: a tap opens the phone's own share sheet, with a line and a l
 
 **Mesita itself.** Me › Settings › **Share Mesita** sends a line and `https://mesita.ai/`, the site's front door. It names nobody and counts nothing.
 
-**A place.** Share on a place card (Home, Me › Saved, a person's page) or on the place screen sends the place's name and `https://mesita.ai/place/<slug>?s=<share code>` (`shareUrl`, `useSharePlace`). The `?s=` is the sharer's own code, so the opens and the new guests a link brings are counted.
+**A place.** Share on a place card (Home, Me › Saved) or on the place screen sends the place's name and `https://mesita.ai/place/<slug>?s=<share code>` (`shareUrl`, `useSharePlace`). The `?s=` is the sharer's own code, so the opens and the new guests a link brings are counted.
 
 - **On the web** it is the place's own page, read-only. Like, Reserve and Buy Credits open a Get the app window ([A place on the web](../guest-web/place.md)).
 - **In the app** it is the place screen. An Android build opens it straight from the https link; an iPhone opens the web page first, until the iOS build that declares the domain.

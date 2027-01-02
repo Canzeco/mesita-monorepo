@@ -11,9 +11,8 @@
 //   max_tags            the most tags a place saves by hand
 //   max_families        the most families a place saves by hand
 //   max_guest_name_chars   the longest first or last name a guest saves
-//   instagram_photo_gap_minutes  the wait between two "Use my Instagram photo"
 //
-// The last five (MESITA-6925) are the profile edit paths' limits;
+// The last four (MESITA-6925) are the profile edit paths' limits;
 // docs/edition/hand-edits.md lists every hand-edit rule and why the rest stay
 // in code. Each range below bounds what a save may set.
 //
@@ -36,7 +35,6 @@ export type EditionConfig = {
   max_tags: number;
   max_families: number;
   max_guest_name_chars: number;
-  instagram_photo_gap_minutes: number;
 };
 
 /** The place-images bucket takes 8 MB at most, so the setting can only go lower. */
@@ -52,8 +50,6 @@ const TAGS = { min: 1, max: ENRICH_FIELD_LIMITS.tagsPerPlace.max } as const;
 const FAMILIES = { min: 1, max: ENRICH_FIELD_LIMITS.familiesPerPlace.max } as const;
 /** What the sign-up screen allows for a first name. */
 export const GUEST_NAME_CHARS = { min: 10, max: 60 } as const;
-/** Each copy is a paid read; the default is once an hour (MESITA-5342). */
-const INSTAGRAM_PHOTO_GAP_MINUTES = { min: 10, max: 1440 } as const;
 
 /** The ranges a save is refused by, sent with every answer of the section. */
 export const EDITION_LIMITS = {
@@ -63,7 +59,6 @@ export const EDITION_LIMITS = {
   max_tags: TAGS,
   max_families: FAMILIES,
   max_guest_name_chars: GUEST_NAME_CHARS,
-  instagram_photo_gap_minutes: INSTAGRAM_PHOTO_GAP_MINUTES,
 } as const;
 
 /** The integer settings, each read and checked against its range. */
@@ -88,7 +83,6 @@ export const DEFAULT_EDITION_CONFIG: EditionConfig = {
   max_tags: TAGS.max,
   max_families: FAMILIES.max,
   max_guest_name_chars: GUEST_NAME_CHARS.max,
-  instagram_photo_gap_minutes: 60,
 };
 
 const isCategory = (v: unknown): v is ModerationCategory =>

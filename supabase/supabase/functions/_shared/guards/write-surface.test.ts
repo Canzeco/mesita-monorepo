@@ -245,11 +245,8 @@ const ONE_WRITER: Record<string, string> = {
   // Every request write is an RPC now (create MESITA-6168, decide MESITA-6170); only a closed account's rows are deleted here.
   place_verification_requests: "_shared/consumers/delete-history-free.ts",
   consumers: "_shared/consumers/consumer-doc.ts",
-  // MESITA-5507: a guest's Instagram is written with the consumer (consumer_write, one SQL
-  // function), and the photo cooldown stamp is one conditional update in the
-  // same door (MESITA-6597); a closed account's row is deleted by account
-  // deletion (MESITA-6169), the one second writer allowed.
-  consumer_instagram: "_shared/consumers/consumer-doc.ts",
+  // MESITA-8233: nothing saves a guest's Instagram any more; a closed account's rows are deleted here.
+  consumer_instagram: "_shared/consumers/delete-history-free.ts",
   // MESITA-6169: these have no other Edge Function writer; a closed account's rows are deleted here.
   pay_codes: "_shared/consumers/delete-history-free.ts",
   place_requests: "_shared/consumers/delete-history-free.ts",
@@ -296,7 +293,7 @@ const ONE_WRITER: Record<string, string> = {
   platform_stripe_prices: "_shared/pricing/stripe-catalog.ts",
   place_settings: "_shared/places/place-doc.ts",
   loyalty_cards_contracts: "_shared/business/loyalty-cards-contract.ts",
-  consumer_instagram_claims: "_shared/social/instagram-claim-actions.ts",
+  consumer_instagram_claims: "_shared/consumers/delete-history-free.ts",
   // MESITA-7148: every report, sent and answered.
   reports: "_shared/reports/reports.ts",
   // No guest blocks another since MESITA-8234; a closed account still clears its old rows.

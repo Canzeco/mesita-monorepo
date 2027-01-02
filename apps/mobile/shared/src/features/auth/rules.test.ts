@@ -12,7 +12,7 @@ import { BUSINESS_ROUTE_GROUPS, isAppPath, ME_PAGES, WALLET_ME_PAGES, WALLET_ROU
 
 const ANA: Profile = {
   id: "g1", firstName: "Ana", lastName: "López", sex: "female", birthYear: 1990, phone: null,
-  phoneVerified: false, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
+  phoneVerified: false, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, locale: null,
 };
 const at = (patch: Partial<Session>): Session => ({ ...SIGNED_OUT, settled: true, ...patch });
 
@@ -48,7 +48,7 @@ describe("the gate", () => {
 
 test("a profile keeps only what it can read", () => {
   expect(consumerSchema.parse({ id: "g1", first_name: "Ana", birth_year: "1990", new_field: {} })).toMatchObject({
-    id: "g1", firstName: "Ana", birthYear: null, instagramHandle: null, instagramProvedAt: null, instagramFollowers: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, usePhoto: false, instagramPhotoState: null, locale: null,
+    id: "g1", firstName: "Ana", birthYear: null, fullName: null, avatarUrl: null, socialLevel: null, socialLock: null, locale: null,
   });
   expect(consumerSchema.safeParse({ first_name: "Ana" }).success).toBe(false);
 });
@@ -216,6 +216,8 @@ describe("links", () => {
     ["https://mesita.ai/notifications", "/me/notifications"],
     ["https://mesita.ai/onboard", "/sign-in"],
     ["https://mesita.ai/subscribe", "/me"],
+    ["https://mesita.ai/me/instagram", "/me"],
+    ["mesita://me/instagram", "/me"],
     ["https://mesita.ai/subscribe/pro", "/me"],
     ["https://mesita.ai/get-the-app", "/?lens=nearby"],
     ["https://mesita.ai/share", "/me"],

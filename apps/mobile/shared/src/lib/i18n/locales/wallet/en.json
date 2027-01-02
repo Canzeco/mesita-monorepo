@@ -18,9 +18,6 @@
         "update_app": "Update Mesita Wallet to add a card."
       }
     },
-    "instagram": {
-      "why": "If your profile is Public, other guests see your handle and can open your Instagram. If it's Private, they don't."
-    },
     "privacy": {
       "minor": "Profiles of guests under 18 are always private. This can't be changed.",
       "noBirthYear": "Save your year of birth to choose who sees you."

@@ -5,7 +5,6 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
 import { json } from "../core/http.ts";
-import { consumerSelect, foldInstagram } from "../consumers/consumer-instagram.ts";
 import { nonBlank } from "../core/input.ts";
 import { afterNewest, authAccounts, authEmails, personName } from "./people.ts";
 import { readKeyset } from "./read-capped.ts";
@@ -14,7 +13,7 @@ import { monthlyReservationCap, MONTHLY_LIMIT_KEY, readCapOverride } from "../re
 import { DEFAULT_ZONE, zoneMonthStart } from "../core/local-time.ts";
 
 const CONSUMER_SELECT =
-  `id, code, full_name, first_name, last_name, phone, instagram_handle, instagram_verified_at, is_test_guest, reservation_cap_override, deleted_at, created_at`;
+  `id, code, full_name, first_name, last_name, phone, is_test_guest, reservation_cap_override, deleted_at, created_at`;
 
 type ConsumerRaw = {
   id: string;
@@ -23,8 +22,6 @@ type ConsumerRaw = {
   first_name: string | null;
   last_name: string | null;
   phone: string | null;
-  instagram_handle: string | null;
-  instagram_verified_at: string | null;
   is_test_guest: boolean | null;
   reservation_cap_override: number | null;
   deleted_at: string | null;
@@ -40,7 +37,7 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
   try {
     [rows, managed, accounts, used, cap] = await Promise.all([
       readKeyset<ConsumerRaw>((after, limit) => {
-        let q = admin.from("consumers").select(consumerSelect(CONSUMER_SELECT));
+        let q = admin.from("consumers").select(CONSUMER_SELECT);
         if (after) q = q.or(afterNewest(after));
         return q.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit) as unknown as PromiseLike<
           { data: ConsumerRaw[] | null; error: { message: string } | null }
@@ -66,14 +63,13 @@ export async function listConsumers(admin: SupabaseClient): Promise<Response> {
 
   return json({
     ok: true,
-    consumers: rows.map((raw) => foldInstagram(raw, CONSUMER_SELECT)).map((r) => ({
+    consumers: rows.map((r) => ({
       id: r.id,
       name: personName(r),
       code: nonBlank(r.code),
       email: accounts.get(r.id)?.email ?? null,
       signIn: accounts.get(r.id)?.signIn ?? [],
       phone: nonBlank(r.phone),
-      instagram: nonBlank(r.instagram_verified_at) ? nonBlank(r.instagram_handle) : null,
       managesPlaces: places.get(r.id) ?? 0,
       isTest: r.is_test_guest === true,
       // This month, Mexico City's: what the guest used and the most they may,

@@ -14,7 +14,6 @@ Clients never touch the data. Every read and write goes through an Edge Function
 
 - [The two events](the-two-events.md)
 - [Privacy levels](privacy-levels.md)
-- [Instagram, for Social](instagram-for-social.md)
 - [On the place profile](on-the-place-profile.md)
 - [Where the data lives](where-the-data-lives.md)
 - [The functions](the-functions.md)

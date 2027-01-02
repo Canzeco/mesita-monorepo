@@ -13,7 +13,6 @@ export const NUMBER_KEYS = [
   "max_tags",
   "max_families",
   "max_guest_name_chars",
-  "instagram_photo_gap_minutes",
 ] as const;
 export type NumberKey = (typeof NUMBER_KEYS)[number];
 
@@ -40,7 +39,6 @@ export const DEFAULT_CONFIG: EditionConfig = {
   max_tags: 20,
   max_families: 7,
   max_guest_name_chars: 60,
-  instagram_photo_gap_minutes: 60,
 };
 export const DEFAULT_LIMITS: EditionLimits = {
   max_photo_mb: { min: 1, max: 8 },
@@ -49,7 +47,6 @@ export const DEFAULT_LIMITS: EditionLimits = {
   max_tags: { min: 1, max: 20 },
   max_families: { min: 1, max: 7 },
   max_guest_name_chars: { min: 10, max: 60 },
-  instagram_photo_gap_minutes: { min: 10, max: 1440 },
 };
 
 export function coerceConfig(raw: unknown): EditionConfig {

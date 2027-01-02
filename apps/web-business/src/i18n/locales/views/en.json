@@ -4,8 +4,6 @@
     "saved": "{{name}} liked your place",
     "shared": "{{name}} shared your place"
   },
-  "followers_one": "{{n}} follower",
-  "followers_other": "{{n}} followers",
   "empty": "No clicks yet.",
   "emptyLikes": "No likes yet.",
   "emptyFiltered": "Nothing matches this filter.",

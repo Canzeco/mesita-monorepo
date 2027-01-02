@@ -12,7 +12,6 @@ import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { DEFAULT_PLACE_TZ } from "@/generated/shared/lib/place-time";
-import { openExternal } from "@/lib/open-external";
 import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
@@ -23,26 +22,8 @@ import { ExportButton } from "../monitor/export-button";
 import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 
-/** One decimal, no trailing ".0": 1.2, 15, 1.5. */
-const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace(/\.0$/, "");
-
 /** A count, or a dash with none. */
 const n = (v: number | null | undefined) => (v === null || v === undefined ? "—" : count(v));
-
-/** "1.2K", "15", "1.5M": the follower count without its word, for a line. */
-const followersShort = (n: number) => (n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`);
-
-/** "1.2K followers", "1.5M followers"; null with none. */
-function followersLine(n: number, t: BusinessT): string | null {
-  if (n <= 0) return null;
-  const text = followersShort(n);
-  return t("views.followers", { count: n, n: text });
-}
-
-function handleLine(e: ViewEvent, t: BusinessT): string | null {
-  const parts = [e.person.handle ? `@${e.person.handle}` : null, followersLine(e.person.followers, t)].filter(Boolean);
-  return parts.length ? parts.join(" · ") : null;
-}
 
 /** An event's key: what happened, when and who. */
 const eventId = (e: ViewEvent) => `${e.kind}-${e.at}-${e.customer ?? "guest"}`;
@@ -245,17 +226,16 @@ function EngagementRows({ data, t }: { data: PlaceViews; t: BusinessT }) {
 }
 
 /** One event as the web's phone row (MESITA-6550/6551): "#code · when"
- *  under the name, Instagram as a line under it. */
+ *  under the name. */
 function eventRow(e: ViewEvent, i: number, timezone: string, lng: string, t: BusinessT): PhoneRow {
-  const ig = [e.person.handle ? `@${e.person.handle}` : null, e.person.followers > 0 ? followersShort(e.person.followers) : null].filter(Boolean).join(" · ");
   return {
     key: `${i}|${e.kind}|${e.at}`,
-    face: <GuestAvatar photo={e.person.avatarUrl} instagram={e.person.instagram} size={32} />,
+    face: <GuestAvatar photo={e.person.avatarUrl} size={32} />,
     faceWidth: 32,
     name: e.private ? t("views.privateUser") : e.person.name,
     quiet: !e.customer,
     sub: guestLine(e.customer, eventWhen(e, timezone, lng)),
-    lines: [{ label: "Instagram", value: ig || "—" }],
+    lines: [],
   };
 }
 
@@ -284,15 +264,14 @@ function EventSheet({
     queryFn: () => listCustomers(placeId, customer).then((p) => p.rows[0] ?? null),
     enabled: Boolean(customer),
   });
-  const handle = handleLine(event, t);
   const g = guest.data;
   return (
     <DetailSheet
       open
       onClose={onClose}
-      face={<GuestAvatar photo={event.person.avatarUrl} instagram={event.person.instagram} size={40} />}
+      face={<GuestAvatar photo={event.person.avatarUrl} size={40} />}
       title={t(`views.title.${event.kind}`, { name: event.private ? t("views.privateUser") : event.person.name })}
-      sub={[handle, eventWhen(event, timezone, lng)].filter(Boolean).join(" · ")}
+      sub={eventWhen(event, timezone, lng)}
       lines={
         g
           ? [
@@ -306,7 +285,6 @@ function EventSheet({
           : []
       }
       actions={[
-        ...(event.person.handle ? [{ label: `@${event.person.handle}`, icon: "instagram" as const, onPress: () => void openExternal(`https://www.instagram.com/${encodeURIComponent(event.person.handle ?? "")}/`) }] : []),
         ...(customer
           ? [
               { label: "Customer card", icon: "circle-user" as const, onPress: () => onGo(customerHref(placeId, customer)) },
