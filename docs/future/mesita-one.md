@@ -26,7 +26,6 @@ Nothing changed. It got the same phone call for a table.
 | Perk | State |
 | --- | --- |
 | More reservations a month | The reason to buy it. The number was never set |
-| [Bid Credits](../bids/README.md) | Never tied to the plan: no reason to pay |
 | [The MCP connector](mcp-connector.md) | An idea. The guest's own AI assistant finds places, checks credits and books |
 
 ## Why it went
@@ -72,4 +71,4 @@ When Admin shows that guests reach the monthly limit and come back to try again.
 
 ## Where the detail lives
 
-[The reservation cap](../reservations/reservation-cap.md) · [Closing an account](../consumers/closing-an-account.md) · [Bids](../bids/README.md) · [MCP connector](mcp-connector.md).
+[The reservation cap](../reservations/reservation-cap.md) · [Closing an account](../consumers/closing-an-account.md) · [MCP connector](mcp-connector.md).

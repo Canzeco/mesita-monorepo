@@ -6,7 +6,7 @@ The file tree under an app's `src/app` is its route table (Mesita's is `consumer
 
 0. **Every page slides in from the right, and nothing rises from the bottom** (Pato, 2026-12-16, MESITA-7135). A route takes the stack's own push: no route sets `presentation` or `animation`, except the small windows and sign-in, which fade. A full-screen `Sheet` (`components/sheet.tsx`) slides the same way. A small card over the dimmed screen fades. The stock share sheet and Stripe's own sheets are the system's.
 1. **A tab's stack holds what stays under the tab bar.** The tab's screen and the pages browsed with the bar showing (all of Me's pages). A tap on a tab whose stack has pages pushed pops it back to its first page, from that tab or another: Me opens Me, never the Settings page left open (`Bar` in `app/(tabs)/_layout.tsx`). The bar also puts a tab's own page beneath a nested page that a link or a push opened alone, so both the tap and Back reach it (MESITA-7172).
-2. **A task or an object opens above the tabs.** The place screen, a reservation, everything Pay opens (`pay/`: Method, the place lists, the QR, Bid Credits) and every ticket (`tickets/`). They belong to no tab: Back returns to whoever opened them. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Settings › Back returns to Me (MESITA-6724).
+2. **A task or an object opens above the tabs.** The place screen, a reservation, everything Pay opens (`pay/`: Method, the place lists, the QR) and every ticket (`tickets/`). They belong to no tab: Back returns to whoever opened them. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Me › Settings › Back returns to Me (MESITA-6724).
 3. **A folder is one root screen.** Each root folder has its own `_layout.tsx` stack, so the root Stack's screen name exists and its guard applies once to the whole folder (`pay`, `tickets`, `reserve`, sign-in). Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
 4. **A passing choice is a window or a sheet.** Categories and Add card are root routes drawn as a window (a `transparentModal` fading in over the dimmed screen). Location is not one: its two pages, Location and Save an address, carry the drawn header and Back ([Home, Search and the cards](home-search-cards.md)). Smaller choices (a place's More menu, Pick places, a picker) are a `Sheet` inside their screen. A screen that changes another writes to that feature's context, provided at the root: Location writes to `discovery`'s.
 5. **A chip is a search param, never a route.** Home's lens and family chips, the ticket kinds (`?tab=`). So it deep-links and restores.
@@ -59,11 +59,10 @@ consumer/src/app/
     places.tsx                                every place, for Buy Credits (?door=prepay); any other door opens Pay
     code.tsx                                  the guest's QR, and the bill it opens
     methods.tsx  saved-card.tsx               Payment methods
-    bid.tsx  bid-how.tsx                      Bid Credits: send a bid, the live bid; How it works
     gift/[token].tsx                          a gift link
   tickets/
     index.tsx                                 the list, ?tab= picks a filter
-    visit  credit  bid  refund  gift  receipt   one ticket of each kind
+    visit  credit  refund  gift  receipt   one ticket of each kind
     report.tsx                                the place did not take my credits (Feedback, about one ticket)
   place/
     add.tsx  add-place.tsx  add-pay.tsx  add-done.tsx  Add a place, its steps and its Checkout return
@@ -102,8 +101,8 @@ business/src/app/
   business/                                   the Business frame
     index places add google account claim/[placeId]
     join/[id]
-    place/[placeId]/ index profile premier payments/[view] settings/[view] card past-bids customers views likes bookings bills vouchers advances gifts payouts card-payments admin/[view]
-                     bids visits team general onboard  (redirects, old links)
+    place/[placeId]/ index profile premier payments/[view] settings/[view] card customers views likes bookings bills vouchers advances gifts payouts card-payments admin/[view]
+                     visits team general onboard  (redirects, old links)
 ```
 
 A route file is about ten lines: read the params, set screen options, render the feature's screen.

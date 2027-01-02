@@ -49,28 +49,23 @@ export const ADD_PLACE = "/add";
 // Onboard is no tab (MESITA-6353): its four steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments
 // (`onboardGateHref`).
-// Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag: off,
-// no menu row and its page answers 404.
-// Bids is Activity's own sub-page, `past-bids` (MESITA-6781): the live ones on
-// top, the ended ones and their numbers under them. The live page, /bids, was
-// the menu's first row until MESITA-7738; its address redirects there. Inbox is
-// gone: its address opens the place's first page (placeHomeHref).
+// Inbox is gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "card", "google", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "vouchers", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "card", "google", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
  *  MESITA-6781): records, not configuration. One menu row, Activity, and one
  *  page at /places/<id>/activity/<tab>; the bar in its header (SubPageBar,
  *  MESITA-7676) moves between them, as Profile's does (MESITA-7147). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "advances", "bills", "gifts", "money", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
- *  (MESITA-7102): Activity's Bids and money lists. Until then each
+ *  (MESITA-7102): Activity's money lists. Until then each
  *  stays a tab with no mark (MESITA-7634) and shows one "Activate Payments first" panel (MESITA-7228). Customers, Views, Likes
  *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223). */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "money", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "advances", "bills", "gifts", "money", "payouts"];
 
 /** Partner's pages (Pato, 2026-12-30, MESITA-8162): one menu row, Partner, and
  *  one bar over Payments' sub-pages, Card and Google (MESITA-8255). The addresses
@@ -157,7 +152,7 @@ export function adminHref(placeId: string, view: AdminView): string {
 }
 
 /** The page a place opens on: the menu's first row, Activity, on Customers
- *  (MESITA-7738; the live Bids page before, MESITA-6781). */
+ *  (MESITA-7738). */
 export function placeHomeHref(placeId: string): string {
   return placeTabHref(placeId, "customers");
 }
@@ -181,12 +176,11 @@ export function returnUrl(path: string): string {
 }
 
 /** The server's flags a place address depends on (business-identity-get). */
-export type PlaceTabFlags = { bids: boolean; advances?: boolean };
+export type PlaceTabFlags = { advances?: boolean };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`, or
  *  `/places/<id>/activity/<tab>` for Activity's.
- *  THE ONE GUARD (MESITA-5661): `/activity/past-bids` is no tab with
- *  `bids` off (MESITA-6544), nor `/activity/advances` with `special_vouchers`
+ *  THE ONE GUARD (MESITA-5661): `/activity/advances` is no tab with `special_vouchers`
  *  off (MESITA-7762), as any unknown address; no caller checks the
  *  flag again. Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
@@ -197,7 +191,6 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   // Google keeps the address it had as one of Payments' pages (MESITA-8162).
   const onGoogle = parts[3] === "payments" && parts[4] === "google";
   const seg = inActivity ? parts[4] : onGoogle ? "google" : parts[3] === "google" ? undefined : parts[3];
-  if (seg === "past-bids" && !flags.bids) return null;
   if (seg === "advances" && !flags.advances) return null;
   const tab = PLACE_TABS.find((t) => t === seg);
   return tab && MONITOR_TABS.includes(tab) === inActivity ? tab : null;

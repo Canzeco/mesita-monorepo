@@ -14,7 +14,6 @@ const PLACE_TABS = [
   // Visits until MESITA-7750; its old address still opens it.
   "bills",
   "vouchers",
-  "past-bids",
   // What Mesita paid the place ahead (MESITA-7762).
   "advances",
   "gifts",
@@ -47,9 +46,6 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   bills: { label: "Bills", icon: "receipt", line: "bills" },
   // Reads Prepayments (Pato, 2026-12-27, MESITA-8087); the page key stays.
   vouchers: { label: "Prepayments", icon: "ticket", line: "vouchers" },
-  // Activity's Bids, behind the `bids` flag (MESITA-6544): the live ones, the
-  // numbers and the past ones (MESITA-7738).
-  "past-bids": { label: "Bids", icon: "hand-coins", line: "past-bids" },
   // Behind the `special_vouchers` flag (MESITA-7762). Reads Injections (MESITA-8087).
   advances: { label: "Injections", icon: "banknote", line: "advances" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
@@ -90,7 +86,7 @@ export function placeRoot(placeId: string): string {
 }
 
 /** Where a place opens (the web's placeHomeHref): the menu's first row,
- *  Activity, on Customers (MESITA-7738; the live bids before). */
+ *  Activity, on Customers (MESITA-7738). */
 export const HOME_TAB: PlaceTab = "customers";
 
 export function claimHref(placeId: string): string {
@@ -171,32 +167,27 @@ type Menu = { account: MenuRow; switcher: Switcher; rows: MenuRow[] };
  *  they share the period picker. */
 // THE ORDER (Pato, 2026-12-27, MESITA-8087): Customers · Views · Reservations ·
 // Prepayments · Injections · Bills · Gifts · Payouts.
-const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
+const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "likes", "bookings", "vouchers", "advances", "bills", "gifts", "card-payments", "payouts"];
 
 /** The pages that wait for the place to turn payments on for the first time
- *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's Bids
- *  and money lists. Until then each stays a choice in Activity's bar with no
+ *  (MESITA-7102, the web's PAYMENTS_LOCKED_TABS): Activity's
+ *  money lists. Until then each stays a choice in Activity's bar with no
  *  mark (MESITA-7634), and the page shows one "Activate Payments first" panel
  *  (components/set-up-payments.tsx). Customers, Views
  *  and Reservations are open from day one (Pato, 2026-12-17, MESITA-7223).
  *  One-way: Stripe or the credits going off later hides nothing. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "past-bids", "advances", "bills", "gifts", "card-payments", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "advances", "bills", "gifts", "card-payments", "payouts"];
 
 export function isPerformance(tab: PlaceTab | null): boolean {
   return tab !== null && PERFORMANCE_TABS.includes(tab);
 }
 
 /** The sub-pages Activity's bar offers (the web's place-sub-pages, MESITA-7586):
- *  every one from day one, locked or not; Bids and Funding with their flags; Likes is
+ *  every one from day one, locked or not; Injections with its flag; Likes is
  *  Views' own list (MESITA-7474), so no choice of its own; Card
  *  payments, reached by links only, while it is open. */
-export function activityChoices(on: { bids: boolean; advances: boolean }, open: PlaceTab): PlaceTab[] {
-  // Bids after Vouchers, the web's tab row (Pato, 2026-12-21, MESITA-7644).
-  return PERFORMANCE_TABS.filter((k) => {
-    // MESITA-8036: Bids live inside Vouchers.
-    if (k === "past-bids") return false;
-    return k === open || (k !== "card-payments" && k !== "likes" && (k !== "advances" || on.advances));
-  });
+export function activityChoices(on: { advances: boolean }, open: PlaceTab): PlaceTab[] {
+  return PERFORMANCE_TABS.filter((k) => k === open || (k !== "card-payments" && k !== "likes" && (k !== "advances" || on.advances)));
 }
 
 /** A seat's name in the menu (MESITA-6944): product words, English everywhere. */
@@ -211,8 +202,6 @@ export function menuOf(input: {
   connectStripe: boolean;
   /** The unread credit line decision's words, or null (MESITA-5737). */
   creditDot: string | null;
-  /** MESITA-6544: how many bids are live here now; 0 with bids off. */
-  liveBids?: number;
   /** Payments were never turned on here: Payments wears the pink "Activate"
    *  pill (MESITA-6729). */
   locked?: boolean;
@@ -261,11 +250,9 @@ export function menuOf(input: {
     // The web's twin, one list with no titles (Pato, 2026-12-16, MESITA-7177):
     // Activity, one row lit on all of its sub-pages (MESITA-7147); then Profile · Prepaid · Business · Card · Admin.
     rows: [
-      // Activity opens on its first sub-page, Customers, open from day one;
-      // while a bid is live, on Bids, since a bid lives minutes (MESITA-7738).
-      // The row wears their count, never a padlock (Pato, 2026-12-21,
-      // MESITA-7635).
-      { ...lit(input.liveBids ? "vouchers" : "customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META, live: input.liveBids ?? 0 },
+      // Activity opens on its first sub-page, Customers, open from day one,
+      // with no padlock (Pato, 2026-12-21, MESITA-7635).
+      { ...lit("customers", PERFORMANCE_TABS), key: "activity", ...ACTIVITY_META },
       tab("profile"),
       // THE ORDER (Pato, 2026-12-27, MESITA-8091): Activity · Profile ·
       // Prepaid · Business · Card.
@@ -300,9 +287,7 @@ export function titleOf(pathname: string, menu: Menu): string {
   return placeIdOf(pathname) ? menu.switcher.name : "Mesita";
 }
 
-/** The menu button's dot: live bids first, then a row's own news. */
+/** The menu button's dot: a row's own news. */
 export function newsOf(menu: Menu): string | null {
-  const live = menu.rows.find((r) => r.live)?.live;
-  if (live) return `${live} live ${live === 1 ? "bid" : "bids"}`;
   return menu.rows.find((r) => r.dot)?.dot ?? null;
 }

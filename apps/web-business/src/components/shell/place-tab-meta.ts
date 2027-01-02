@@ -12,7 +12,6 @@ import {
   EyeIcon,
   HeartIcon,
   ReceiptIcon,
-  FireIcon,
   GearSixIcon,
   GiftIcon,
   GoogleLogoIcon,
@@ -44,10 +43,6 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // financial"): each bill and how it was paid.
   bills: { get label() { return word("tabs.label.visits"); }, icon: ReceiptIcon },
   vouchers: { get label() { return word("common.label.vouchers"); }, icon: TicketIcon },
-  // Activity's Bids (MESITA-6544): guests offer to pay now for credits; the
-  // live ones, the numbers and the ended ones (MESITA-7738). A fire (Pato,
-  // 2026-12-19, MESITA-7465: "bids use a fire or something"; it was a hand of coins).
-  "past-bids": { get label() { return word("tabs.label.bids"); }, icon: FireIcon },
   // What Mesita paid the place ahead for a Mesita Capital purchase (Pato, MESITA-7762).
   advances: { get label() { return word("advances.label.advances"); }, icon: HandCoinsIcon },
   gifts: { get label() { return word("common.label.gifts"); }, icon: GiftIcon },

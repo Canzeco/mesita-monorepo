@@ -27,8 +27,7 @@ const TABS: { kind: PlaceTicketTab; label: string; icon: IconName }[] = [
  *  on Me › Tickets' own tabs (PageTabs), with no heading over them (Pato,
  *  2026-12-28: the word "Tickets" there is redundant). Bills reads
  *  consumer-visits-list (newest 50, Load more for the next 50, MESITA-4595)
- *  and keeps this place's; the rest is the wallet. A place's bids are in Me ›
- *  Tickets alone (MESITA-8099). */
+ *  and keeps this place's; the rest is the wallet. */
 export function Tickets({ card, gifts, refunds, now, go }: { card: LoyaltyCard; gifts: WalletGift[]; refunds: PlaceTicketRow[]; now: number; go: (path: string) => void }) {
   const t = useT();
   const [kind, setKind] = useState<PlaceTicketTab>("vouchers");

@@ -52,7 +52,7 @@ const PAYEE = "acct_1TestPayee7767";
 
 const ALL_ON: PaymentSettings = {
   stripe_payments: true, prepayments: true, loyalty_cards: true, cash_payments: true,
-  voucher_200: true, voucher_1000: true, voucher_5000: true, bids: true,
+  voucher_200: true, voucher_1000: true, voucher_5000: true,
 };
 const ACCOUNT: AccountRow = {
   place_id: PLACE, stripe_account_id: "acct_place", livemode: false, account_country: "MX", charges_enabled: true,
@@ -154,7 +154,7 @@ Deno.test("collect_fee x collect_special_share: a Special charge follows the sha
   for (const [fee, share, special, standard] of cases) {
     const config = { collect_fee: fee, collect_special_share: share };
     for (const k of SPECIAL_VOUCHER_KEYS) assertEquals(collectSwitchFor(k, config), special, `${k} fee=${fee} share=${share}`);
-    for (const k of [...STANDARD_VOUCHER_KEYS, "bid", null, undefined, "voucher_welcome"]) {
+    for (const k of [...STANDARD_VOUCHER_KEYS, null, undefined, "voucher_welcome"]) {
       assertEquals(collectSwitchFor(k, config), standard, `${k} fee=${fee} share=${share}`);
     }
   }
@@ -393,7 +393,7 @@ Deno.test("a guest's Special rows carry no count while an open advance was paid 
 });
 
 Deno.test("reads without the marker: Special rows leave lists, a held credit line keeps a key the client knows, a Business row says its kind only when Special", () => {
-  const rows = [{ id: "a", voucher: "voucher_200" }, { id: "b", voucher: "special_small" }, { id: "c", voucher: "bid" }, { id: "d", voucher: null }];
+  const rows = [{ id: "a", voucher: "voucher_200" }, { id: "b", voucher: "special_small" }, { id: "c", voucher: "voucher_5000" }, { id: "d", voucher: null }];
   assertEquals(withoutSpecial(rows, false).map((r) => r.id), ["a", "c", "d"]);
   assertEquals(withoutSpecial(rows, true).map((r) => r.id), ["a", "b", "c", "d"]);
   // A list with no Special row is the same list either way.
@@ -403,7 +403,6 @@ Deno.test("reads without the marker: Special rows leave lists, a held credit lin
   assertEquals(lineVoucher("voucher_200", false), { voucher: "voucher_200" });
   assertEquals(lineVoucher("voucher_200", true), { voucher: "voucher_200" });
   assertEquals(lineVoucher(undefined, true), { voucher: null });
-  assertEquals(lineVoucher("bid", false), { voucher: "bid" });
   assertEquals(lineVoucher("special_small", false), { voucher: "voucher_200" });
   assertEquals(lineVoucher("special_big", false), { voucher: "voucher_5000" });
   assertEquals(lineVoucher("special_big", true), { voucher: "special_big", voucher_kind: "special" });
@@ -423,14 +422,13 @@ Deno.test("reads without the marker: Special rows leave lists, a held credit lin
 
 // ── The kind helper ────────────────────────────────────────────────────────
 
-Deno.test("voucherKindOf: Standard, Special or Bid; anything else is Standard, as every key before Special was", () => {
+Deno.test("voucherKindOf: Standard or Special; anything else is Standard, as every key before Special was", () => {
   assertEquals(MONEY_VOUCHER_KEYS, [...STANDARD_VOUCHER_KEYS, ...SPECIAL_VOUCHER_KEYS]);
   assertEquals(STANDARD_VOUCHER_KEYS.map(voucherKindOf), ["standard", "standard", "standard"]);
   assertEquals(SPECIAL_VOUCHER_KEYS.map(voucherKindOf), ["special", "special"]);
-  assertEquals(voucherKindOf("bid"), "bid");
   for (const k of [null, undefined, "", "voucher_welcome", "SPECIAL_SMALL", "special", "special_medium"]) assertEquals(voucherKindOf(k), "standard", String(k));
   assertEquals([isSpecialVoucher("special_big"), isSpecialVoucher("voucher_5000"), isSpecialVoucher(null)], [true, false, false]);
-  assertEquals([isStandardVoucher("voucher_200"), isStandardVoucher("special_small"), isStandardVoucher("bid"), isStandardVoucher("voucher_welcome")], [true, false, false, false]);
+  assertEquals([isStandardVoucher("voucher_200"), isStandardVoucher("special_small"), isStandardVoucher("voucher_welcome")], [true, false, false]);
   // Every key on the catalog has a line, and only the Big-priced ones ask for 3-D Secure.
   for (const k of MONEY_VOUCHER_KEYS) assert(VOUCHER_CATALOG[k].price_cents > 0, k);
   assertEquals(Object.keys(allLines("mxn")), [...MONEY_VOUCHER_KEYS]);

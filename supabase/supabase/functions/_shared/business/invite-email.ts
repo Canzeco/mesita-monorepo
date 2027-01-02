@@ -28,7 +28,7 @@ const INVITE_EMAIL_TEXTS: Record<EmailLanguage, Texts> = {
     subject: (v) => `${v.inviter} invited you to ${v.place} on Mesita`,
     role: { editor: "Editor", viewer: "Viewer" },
     does: {
-      editor: "You'll edit the place's profile, see its customers and accept bids.",
+      editor: "You'll edit the place's profile and see its customers.",
       viewer: "You'll see the place's profile, views and bills.",
     },
     invited: (v) => `${v.inviter} added you to ${v.place} as ${v.role === "Editor" ? "an" : "a"} ${v.role}.`,

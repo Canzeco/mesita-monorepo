@@ -79,9 +79,8 @@ const RANKING_FAQS: readonly Faq[] = [
       <>
         <Formula>Commerce = 1 + Commerce Factor × commerce points</Formula>
         <p>
-          A place earns one point for each thing it offers: Pay Bill, the Small voucher, the Big voucher and Bids, so 0
-          to 4. Bids count only while Bids are switched on for guests. At a factor of 10, one point is × 11 and four are
-          × 41. A place that offers nothing is always × 1.
+          A place earns one point for each thing it offers: Pay Bill, the Small voucher and the Big voucher, so 0 to
+          3. At a factor of 10, one point is × 11 and three are × 31. A place that offers nothing is always × 1.
         </p>
       </>
     ),

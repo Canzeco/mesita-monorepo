@@ -169,7 +169,7 @@ export function withVisitRefs<R extends { id?: unknown; payload?: unknown }>(
 }
 
 /** Pure (MESITA-7726): the Vouchers rows with each one's kind beside its key,
- *  `voucher_kind`: standard | special | bid (voucherKindOf, the one test).
+ *  `voucher_kind`: standard | special (voucherKindOf, the one test).
  *  Added only for a client that asked for Special while the gate is on, so
  *  every other caller reads the rows as they were. */
 export function withVoucherKind<R extends { payload?: unknown }>(rows: R[]): R[] {

@@ -13,7 +13,7 @@ A **state** is a value Mesita owns and can change. Operators read a place's stat
   - **Owner** — **Unclaimed · Claim pending · Owned**.
   - **Premier** — **Free · Premier**.
   - **Commerce** — **None · Setup · Selling · Blocked**.
-  - **A product** (Pay Bill, Card pay, Small voucher, Big voucher, Bids) — **Off · Stopped · On**. Off: the owner's switch. Stopped: switched on, and something else stops it. On: a guest can use it now.
+  - **A product** (Pay Bill, Card pay, Small voucher, Big voucher) — **Off · Stopped · On**. Off: the owner's switch. Stopped: switched on, and something else stops it. On: a guest can use it now.
 - **One vocabulary** — the admin console says these same words (MESITA-7698); it read Building · Pulsing · Rebuilding · Built · Disabled until then. Both consoles read them from `place-boxes.ts` (`PLACE_WORD`, `PROFILE_WORD`, `BUILD_RUNNING`, `PLACE_VERB`), never retyped. Stored names, wire keys and Edge Function names keep theirs: `places.status` `building` · `active` · `paused` · `archived`, the search keys `building` · `pulsing` · `enriching` · `enriched` · `disabled` · `deleted` (`GENERAL_STATE_FACTS`, `apps/web-admin/src/lib/state-vocabulary.ts`), the trigger `pulsing_off_disables_the_place`, the doors `admin-place-listed-set` and `business-place-listed-set`.
 - **Show · Hide** — the two staff buttons that move a place between Live and Hidden, in Special actions and on Multiple Places. They read Enable and Disable until MESITA-7698 (decision: a button says what it does to the state it writes).
 - **Build running** — a build runs on a place that is already live: the Build life cycle's Running, said where one word stands for the whole place.

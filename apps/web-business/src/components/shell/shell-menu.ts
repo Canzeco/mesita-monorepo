@@ -21,7 +21,7 @@ export type ShellPlace = {
 export type ShellPerson = { name: string | null; email: string | null; photo?: string | null };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
-export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number; };
+export type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; };
 
 /** The Places row: the current place, or plain Places without one. */
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean; };

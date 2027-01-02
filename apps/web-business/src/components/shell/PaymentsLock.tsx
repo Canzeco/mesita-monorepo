@@ -1,7 +1,7 @@
 "use client";
 
 // The lock (MESITA-7102; MESITA-7223, Pato 2026-12-17: Activity is open, only
-// its money lists and bids wait). Until the place turns payments on for the
+// its money lists wait). Until the place turns payments on for the
 // first time, the pages in PAYMENTS_LOCKED_TABS show this one panel, linking
 // Commerce, never an empty table. One-way: Stripe or the credits going off
 // later hides nothing, since these pages are the place's record of what it

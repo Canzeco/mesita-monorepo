@@ -22,7 +22,7 @@ The phone sends its locale from `registerPush` (`apps/mobile/shared/src/lib/push
 
 ## Pushes
 
-**The sentences** live in `_shared/notifications/push-text.ts`: one flat catalog per language (`PUSH_TEXT`), with exactly English's keys, read by `pushText(locale, key, values)`. They cover reservations, credit arriving and its bonus, a paid bill, and the bid pushes a place's team receives. A push about a place carries the place's name as its title, never translated. A key ending in `.unnamed` is the body when the name is missing and the title is "Mesita". Slots are filled by the caller: `{amount}`, `{bonus}` and `{credit}` with `moneyLabel`'s text (MX$ or US$ in front), `{date}` written in the device's language (`dateLocale` in `_shared/core/money-label.ts`). The bonus sentence names its wait in words, so it must change if the credit flow's bonus delay changes. `check-glossary` reads this file beside the apps' catalogs.
+**The sentences** live in `_shared/notifications/push-text.ts`: one flat catalog per language (`PUSH_TEXT`), with exactly English's keys, read by `pushText(locale, key, values)`. They cover reservations, credit arriving and its bonus, and a paid bill. A push about a place carries the place's name as its title, never translated. A key ending in `.unnamed` is the body when the name is missing and the title is "Mesita". Slots are filled by the caller: `{amount}`, `{bonus}` and `{credit}` with `moneyLabel`'s text (MX$ or US$ in front), `{date}` written in the device's language (`dateLocale` in `_shared/core/money-label.ts`). The bonus sentence names its wait in words, so it must change if the credit flow's bonus delay changes. `check-glossary` reads this file beside the apps' catalogs.
 
 **The language of each push.** The one sender is `_shared/notifications/push.ts`. For each device:
 
@@ -31,7 +31,7 @@ The phone sends its locale from `registerPush` (`apps/mobile/shared/src/lib/push
 3. Else the device's own `consumer_push_tokens.locale`.
 4. Else English.
 
-This is `pickPushLocale`. The message is built once per language, and one Expo request carries every device's copy, so two phones of one guest can read two languages. Pushes to many members at once (a place's team, for bids in `_shared/wallet/bid-team-push.ts`) read every member's saved locale together through `membersLanguages`. The rows in Me › Notifications are not built here: each app builds them from the row's payload in its own catalog.
+This is `pickPushLocale`. The message is built once per language, and one Expo request carries every device's copy, so two phones of one guest can read two languages. The rows in Me › Notifications are not built here: each app builds them from the row's payload in its own catalog.
 
 ## Legal lines from config
 

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 // (MESITA-5868). Every cell says what its number means in one quiet line
 // (MESITA-7470, Pato: "always a short explanation explaining what each means").
 
-/** `ink` (MESITA-6544, Bids): green for money the place received. */
+/** `ink` (MESITA-6544): green for money the place received. */
 type AnalyticsRow = [label: string, value: string, note: string, ink?: "green" | "red"];
 /** Exactly four, so every Monitor page reads the same. */
 export type FourNumbers = [AnalyticsRow, AnalyticsRow, AnalyticsRow, AnalyticsRow];

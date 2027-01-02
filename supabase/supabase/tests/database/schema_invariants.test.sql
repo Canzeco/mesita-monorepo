@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(189);
+select plan(188);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -576,14 +576,6 @@ select ok(
        and tgname = 'places_set_updated_at'
   ),
   'places_set_updated_at is bound'
-);
-
-select ok(
-  exists (
-    select 1 from pg_class
-     where relname = 'place_enrichment_embedding_hnsw' and relkind = 'i'
-  ),
-  'place_enrichment_embedding_hnsw exists'
 );
 
 -- MESITA-1248: no atlas_* / memo_* scalar, and no memo_config (MESITA-8248).

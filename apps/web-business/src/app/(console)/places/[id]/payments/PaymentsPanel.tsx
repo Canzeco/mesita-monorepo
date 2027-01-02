@@ -9,8 +9,7 @@
 //              switch: MESITA-7661; the server refuses Off, MESITA-7557), Small
 //              Voucher (`voucher_200`), Medium Voucher (`voucher_1000`), Big
 //              Voucher (`voucher_5000`), each
-//              with a Paused pill while On and not selling, and Bid Credits
-//              (`bids`; no row while the bids flag is off). Why a switch is
+//              with a Paused pill while On and not selling. Why a switch is
 //              locked or vouchers are not selling sits above the table.
 //              Special Small and Special Big (MESITA-7726) sit after Big, only
 //              when the server sent `special` with offers and the place has a
@@ -32,12 +31,11 @@
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome never turns it back by
 // assumption: the page refetches what the server holds and retries at most
-// once (lib/offers-switch saveSwitch). Off asks first, except Bid (it stops
-// new bids only). A guest's credit is the place's debt: a voucher Off stops
+// once (lib/offers-switch saveSwitch). Off asks first. A guest's credit is the place's debt: a voucher Off stops
 // new credit, never what guests hold. The owner and Mesita staff change
 // these; the server refuses anyone else and repeats each rule.
 // THE WORDS (MESITA-5825): explanations read from the `offers` catalog;
-// product names (Bill, the vouchers, Bid, Stripe) and buttons stay English.
+// product names (Bill, the vouchers, Stripe) and buttons stay English.
 
 import { useRef, useState } from "react";
 import { TestBand } from "@mesita/place-profile";
@@ -75,11 +73,10 @@ const OFFER_ROWS: OfferRow[] = [
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** Every switch on this page: the three vouchers and Bid (`bids`). Pay Bill
+/** Every switch on this page: the three vouchers. Pay Bill
  *  (`cash_payments`, the row's key) is always on and has none (MESITA-7661). */
 const PAY_BILL_KEY = "cash_payments" as const;
-const BIDS_KEY = "bids" as const;
-type SwitchKey = OfferKey | typeof BIDS_KEY;
+type SwitchKey = OfferKey;
 
 /** The voucher rows, priced from the server's catalog. Shared with the steps view. */
 function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof useT>) {
@@ -111,12 +108,9 @@ function voucherSwitchRows(initial: PlacePayments, t: ReturnType<typeof useT>) {
 export function PaymentsPanel({
   placeId,
   initial,
-  bids = false,
 }: {
   placeId: string;
   initial: PlacePayments;
-  /** The `bids` flag (MESITA-6544): the Bid row. */
-  bids?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -168,7 +162,6 @@ export function PaymentsPanel({
   // Pay Bill has no owner switch (MESITA-7661); only Mesita's own
   // (`admin_pay_off`) stops it, and the page says so.
   const payBill = payBillSwitch(settings);
-  const bidsOn = settings[BIDS_KEY] !== false;
   const rates = initial.fee_rates;
 
   /** One switch: one key a call (MESITA-5134). */
@@ -193,7 +186,7 @@ export function PaymentsPanel({
       {text}
     </Link>
   );
-  const toggle = (key: SwitchKey, on: boolean, ask = true) => () => (on && ask ? setAskingOff(key) : void setOffer(key, !on));
+  const toggle = (key: SwitchKey, on: boolean) => () => (on ? setAskingOff(key) : void setOffer(key, !on));
 
   const rows: SwitchRow[] = [
     {
@@ -226,23 +219,6 @@ export function PaymentsPanel({
     }),
     // MESITA-7726: Special after Big; none with the gate off.
     ...specialSwitchRows(special, initial.currency ?? "MXN", t),
-    // Bid Credits: no row at all while the bids flag is off (out of the MVP, MESITA-8235).
-    ...(bids
-      ? [
-          {
-            key: BIDS_KEY,
-            kind: "bid" as const,
-            name: PAYMENT_NAMES.bid,
-            explanation: t(initial.fee_charged ? "offers.explainBid" : "offers.explainBidNoFee"),
-            feeBps: rates?.bid_bps ?? null,
-            on: bidsOn,
-            locked: pending,
-            saving: busy === BIDS_KEY,
-            // Off needs no confirm: it stops new bids only (MESITA-6544).
-            onToggle: toggle(BIDS_KEY, bidsOn, false),
-          },
-        ]
-      : []),
   ];
 
   // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.
@@ -273,7 +249,7 @@ export function PaymentsPanel({
     );
   }
 
-  const offName = OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? PAYMENT_NAMES.bid;
+  const offName = OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "";
 
   return (
     <>

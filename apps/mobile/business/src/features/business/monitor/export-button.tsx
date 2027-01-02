@@ -49,7 +49,7 @@ export function ExportButton({
 }
 
 /** The button itself: `build` reads the rows and answers the file's text. */
-export function ExportFile({ name, build }: { name: string; build: () => Promise<string> }) {
+function ExportFile({ name, build }: { name: string; build: () => Promise<string> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!CAN_SHARE) return null;

@@ -228,8 +228,7 @@ export function validateMoneyChanges(sent: unknown): MoneyChanges {
 }
 
 /** What the console shows and cannot change (MESITA-7322): the money
- *  switches that move only by a migration, the two purchase caps, and how
- *  many guests asked to hear when Bids opens. Every piece is read on its own
+ *  switches that move only by a migration, and the two purchase caps. Every piece is read on its own
  *  and a piece that cannot be read is null: the status never fails the read
  *  of the section. */
 export type MoneyStatus = {

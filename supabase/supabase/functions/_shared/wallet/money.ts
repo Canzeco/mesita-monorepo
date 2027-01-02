@@ -1,14 +1,12 @@
 // Money constants and arithmetic (MESITA-3302). Server only: clients never
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
-// Mesita's fee is 5% of what the guest pays on a voucher and on the price of
-// an accepted bid: one rate (a bid's was 10% until MESITA-7647)
-// (MESITA_FEE_BPS_VOUCHER / MESITA_FEE_BPS_BID; Pato, 2026-12-11, MESITA-6699
+// Mesita's fee is 5% of what the guest pays on a voucher
+// (MESITA_FEE_BPS_VOUCHER; Pato, 2026-12-11, MESITA-6699
 // / MESITA-6725). A bill carries none: no card pays one (MESITA-8096). Each
 // row records its fee when it
 // opens (application_fee_cents; a voucher's computed in fee.ts alone,
-// voucherFeeCents, MESITA-5610; a bid's by its SQL
-// twin). The fee is taken AT THE CHARGE, never billed later (Pato,
+// voucherFeeCents, MESITA-5610). The fee is taken AT THE CHARGE, never billed later (Pato,
 // 2026-12-13, MESITA-6768): the guest's charge on the place's account
 // carries it as Stripe's application_fee_amount, so the place receives the
 // price less the fee; Stripe's card fee is paid by the account's payer
@@ -25,13 +23,6 @@ import { type MoneyVoucherKey, SPECIAL_PRICE_OF, type SpecialVoucherKey, type St
  *  (MESITA-6768). Changing it is a PR, never a knob; cashback_defaults'
  *  voucher fee column holds the same number under a CHECK. */
 export const MESITA_FEE_BPS_VOUCHER = 500;
-
-/** Mesita's fee on a bid, in basis points: 5% of what the guest paid, the
- *  same rate as a voucher (Pato, 2026-12-21, MESITA-7647:
- *  "the fees must always be 5%, no matter what, even on bids"; it was 10%).
- *  Taken at the charge (MESITA-6768, wallet/bid-charge.ts).
- *  wallet_bid_accept_open writes the same number. */
-export const MESITA_FEE_BPS_BID = 500;
 
 /** The fallback currency when a place's is unknown. Each place's own is
  *  places.currency, set from its country (MESITA-3913). */
@@ -101,12 +92,6 @@ export function bps(cents: number, rateBps: number): number {
  *  unlocks after three hours"), so buying at the table never unlocks the
  *  bonus at once. */
 export const BONUS_WAIT_SEC = 3 * 60 * 60;
-
-/** The bonus wait of a won bid: 3 hours after the charge, the same as a
- *  voucher's (Pato, 2026-12-22, MESITA-7662: "credits now, bonus later"; it
- *  was 1 hour, MESITA-6760). A guest with the bill already in hand has no
- *  reason to bid to cut it. */
-export const BID_BONUS_WAIT_SEC = BONUS_WAIT_SEC;
 
 // ── Special vouchers' configuration (MESITA-7718) ──────────────────────────
 

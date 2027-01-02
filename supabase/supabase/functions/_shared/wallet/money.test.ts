@@ -2,7 +2,7 @@
 // down. Money, so pinned.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { bps, MESITA_FEE_BPS_BID, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
+import { bps, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
 
 Deno.test("bps rounds down to the cent", () => {
   assertEquals(bps(999_99, 500), 4999);
@@ -11,9 +11,8 @@ Deno.test("bps rounds down to the cent", () => {
   assertEquals(bps(0, 500), 0);
 });
 
-Deno.test("Mesita's fee: 5% on vouchers and bids, none on a bill, one rate (MESITA-6725, MESITA-7647)", () => {
+Deno.test("Mesita's fee: 5% on vouchers, none on a bill (MESITA-6725, MESITA-7647)", () => {
   assertEquals(MESITA_FEE_BPS_VOUCHER, 500);
-  assertEquals(MESITA_FEE_BPS_BID, 500);
 });
 
 Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one package)", () => {
@@ -73,7 +72,6 @@ Deno.test("the fallback catalog is the package's seed: 5% cashback, 5 · 10 · 2
   // Smalls (10 × MX$10 < MX$400).
   assertEquals(OFFER_PACKAGE.returning_bps <= OFFER_PACKAGE.small_bonus_bps, true);
   assertEquals(voucherBonusCents("voucher_5000") > 10 * voucherBonusCents("voucher_200"), true);
-  // No fixed voucher pays more than the smaller bid (+30%, bid_config.small_bonus_bps).
   assertEquals(Math.max(OFFER_PACKAGE.small_bonus_bps, OFFER_PACKAGE.medium_bonus_bps, OFFER_PACKAGE.big_bonus_bps) <= 3000, true);
 });
 

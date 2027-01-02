@@ -58,7 +58,7 @@ export const HISTORY = [
   ["wallet_loyalty_cards", "consumer_id"],
   ["wallet_payments", "consumer_id"],
   ["wallet_purchases", "consumer_id"],
-  // MESITA-6542: a guest's bids; a won one is a purchase.
+  // Bid Credits is deleted (MESITA-8242); its empty table still points here.
   ["wallet_bids", "consumer_id"],
   // MESITA-7129: the person Mesita pays. Money may still be owed or on its way
   // to their bank, so their record at Stripe stays too.

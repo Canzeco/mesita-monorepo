@@ -40,15 +40,13 @@
 // MESITA-5727: "Is this your guest?" is asked on every checkout
 // (service-bill-get); no place switch decides it.
 //
-// MESITA-6542: `bids` (Payments › Bids) is a plain switch: whether the place
-// takes guest bids, default On, no gate to turn it On.
 //
 // MESITA-8097: the colour of the place's card is saved here too, on the same
 // page and by the same people: { place_id, card_color } with a key of
 // CARD_COLORS, alone in its call. Answers { ok: true, card_color }; any other
 // value is 400 unknown_color and writes nothing.
 //
-// Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|bids, enabled: boolean }
+// Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch (also the retired loyalty_cards and
 //         prepayments) | invalid }

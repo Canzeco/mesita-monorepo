@@ -16,7 +16,7 @@ import { getNotifications, NOTIFICATION_EVENTS, saveNotifications, type Notifica
 
 // NOTIFICATIONS (MESITA-6552; on Account since MESITA-7660, Pato 2026-12-22:
 // they are the person's, like language; they sat under each place's team
-// before): "On this phone", one switch per event: New bid · Voucher sold ·
+// before): "On this phone", one switch per event: Voucher sold ·
 // Table request · Payout, each with the line of what it tells you. One set for
 // every place you are on. The server still keeps them a seat (place_members.
 // notify, read by business-place-get, written by business-notifications-set):
@@ -31,7 +31,6 @@ import { getNotifications, NOTIFICATION_EVENTS, saveNotifications, type Notifica
 // permission is not read.
 
 const LABEL: Record<NotificationEvent, string> = {
-  new_bid: "New bid",
   voucher_sold: "Voucher sold",
   table_request: "Table request",
   payout: "Payout",

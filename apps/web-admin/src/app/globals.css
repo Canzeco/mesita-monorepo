@@ -34,10 +34,6 @@
   --ds-on-special-credits: #0a0a0a;
   --ds-special-credits-wash: #f6e7bf;
   --ds-special-credits-ink: #5c4407;
-  --ds-bid-credits: #2563eb;
-  --ds-on-bid-credits: #ffffff;
-  --ds-bid-credits-wash: #c7dbff;
-  --ds-bid-credits-ink: #1e3a8a;
   --ds-place-card-pink: var(--ds-pink-100);
   --ds-place-card-peach: #fde9d6;
   --ds-place-card-yellow: #fbf1cf;
@@ -82,7 +78,7 @@
   --ds-map-pin-offer: var(--ds-gift-credits-ink);
   --ds-map-pin-selected: var(--ds-tint);
   --ds-map-pin-label-off: var(--ds-muted);
-  --ds-map-you: var(--ds-bid-credits);
+  --ds-map-you: #2563eb;
   --ds-mark-apple: #000000;
   --ds-mark-google-blue: #4285f4;
   --ds-mark-google-red: #ea4335;
@@ -229,10 +225,6 @@
   --color-ds-on-special-credits: var(--ds-on-special-credits);
   --color-ds-special-credits-wash: var(--ds-special-credits-wash);
   --color-ds-special-credits-ink: var(--ds-special-credits-ink);
-  --color-ds-bid-credits: var(--ds-bid-credits);
-  --color-ds-on-bid-credits: var(--ds-on-bid-credits);
-  --color-ds-bid-credits-wash: var(--ds-bid-credits-wash);
-  --color-ds-bid-credits-ink: var(--ds-bid-credits-ink);
   --color-ds-place-card-pink: var(--ds-place-card-pink);
   --color-ds-place-card-peach: var(--ds-place-card-peach);
   --color-ds-place-card-yellow: var(--ds-place-card-yellow);
@@ -407,9 +399,6 @@
   /* Paying at the table: the bill of a visit that is happening now. The Pay Bill tile, its modal and the Pay button on a place row: black with white words, and a white circle behind the QR on the tile (MESITA-6548; sky blue before). (19.8:1) */
   --action-pay-bill: #0a0a0a;
   --action-pay-bill-foreground: #ffffff;
-  /* Bidding for credits: a guest names an amount and the places that want it answer with a bonus. The Bid choice inside Buy Credits, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's. (5.17:1) */
-  --action-bid-credits: #2563eb;
-  --action-bid-credits-foreground: #ffffff;
   /* Booking a table for later. The Reserve button and the reservation pickers. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
   --action-reserve: #da3743;
   --action-reserve-foreground: #ffffff;

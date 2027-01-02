@@ -25,10 +25,9 @@ They open the site from a search, a link or a QR code, with no account. The site
 
 - **Reserve**
 - **Buy Bonus**
-- **Bid Bonus**
 - **Add to Wallet**, which adds the place to the guest's [Mesita Wallet](../mobile-app/two-apps.md)
 
-The first three are the place's buttons on Mesita today ([A place on the web](../guest-web/place.md)). Each shows only when the place really offers it.
+The first two are the place's buttons on Mesita today ([A place on the web](../guest-web/place.md)). Each shows only when the place really offers it.
 
 ### Mesita
 
@@ -47,7 +46,7 @@ Both payments would sit on one page, with everything else a place pays Mesita: [
 
 - **The profile**, edited in Mesita Business ([Profile](../business-app/profile.md)).
 - **Each place's public page on mesita.ai** ([Guest web](../guest-web/README.md)). It is Mesita's page about the place, inside Mesita's site, with other places one tap away. This would be the place's own site, with no other place on it.
-- **Reserve, Buy Bonus and Bid Bonus** on that page and in the app.
+- **Reserve and Buy Bonus** on that page and in the app.
 
 ## What is missing
 
@@ -55,7 +54,7 @@ Both payments would sit on one page, with everything else a place pays Mesita: [
 - Searching for, buying and connecting a domain inside Mesita Business, and renewing it.
 - The "Powered by Mesita" line and the payment that removes it.
 - Add to Wallet on that site. Mesita Wallet and its list of the guest's places are built ([My places](../functions/my-places.md)).
-- Reserve and the two bonus buttons working for a guest on a site that is not mesita.ai.
+- Reserve and Buy Bonus working for a guest on a site that is not mesita.ai.
 
 ## Why it waits
 

@@ -36,7 +36,6 @@ const REFUSALS: Record<string, [number, string]> = {
   not_signed: [409, "This Partner account was never signed, so there is nothing to end"],
   purchase_in_flight: [409, "A guest's payment is still going through. Try again in a few minutes"],
   bill_in_flight: [409, "A guest is paying a bill. Try again when it is done"],
-  bid_in_flight: [409, "A bid's card is being charged. Try again in a minute"],
   other_currency: [409, "Guests hold credit here in another currency. Ask Mesita"],
   amount_changed: [409, "The amount changed. Check it and confirm again"],
 };
@@ -64,7 +63,6 @@ type CommerceView = {
   guests: number;
   signed: boolean;
   gifts: number;
-  bids: number;
   /** What makes an end wait, or null. */
   in_flight: string | null;
   /** Whether there is anything to end: open, and signed or holding credit. */
@@ -89,7 +87,6 @@ function commerceView(raw: Record<string, unknown>): CommerceView {
     guests: Number(raw.guests ?? 0),
     signed: raw.signed === true,
     gifts: Number(raw.gifts ?? 0),
-    bids: Number(raw.bids ?? 0),
     in_flight: text(raw.in_flight),
     can_end: status === "open" && (raw.signed === true || owed > 0),
     terminated_at: text(raw.terminated_at),

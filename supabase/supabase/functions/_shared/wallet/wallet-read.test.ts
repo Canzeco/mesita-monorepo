@@ -127,7 +127,6 @@ Deno.test("an uncredited purchase reaches Tickets: Processing while open or neve
     p("old_failed", "failed", { created_at: ago(FAILED_PURCHASE_SHOWN_MS + 1) }),
     p("paid", "paid", { paid_at: ago(1) }),
     p("refunded", "refunded", { paid_at: ago(1) }),
-    p("bid", "open", { voucher: "bid" }),
   ], now);
   assertEquals(out.map((t) => [t.purchase_id, t.ticket_status]), [
     ["open", "processing"],

@@ -8,14 +8,13 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 - **Available · Pending** — a guest's balance at a place: what can be spent now, and the bonus still on its way.
 - **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). Each is a card on the phone's **Wallet** tab.
 - **Card** — the place's card in the guest's phone app (`/wallet/place/<id>`): the guest's credits there, the bonuses still to land and the place's tickets. The Wallet tab holds them all in one stack. It shows no stamps (MESITA-8099).
-- **bonus** — the credit added on top of what the guest paid, in percent. Only a prepayment earns one: it lands 3 hours after a voucher is paid or a bid is accepted, and reads Pending until then. Paying a bill earns none.
+- **bonus** — the credit added on top of what the guest paid, in percent. Only a prepayment earns one: it lands 3 hours after a voucher is paid, and reads Pending until then. Paying a bill earns none.
 
 ## Getting credits
 
 - **Voucher** — one product a guest buys ahead: pay a price, get that much credit now and the bonus 3 hours later. Three are on sale, the same at every place: **Small** (MX\$200, +5%), **Medium** (MX\$500, +10%) and **Big** (MX\$2,000, +20%), up to five of each in one purchase. Stored keys keep older amounts: `voucher_200` is Small, `voucher_1000` is Medium, `voucher_5000` is Big. No voucher is off sale (`OFF_SALE_VOUCHERS` is empty). Prices live in `cashback_defaults`, set on Admin › Pricing ([Catalog and prices](../vouchers/catalog-and-prices.md)). [Vouchers](../vouchers/README.md).
 - **Buy Credits** — buying a voucher: the phone's **Buy** tab, a button on the place screen, and the button on a place's Offers page. Code keys stay `prepay`.
 - **Offers** — a place's page where the guest buys its vouchers. A place that cannot sell reads "Not available" on Buy Credits. The owner switches each voucher on Mesita Business's **Partner › Prepaid Vouchers**.
-- **Bid Credits** — a guest offers to prepay a **Small Bid** of MX\$200 or a **Big Bid** of MX\$2,000 (in dollars, US\$10 or US\$100; `BID_AMOUNTS_BY_CURRENCY`) at two or more places, which have 10 minutes to answer **Not now** or **Accept**; the first place to Accept is paid, and the guest gets that credit plus a fixed bonus, +30% on a Small Bid and +40% on a Big Bid. Behind the `bids` flag. [Bids](../bids/README.md).
 - **Gift** — part of a guest's credit at one place, sent as a one-time link (**Send Gift**; `consumer-gift-send`, `consumer-gift-claim`, `consumer-gift-take-back`). The first signed-in guest who opens it takes it; the sender can take it back until then. A gift changes who holds the credit, never what the place owes. [Gifts](../gifts/README.md).
 
 ## Spending credits
@@ -36,7 +35,7 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 - **Mesita Capital purchase** — one payment of it ("Forward Sales" until MESITA-7764, "Menu Advance" before). Mesita is the buyer, so it is "the purchase", never "your purchase". Admin's records call one an advance (`special_advances`). Each has one **payee**, the place's own Stripe account when it was recorded. Never a loan, and never "lend", "interest" or "repay". A guest reads **Special** on the vouchers it sells. In Spanish these names stay in English. `thesis/` still prints Forward Sales. [Special vouchers](../vouchers/special.md).
 - **face value · outstanding · limit · available** — face value is price plus bonus; outstanding is what the place owes plus purchases still being paid; the **limit** is the sum of its live lines; available is limit minus outstanding. Credit sold draws on the oldest line first; credit spent repays the oldest line first.
 - **Activity** — Mesita Business's record of the place (code and function names say monitor) ([Apps and tabs](apps-and-tabs.md)). **Customers** is who came, how often and what they spent; it fills from Pay Bill.
-- **Mesita's fee** — 5% of a voucher's price and of what the guest pays on an accepted bid, nothing on a bill; taken at the charge, never billed later. There is no fee invoice. [Pricing](../pricing/README.md).
+- **Mesita's fee** — 5% of a voucher's price, nothing on a bill; taken at the charge, never billed later. There is no fee invoice. [Pricing](../pricing/README.md).
 - **Vouchers Off · Pay Bill Off** — Mesita's overrides, set per place with a note. They sit above the owner's voucher switches and the always-on Pay Bill, and never write them.
 - **closed** — a place Mesita hid, with both overrides on, until Mesita reopens it; a statement lists what it owes, guest by guest. [Closure](../closure/README.md).
 

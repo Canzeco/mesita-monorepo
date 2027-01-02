@@ -4,15 +4,14 @@ A Special voucher is credit a place sells out of a **Mesita Capital purchase**: 
 
 Built and **off** (MESITA-7718), the [guest side](special-for-guests.md) included: no place has an advance, and nothing is sold. This is how it works once on.
 
-## Three kinds of voucher
+## Two kinds of voucher
 
 | Kind | Keys | What it is | Its room |
 | --- | --- | --- | --- |
 | **Standard** | `voucher_200`, `voucher_1000`, `voucher_5000` | Buy Credits: the place sells its own credit ([Catalog and prices](catalog-and-prices.md)) | The balance limit ([Capacity](../credit-lines/capacity.md)) |
 | **Special** | `special_small`, `special_big` | Credit sold out of a Mesita Capital purchase | The advance's face, inside Mesita Capital |
-| **Bid** | `bid` | A won bid's money ([Bids](../bids/README.md)) | The balance limit |
 
-All three are rows of `wallet_purchases`, told apart by the `voucher` column. One helper names the kind everywhere: `voucherKindOf` in TypeScript (`_shared/wallet/money-state.ts`, and its twins) and `internal.voucher_is_special` in SQL. Credit of any kind is spent the same way, by paying the bill.
+Both are rows of `wallet_purchases`, told apart by the `voucher` column. One helper names the kind everywhere: `voucherKindOf` in TypeScript (`_shared/wallet/money-state.ts`, and its twins) and `internal.voucher_is_special` in SQL. Credit of any kind is spent the same way, by paying the bill.
 
 ## Words
 
@@ -64,7 +63,7 @@ Mesita pays a place MX$10,000 for a face of MX$20,000.
 - **Alone.** One Special voucher per purchase: one unit, no other line in the basket. Anything else is 400 `special_alone`.
 - **The gate first.** With the gate off the door answers 409 `special_off` before any row opens.
 - **Its own room.** The balance limit is not read. Inside the place's lock `wallet_open_purchase` finds the oldest selling advance with room for the whole voucher and adds the credit to its `sold_cents`. No advance with room is 409 `special_sold_out`, with `voucher` and `left_count`. No Mesita Capital, an owner who has not confirmed or a closing account is 409 `special_unavailable`.
-- **It takes none of the balance limit.** Special credit is left out of the outstanding that Standard vouchers and bids are measured against (`place_standard_outstanding`). One guard covers both kinds: everything the place owes never passes the balance limit plus Mesita Capital, so a Special sale past that total is 409 `place_cap` ([Capacity](../credit-lines/capacity.md#two-kinds-of-line)).
+- **It takes none of the balance limit.** Special credit is left out of the outstanding that Standard vouchers are measured against (`place_standard_outstanding`). One guard covers both kinds: everything the place owes never passes the balance limit plus Mesita Capital, so a Special sale past that total is 409 `place_cap` ([Capacity](../credit-lines/capacity.md#two-kinds-of-line)).
 - **The guest's own limit is unchanged**: at most the credit of 10 Big vouchers at one place, whatever the kind (`guest_cap`).
 - **The charge** is one PaymentIntent on the place's account. `special_big` asks the bank for 3-D Secure, as Big does.
 - **Only the server opens a purchase.** `wallet_open_purchase` is granted to the service role alone (no guest or place session can call it), so the gate, the price and the share are always the Edge Function's and the lock's, never a client's.
@@ -74,7 +73,7 @@ Mesita pays a place MX$10,000 for a face of MX$20,000.
 | The purchase | Carries Stripe's application fee when |
 | --- | --- |
 | Special | `money_config.collect_special_share` is on, and only then |
-| Standard or Bid | `money_config.collect_fee` is on, and only then |
+| Standard | `money_config.collect_fee` is on, and only then |
 
 Neither switch affects the other kind (`collectSwitchFor`). A Special purchase paid while its switch was off keeps the whole price at the place and stores what it owes in `share_owed_cents`; the nightly report lists it.
 

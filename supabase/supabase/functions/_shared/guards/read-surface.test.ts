@@ -207,9 +207,6 @@ const CONSUMER_READ_ALLOWLIST = [
   // Admin › Tickets (MESITA-7412): the name of each guest on a view, like,
   // visit, voucher or gift. Read-only, error checked.
   "_shared/admin/tickets-list.ts",
-  // Admin › Activity › Bids (MESITA-7662): the first name and last initial of
-  // each guest who sent a bid. Read-only, error checked.
-  "_shared/admin/bids-list.ts",
   "_shared/reservations/reservation-book.ts",
   // takeMove (MESITA-7258): the guest's own cap override, error checked.
   "_shared/reservations/reservation-cap.ts",
@@ -247,10 +244,6 @@ const CONSUMER_READ_ALLOWLIST = [
   // Admin › Objects › Consumers › Delete account (MESITA-7377): deleted_at and
   // is_test_guest of the guest an admin closes. Read-only, error checked.
   "_shared/admin/consumer-close.ts",
-  // Bids (MESITA-6542): the first name, last initial and photo of a guest who
-  // chose to show their profile to the places they bid to. Read-only, error
-  // logged (a failed read shows "Private guest").
-  "_shared/wallet/bids.ts",
   // A guest's first name and initial, for the place's refund list
   // (MESITA-8053). Read-only, error thrown.
   "_shared/consumers/guest-names.ts",

@@ -11,7 +11,7 @@ A place is theirs for any of these reasons:
 | `added` | They added it: scanned its QR, or opened its link in Mesita Wallet. |
 | `credits` | They hold credits there, or ever did: bought, received as a gift, or spent. |
 | `paid_bill` | They paid a bill there with Mesita. |
-| `open_bill` · `purchase_open` · `bid_open` · `reservation_coming` | Something there is still moving. |
+| `open_bill` · `purchase_open` · `reservation_coming` | Something there is still moving. |
 | `refund_owed` | The place's Partner account ended and their money is on its way. |
 
 Only a place held by `added` alone can be removed. Any other reason keeps it, and the answer says which. A Rewards card is no reason since MESITA-8189: the places held by one became `added` that day, so no Wallet lost a place.
@@ -26,7 +26,7 @@ A failed read never reads as lost money, and never costs the list for less. The 
 
 **`consumer-my-place-add`** (body `{ place_id, source: "scan" | "link" }`) adds a **Mesita Partner**: an active place that accepts prepayments now. Whether it does is the same answer its Buy Credits page gives (`vouchersOnSale` in `_shared/wallet/vouchers.ts`): a voucher switched on, Stripe charging, buying not paused and room under its balance limit. It never reads the old cashback setting, which stays off. Everything that can refuse is asked before the one write, and asking again is safe: `outcome` is `added` or `already`. The camera sends `scan`, Add this card `link`. It refuses with 404 `place_not_found`, and 409 `place_has_no_card` (no prepayments now) or `commerce_account_terminated`. A place already the guest's own always answers 200, also when it accepts no prepayments. Once added it stays, whatever the place turns off later, and both apps show its card with no credits: `consumer-wallet-get` counts every added place too.
 
-**`consumer-my-place-remove`** (body `{ place_id }`) takes the added place off. A 409 names what keeps the place: `has_history`, `open_bill`, `purchase_open`, `refund_owed`, `bid_open` or `reservation_coming`.
+**`consumer-my-place-remove`** (body `{ place_id }`) takes the added place off. A 409 names what keeps the place: `has_history`, `open_bill`, `purchase_open`, `refund_owed` or `reservation_coming`.
 
 ## Where the code lives
 

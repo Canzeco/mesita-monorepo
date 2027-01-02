@@ -34,7 +34,6 @@ import type { SubPage } from "./SubPageBar";
 // THE ORDER (Pato, 2026-12-30, MESITA-8162): Customers · Views · Reservations ·
 // Vouchers · Bills · Gifts · Injections · Payouts: the two that are money
 // reaching the place sit together at the end. `advances` reads Injections.
-// MESITA-8036: Bids live inside Vouchers, with no chip of their own.
 const ACTIVITY: readonly PlaceTab[] = ["customers", "views", "bookings", "vouchers", "bills", "gifts", "advances", "payouts"];
 const ADMIN_LABEL: Record<AdminView, string> = { scores: "Ranking", rush: "Rush", status: "States", lifecycle: "States", actions: "Actions", sources: "Sources", team: "Team" };
 const ADMIN_LINE = { scores: "tabs.line.adminScores", rush: "tabs.line.adminRush", status: "tabs.line.adminStatus", lifecycle: "tabs.line.adminStatus", actions: "tabs.line.adminActions", sources: "tabs.line.adminSources", team: "tabs.line.adminTeam" } as const satisfies Record<AdminView, string>;
@@ -60,7 +59,7 @@ export function usePlaceSubPages(placeId: string, who: { owner: boolean; onboard
     const base = ACTIVITY.filter((k) => k !== "advances" || flags.advances === true);
     // Likes lights Views; Card payments has no place of its own, so
     // when a link reached it the bar names it last.
-    const current = tab === "likes" ? "views" : tab === "past-bids" ? "vouchers" : tab;
+    const current = tab === "likes" ? "views" : tab;
     const tabs = base.includes(current) ? base : [...base, current];
     // Likes keeps its own line under Views' chip.
     return { label: t("monitor.label.activity"), current, line: tab === current ? undefined : t(`tabs.${tab}`), items: tabs.map((k) => ({ key: k, label: PLACE_TAB_META[k].label, href: placeTabHref(placeId, k), line: t(`tabs.${k}`) })) };

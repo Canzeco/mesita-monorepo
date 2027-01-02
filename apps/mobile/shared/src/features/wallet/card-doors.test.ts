@@ -11,17 +11,17 @@ const on = { buy: true, pay_bill: true, gift: true };
 const none = { buy: false, pay: false, gift: false, giftBlocked: null };
 
 test("a place that left Mesita offers no Buy, Pay or Gift, whatever its row says", () => {
-  expect(cardDoors({ card: { ...card, gone: true }, own: on, canSend: true, takesBids: true })).toEqual(none);
+  expect(cardDoors({ card: { ...card, gone: true }, own: on, canSend: true })).toEqual(none);
 });
 
 test("a card whose credit is all locked offers no Buy, Pay or Gift", () => {
   const locked = { ...card, availableCents: 0, spendableCents: 0, lockedCents: 50_000 };
-  expect(cardDoors({ card: locked, own: on, canSend: true, takesBids: true })).toEqual(none);
+  expect(cardDoors({ card: locked, own: on, canSend: true })).toEqual(none);
 });
 
 test("the server's row decides each door, and a gift waits for landed credit", () => {
-  expect(cardDoors({ card, own: on, canSend: true, takesBids: false })).toEqual({ buy: true, pay: true, gift: true, giftBlocked: null });
-  expect(cardDoors({ card, own: { buy: false, pay_bill: false, gift: false }, canSend: true, takesBids: false })).toEqual(none);
+  expect(cardDoors({ card, own: on, canSend: true })).toEqual({ buy: true, pay: true, gift: true, giftBlocked: null });
+  expect(cardDoors({ card, own: { buy: false, pay_bill: false, gift: false }, canSend: true })).toEqual(none);
   const landing = { ...card, availableCents: 0, spendableCents: 0, pendingCents: 50_000 };
-  expect(cardDoors({ card: landing, own: on, canSend: true, takesBids: false })).toMatchObject({ gift: false, giftBlocked: "pay.gift.pending" });
+  expect(cardDoors({ card: landing, own: on, canSend: true })).toMatchObject({ gift: false, giftBlocked: "pay.gift.pending" });
 });

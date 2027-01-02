@@ -85,18 +85,6 @@ const EN = {
   "credit.paid_with_bonus": "{amount} in credits arrived. Bonus of {bonus} in {wait}.",
   "credit.bonus": "Your bonus of {amount} in credits arrived.",
   "bill.paid": "{amount} paid.",
-  // Bids (MESITA-6545), to a place's team: the place's name is the title.
-  // {amount} the bid, {percent} its bonus now, {minutes} the minutes it has
-  // left, {credit} what the guest would get (amount + bonus).
-  "bid.team_new": "New bid · {minutes} minutes to accept",
-  "bid.team_sixty": "Bid now at {percent} · {credit} credit",
-  "bid.team_last": "Last 5 minutes: {amount} at {percent}",
-  // Bids (MESITA-6767), to the guest who bid: the place's name is the title
-  // where there is one. accepted is the won bid's credit_arrived push.
-  "bid.accepted": "Accepted your bid. {amount} in credits now, {bonus} bonus in {wait}.",
-  "bid.accepted.unnamed": "A place accepted your bid. {amount} in credits now, {bonus} bonus in {wait}.",
-  "bid.failed": "Your card was declined, so your bid is closed. Nothing was charged.",
-  "bid.expired": "No place accepted your bid. Nothing was charged.",
   // A Partner account ended (MESITA-7124): its guests and its team.
   "commerce.credit_locked": "Your credit is locked. Mesita pays you when the restaurant pays Mesita.",
   "commerce.ended": "Your Partner account ended. Nothing sells on it anymore.",
@@ -141,13 +129,6 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en {wait}.",
     "credit.bonus": "Llegó tu bono de {amount} en créditos.",
     "bill.paid": "{amount} pagados.",
-    "bid.team_new": "Nueva oferta · {minutes} minutos para aceptar",
-    "bid.team_sixty": "La oferta va en {percent} · {credit} de crédito",
-    "bid.team_last": "Últimos 5 minutos: {amount} al {percent}",
-    "bid.accepted": "Aceptó tu oferta. {amount} en créditos ahora, bono de {bonus} en {wait}.",
-    "bid.accepted.unnamed": "Un lugar aceptó tu oferta. {amount} en créditos ahora, bono de {bonus} en {wait}.",
-    "bid.failed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
-    "bid.expired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
     "commerce.credit_locked": "Tu crédito está bloqueado. Mesita te paga cuando el restaurante le pague a Mesita.",
     "commerce.ended": "Tu cuenta Partner terminó. Ya no vende nada.",
     "refund.funded": "El restaurante pagó. Abre tu Refund para ver qué sigue.",

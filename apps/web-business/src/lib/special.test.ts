@@ -86,13 +86,12 @@ describe("a Special row on Activity › Vouchers", () => {
     expect(t.fields.map((f) => f.label)).not.toContain("Mesita's share");
   });
 
-  it("is named by its kind, as Standard and Bid rows are", () => {
+  it("is named by its kind, as Standard rows are", () => {
     const name = MONITOR_COLUMNS.vouchers[0];
     expect(name.text(row({ ...SALE, voucher_kind: "special" }), "UTC")).toBe("Special · Small");
     expect(name.text(row({ voucher: "special_big", voucher_kind: "special" }), "UTC")).toBe("Special · Big");
     expect(name.text(row({ voucher: "voucher_200", voucher_kind: "standard" }), "UTC")).toBe("Standard · Small");
     expect(name.text(row({ voucher: "voucher_5000", voucher_kind: "standard" }), "UTC")).toBe("Standard · Big");
-    expect(name.text(row({ voucher: "bid", voucher_kind: "bid" }), "UTC")).toBe("Bid");
   });
 });
 

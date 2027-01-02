@@ -13,7 +13,6 @@ const ROAD = {
   visit: ["Scanned", "Bill", "Completed"],
   voucher: ["Processing", "Paid", "Completed"],
   gift: ["Sent", "Received"],
-  bid: ["Sent", "Accepted", "Completed"],
   refund: ["Pending", "Processing", "Sent", "Completed"],
 } as const satisfies Record<TicketType, readonly string[]>;
 
@@ -39,17 +38,6 @@ const STOPS: { [T in TicketType]: Record<TicketStatusKey<T>, Stop> } = {
     refunded: { at: 2, ends: true },
   },
   gift: { sent: { at: 0 }, received: { at: 1 }, taken_back: { at: 1, ends: true } },
-  bid: {
-    live: { at: 0 },
-    paid_bonus_pending: { at: 1 },
-    completed: { at: 2 },
-    disputed: { at: 2, ends: true },
-    refunded: { at: 2, ends: true },
-    expired: { at: 1, ends: true },
-    cancelled: { at: 1, ends: true },
-    failed: { at: 1, ends: true },
-    taken: { at: 1, ends: true },
-  },
   // MESITA-7131. The restaurant paid from Processing on; a missing bank account
   // and a payout staff look at stand there, in their own colour.
   refund: {

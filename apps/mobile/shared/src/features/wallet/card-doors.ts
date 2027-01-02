@@ -7,17 +7,15 @@ import type { MyPlace } from "./my-places";
  *  guest's own row there; without it, what the wallet read says). A place that
  *  left Mesita, or one whose credit is all locked, offers none of the three:
  *  no money moves there. `giftBlocked`: the catalog key of why a gift waits. */
-export function cardDoors({ card, own, canSend, takesBids }: {
+export function cardDoors({ card, own, canSend }: {
   card: LoyaltyCard;
   own: Pick<MyPlace, "buy" | "pay_bill" | "gift"> | null;
   canSend: boolean;
-  /** The place takes a bid now: Bid is a choice of its Buy Credits page. */
-  takesBids: boolean;
 }): { buy: boolean; pay: boolean; gift: boolean; giftBlocked: string | null } {
   if (card.gone || onlyLocked(card)) return { buy: false, pay: false, gift: false, giftBlocked: null };
   const gift = giftAction(canSend, card);
   return {
-    buy: (own ? own.buy : card.sells) || takesBids,
+    buy: own ? own.buy : card.sells,
     pay: own ? own.pay_bill : true,
     // A gift needs the place to take gifts and credit that has landed here.
     gift: gift === "open" && (own ? own.gift : true),

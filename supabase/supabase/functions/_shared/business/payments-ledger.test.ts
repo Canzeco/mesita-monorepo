@@ -1,7 +1,7 @@
 // Business › Payments' fee breakdown (MESITA-6649): money shown to the
 // owner. Each row's Stripe fee is the one Stripe reported (never a rate),
-// Mesita's fee follows the model (bills and vouchers 0, bids as stored),
-// and every period's total is its three kinds added up.
+// Mesita's fee follows the model (what the charge carried),
+// and every period's total is its two kinds added up.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -40,12 +40,10 @@ Deno.test("a MX$1,000 voucher: Stripe ~MX$45, Mesita MX$0, the place gets MX$955
   assertEquals([r.paid_cents, r.stripe_fee_cents, r.mesita_fee_cents, r.net_cents], [1_000_00, 45_00, 0, 955_00]);
 });
 
-Deno.test("a MX$1,000 bid (MESITA-6768): Mesita's MX$100 taken at the charge; Stripe ~MX$45 is the place's line today; the place gets MX$855", () => {
-  const r = purchaseRow({ ...base, id: "b1", voucher: "bid", application_fee_cents: 100_00, fee_collected: "application_fee" });
-  assertEquals(r.kind, "bid");
-  assertEquals(r.voucher, null);
+Deno.test("a MX$1,000 voucher whose charge carried a fee (MESITA-6768): Mesita's MX$100 taken at the charge; Stripe ~MX$45 is the place's line today; the place gets MX$855", () => {
+  const r = purchaseRow({ ...base, id: "b1", application_fee_cents: 100_00, fee_collected: "application_fee" });
   assertEquals([r.paid_cents, r.stripe_fee_cents, r.mesita_fee_cents, r.net_cents], [1_000_00, 45_00, 100_00, 855_00]);
-  const off = purchaseRow({ ...base, id: "b2", voucher: "bid", application_fee_cents: 100_00, fee_collected: "invoice" });
+  const off = purchaseRow({ ...base, id: "b2", application_fee_cents: 100_00, fee_collected: "invoice" });
   assertEquals(off.mesita_fee_cents, 0, "collection off: the charge took no fee and nothing bills it later");
 });
 
@@ -57,8 +55,8 @@ Deno.test("Mesita's fee (MESITA-6768): only what the charge carried, less what a
   assertEquals(mesitaFee("voucher", { ...taken, fee_collected: "invoice" }), 0, "the charge carried none: no monthly bill");
   assertEquals(mesitaFee("bill", { application_fee_cents: 32_00, fee_refunded_cents: 0, fee_collected: "application_fee" }), 32_00);
   assertEquals(mesitaFee("bill", { application_fee_cents: 32_00, fee_refunded_cents: 0, fee_collected: "invoice" }), 0);
-  assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 40_00, fee_collected: "application_fee" }), 60_00);
-  assertEquals(mesitaFee("bid", { application_fee_cents: 100_00, fee_refunded_cents: 900_00, fee_collected: "application_fee" }), 0, "never below 0");
+  assertEquals(mesitaFee("voucher", { application_fee_cents: 100_00, fee_refunded_cents: 40_00, fee_collected: "application_fee" }), 60_00);
+  assertEquals(mesitaFee("voucher", { application_fee_cents: 100_00, fee_refunded_cents: 900_00, fee_collected: "application_fee" }), 0, "never below 0");
 });
 
 Deno.test("Stripe's fee: as reported; Mesita's when it paid; unknown when not reported or in another currency", () => {
@@ -108,20 +106,19 @@ Deno.test("a bill's guest paid is the card part plus the tip less the refund, wi
   assertEquals(s.total, s.bill);
 });
 
-Deno.test("the sums: each kind, a total that is the three added up, unknown Stripe fees counted apart", () => {
+Deno.test("the sums: each kind, a total that is the two added up, unknown Stripe fees counted apart", () => {
   const rows = [
     purchaseRow(base),
     purchaseRow({ ...base, id: "p2", amount_cents: 200_00, stripe_fee_cents: 12_00 }),
-    purchaseRow({ ...base, id: "b1", voucher: "bid", application_fee_cents: 100_00, fee_collected: "application_fee" }),
+    purchaseRow({ ...base, id: "b1", application_fee_cents: 100_00, fee_collected: "application_fee" }),
     purchaseRow({ ...base, id: "p3", stripe_fee_cents: null, stripe_fee_currency: null, stripe_fee_payer: null }),
     billRow(bill),
   ];
   const s = ledgerSums(rows, 0);
-  assertEquals(s.voucher, { count: 3, sales_cents: 2_200_00, stripe_fee_cents: 57_00, stripe_fee_missing: 1, mesita_fee_cents: 0, net_cents: 2_143_00, free_count: 3 });
-  assertEquals(s.bid, { count: 1, sales_cents: 1_000_00, stripe_fee_cents: 45_00, stripe_fee_missing: 0, mesita_fee_cents: 100_00, net_cents: 855_00, free_count: 0 });
+  assertEquals(s.voucher, { count: 4, sales_cents: 3_200_00, stripe_fee_cents: 102_00, stripe_fee_missing: 1, mesita_fee_cents: 100_00, net_cents: 2_998_00, free_count: 3 });
   assertEquals(s.bill.count, 1);
   for (const k of ["count", "sales_cents", "stripe_fee_cents", "stripe_fee_missing", "mesita_fee_cents", "net_cents", "free_count"] as const) {
-    assertEquals(s.total[k], s.bill[k] + s.voucher[k] + s.bid[k], k);
+    assertEquals(s.total[k], s.bill[k] + s.voucher[k], k);
   }
   assertEquals(s.total.net_cents, s.total.sales_cents - s.total.stripe_fee_cents - s.total.mesita_fee_cents);
 });
@@ -204,7 +201,7 @@ Deno.test("Stripe's fee is read from the charge's balance transaction on the pla
   assertEquals(await recordStripeFee(store, stripe, { paymentIntent: "pi_test_1", account: "acct_place" }), "recorded");
   assertEquals(calls[0].account, "acct_place", "read on the place's own account");
   assertEquals(written, [{ id: "b1", fee: { cents: 45_24, currency: "mxn", payer: "account" } }], "Stripe's fee and the IVA on it");
-  const row = purchaseRow({ ...base, voucher: "bid", application_fee_cents: 100_00, fee_collected: "application_fee", stripe_fee_cents: written[0].fee.cents });
+  const row = purchaseRow({ ...base, application_fee_cents: 100_00, fee_collected: "application_fee", stripe_fee_cents: written[0].fee.cents });
   assertEquals(row.net_cents, 1_000_00 - 45_24 - 100_00);
 });
 
@@ -214,7 +211,6 @@ Deno.test("ledgerSums splits the vouchers by size and they add up to the voucher
     purchaseRow({ ...base, id: "a", voucher: "voucher_200", amount_cents: 20_000, paid_at: "2026-12-10T12:00:00Z" }),
     purchaseRow({ ...base, id: "b", voucher: "voucher_200", amount_cents: 20_000, paid_at: "2026-12-10T13:00:00Z" }),
     purchaseRow({ ...base, id: "c", voucher: "voucher_5000", amount_cents: 200_000, paid_at: "2026-12-10T14:00:00Z" }),
-    purchaseRow({ ...base, id: "d", voucher: "bid", amount_cents: 60_000, application_fee_cents: 6_000, paid_at: "2026-12-10T15:00:00Z" }),
   ];
   const s = ledgerSums(rows, 0);
   assertEquals(s.vouchers.voucher_200.count, 2);
