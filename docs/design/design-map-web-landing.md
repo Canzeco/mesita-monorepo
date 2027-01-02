@@ -8,7 +8,7 @@ The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn(
 
 ## Type and shape
 
-Inter for every word: the app loads no other face, and `.font-display` maps to Inter; the word "mesita." in the menus is the brand's drawing (`brand/Wordmark.tsx`). The corners are the design system's, one scale for the whole app: Tailwind's `rounded-lg` is 8, `xl` 12, `2xl` 16, `3xl` 22.
+Inter for every word, and `.font-display` maps to Inter. Outfit 700 is loaded as `--font-wordmark` because the brand file asks for it (`preload: false`), but no element uses it: the word "mesita." in the menus is the brand's drawing (`brand/Wordmark.tsx`). The corners are the design system's, one scale for the whole app: Tailwind's `rounded-lg` is 8, `xl` 12, `2xl` 16, `3xl` 22.
 
 ## The theme holds no value of its own
 
