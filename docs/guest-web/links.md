@@ -4,7 +4,7 @@ The phone app shares https links on mesita.ai: a place, a gift, a reservation, a
 
 ## A gift, `/g/<token>`
 
-`app/(guest)/g/[token]/page.tsx`. The server reads `consumer-gift-preview-get` (`lib/gift-preview.ts`, 5-second timeout) and maps it with `lib/gift-view.ts` into the card (`components/gift/GiftCardFace.tsx`, the phone's wine face and gold ribbon), "From {sender}", a status pill and a line.
+`app/(guest)/g/[token]/page.tsx`. The server reads `consumer-gift-preview-get` (`lib/gift-preview.ts`, 5-second timeout) and maps it with `lib/gift-view.ts` into the card (`components/gift/GiftCardFace.tsx`, the design system's Gift Card: `ink`, one pink ribbon and a bow), "From {sender}", a status pill and a line.
 
 | State | What shows |
 | --- | --- |

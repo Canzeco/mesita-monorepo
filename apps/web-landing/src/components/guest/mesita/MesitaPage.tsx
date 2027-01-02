@@ -28,14 +28,14 @@ export function MesitaPage() {
   return (
     <div className={PAGE} data-guest-mesita>
       <PhoneMesitaHeader />
-      <header className="flex flex-col items-center px-4 py-16 text-center lg:px-8 lg:py-[120px]">
+      <header className="flex flex-col items-center px-4 py-16 text-center lg:px-8 lg:py-30">
         <h1 className="max-w-[1060px] text-ds-large-title font-bold text-balance lg:text-ds-display">
           {t(`${M}.title`)}
         </h1>
       </header>
       <section
         id="thesis"
-        className={cn(SECTION, FOOT, "bg-[#f5f5f5]")}
+        className={cn(SECTION, FOOT, "bg-ds-page")}
         data-section="thesis"
       >
         <h2 className={TITLE}>{t(`${M}.thesis.title`)}</h2>

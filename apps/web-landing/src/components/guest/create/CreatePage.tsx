@@ -1,5 +1,6 @@
 "use client";
 
+import { statusLook } from "@/components/ui/status-box";
 import { buttonLook } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -177,7 +178,7 @@ export function CreatePage() {
       />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.97),rgba(255,255,255,0.93)_55%,rgba(255,255,255,0.6)_80%,rgba(255,255,255,0.15))]"
+        className="absolute inset-0 -z-10 from-ds-paper via-ds-paper/92 to-ds-paper/15 bg-linear-to-b via-55%"
       />
       {/* The phone's Mesita header, as on Discover (MESITA-6847, Pato
           2026-12-13: "same for create"), laid over the photo's top. */}
@@ -187,7 +188,7 @@ export function CreatePage() {
       {/* Ink on the veil (MESITA-7450; the words were white on the dark
           photo, MESITA-6838). From md the words, the steps
           and the bar sit centred on the photo (MESITA-6841, Pato 2026-12-13: "keep the bar centered"). */}
-      <div className="text-ds-ink flex flex-1 flex-col px-5 pt-[70px] pb-6 md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
+      <div className="text-ds-ink flex flex-1 flex-col px-5 pt-18 pb-6 md:flex-none md:items-center md:gap-8 md:p-10 md:pt-24 md:text-center lg:p-14">
         {/* On a phone the title, the steps and the field sit as one block in
             the photo's middle (MESITA-6941, Pato: "vertically centered … it's
             better"). */}
@@ -209,7 +210,7 @@ export function CreatePage() {
           {/* One white pill at every width (MESITA-6941): the field and Add
               no longer stack on a phone. */}
           <form
-            className="bg-ds-paper text-ds-ink shadow-ds-card mt-2 flex w-full items-center gap-2 rounded-full border border-black/15 p-2 pl-5 md:mt-2 md:p-2 md:pl-6"
+            className="bg-ds-paper text-ds-ink shadow-ds-card mt-2 flex w-full items-center gap-2 rounded-full border border-ds-border p-2 pl-5 md:mt-2 md:p-2 md:pl-6"
             onSubmit={(e) => {
               e.preventDefault();
               if (rows[0]) void pick(rows[0]);
@@ -263,7 +264,7 @@ export function CreatePage() {
           </p>
           {showList ? (
             <div
-              className="rounded-ds-xl bg-ds-paper text-ds-ink shadow-ds-card w-full overflow-hidden border border-black/15 text-left"
+              className="rounded-ds-xl bg-ds-paper text-ds-ink shadow-ds-card w-full overflow-hidden border border-ds-border text-left"
               data-create-results
             >
               {busy && rows.length === 0 ? (
@@ -278,7 +279,7 @@ export function CreatePage() {
               ) : (
                 <ul
                   role="list"
-                  className="max-h-[50dvh] divide-y divide-[#f0f0f0] overflow-y-auto"
+                  className="max-h-[50dvh] divide-ds-separator divide-y overflow-y-auto"
                 >
                   {rows.map((row) => (
                     <li key={row.placeId}>
@@ -307,12 +308,12 @@ export function CreatePage() {
                           ) : null}
                         </span>
                         {pageOf(row) ? (
-                          <span className="bg-ds-status-green text-ds-status-green-ink inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-ds-footnote font-bold">
+                          <span className={statusLook("green")}>
                             {t("guest.create.results.onMesita")}
                             <ChevronRight className="h-4 w-4" aria-hidden />
                           </span>
                         ) : waitFor(row) ? (
-                          <span className="bg-ds-fill text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-ds-footnote font-bold">
+                          <span className={statusLook("grey")}>
                             <Loader2
                               className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
                               aria-hidden
