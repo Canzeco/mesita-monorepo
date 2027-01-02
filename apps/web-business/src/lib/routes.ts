@@ -12,7 +12,7 @@
 //   /places/<id>/<tab>      one place's page
 //   /places/<id>/activity/<tab>  one sub-page of Activity (MESITA-7147)
 //   /places/<id>/payments/<view>  one sub-page of Partner (MESITA-7230, MESITA-8162)
-//   /places/<id>/payments/google  the menu's Google, a page of its own at its old address
+//   /places/<id>/payments/google  Partner's Google, a page of its own beside Payments' views
 //   /places/<id>/admin/<view>  one sub-page of Admin (MESITA-7260)
 //   /places/<id>/settings/<view>  one sub-page of Settings (MESITA-7660)
 //
@@ -43,8 +43,8 @@ export const ADD_PLACE = "/add";
 // reviews boxes sit under the Profile editor; /reviews redirects there.
 // No General (MESITA-7443): its Reservations are Profile's last pill.
 // Settings (MESITA-7660) is the place's last row: Team (MESITA-7554: each
-// place has its own team, no organization) and Place, its owner's Transfer and
-// Remove. Leave is on Places.
+// place has its own team, no organization), Place, its owner's Transfer and
+// Remove, and Developers (MESITA-8255). Leave is on Places.
 // No Stories (MESITA-4766); /stories redirects to Payments.
 // Onboard is no tab (MESITA-6353): its four steps are Payments' first view until the place is
 // onboarded, and the old /onboard address redirects to Payments
@@ -52,7 +52,7 @@ export const ADD_PLACE = "/add";
 // Inbox is gone: its address opens the place's first page (placeHomeHref).
 // Bookings (MESITA-7413) is Activity's Reservations: the tables guests booked
 // through Mesita. The switch is on Profile › Settings.
-const PLACE_TABS = ["views", "likes", "bookings", "vouchers", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "card", "google", "developers", "settings", "admin"] as const;
+const PLACE_TABS = ["views", "likes", "bookings", "vouchers", "advances", "bills", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "card", "google", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Activity's sub-pages (Monitor until MESITA-6731, Analytics until
@@ -68,9 +68,9 @@ export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "likes",
 export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["vouchers", "advances", "bills", "gifts", "money", "payouts"];
 
 /** Partner's pages (Pato, 2026-12-30, MESITA-8162): one menu row, Partner, and
- *  one bar over Payments' sub-pages and Card. The addresses stay /payments and
- *  /card. Partner is the menu's name: no page says a place is a Mesita Partner. */
-export const PARTNER_TABS: readonly PlaceTab[] = ["payments", "card"];
+ *  one bar over Payments' sub-pages, Card and Google (MESITA-8255). The addresses
+ *  stay /payments, /card and /payments/google. Partner is the menu's name: no page says a place is a Mesita Partner. */
+export const PARTNER_TABS: readonly PlaceTab[] = ["payments", "card", "google"];
 
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
@@ -83,7 +83,7 @@ export function placeTabHref(placeId: string, tab: PlaceTab): string {
  *  (`manage`: what guests can buy), Capital (`capital`: Mesita Capital) and QR
  *  (`qr`: the sheet a place prints, MESITA-8190).
  *  `/payments` alone opens the one the place needs now. `/payments/google` is
- *  the menu's Google, a tab of its own. */
+ *  Partner's Google, a tab of its own. */
 export const COMMERCE_VIEWS = ["setup", "manage", "capital", "qr"] as const;
 export type CommerceView = (typeof COMMERCE_VIEWS)[number];
 
@@ -98,9 +98,10 @@ export function commerceLanding(onboarded: boolean, fromStripe: boolean): Commer
 }
 
 /** Settings' sub-pages (MESITA-7660, Pato 2026-12-22): Team, who runs the
- *  place, and Place, where its owner transfers or removes it. `/settings`
+ *  place, Place, where its owner transfers or removes it, and Developers,
+ *  Mesita's MCP and API, coming soon (MESITA-8255). `/settings`
  *  alone, and the old `/team`, open Team (next.config.ts). */
-export const SETTINGS_VIEWS = ["team", "place"] as const;
+export const SETTINGS_VIEWS = ["team", "place", "developers"] as const;
 export type SettingsView = (typeof SETTINGS_VIEWS)[number];
 
 export function settingsHref(placeId: string, view: SettingsView): string {

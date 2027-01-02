@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("tabs.label.google"); } };
 
 // Google (MESITA-8162; docs/business-app/google.md): Coming soon for every
-// place, whatever its account. A page of its own in the menu; it keeps the
-// address it had inside Payments, so it stands beside Payments' [view].
+// place, whatever its account. A page of Partner (MESITA-8255), with no
+// padlock: it reads nothing of the account, so it stands beside Payments' [view].
 export default async function GooglePage() {
   const t = await getServerT();
   return <ComingSoon icon={GoogleLogoIcon} title={t("tabs.soonTitle")} body={t("tabs.googleSoon")} />;

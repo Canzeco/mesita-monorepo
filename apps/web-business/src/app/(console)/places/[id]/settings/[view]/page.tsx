@@ -1,5 +1,7 @@
+import { CodeIcon } from "@phosphor-icons/react/dist/ssr";
 import { notFound } from "next/navigation";
 import { LeaveRow, PlaceSettings } from "@/components/places/PlaceSettings";
+import { ComingSoon } from "@/components/shell/ComingSoon";
 import { LoadFailed } from "@/components/shell/Page";
 import { TeamCard } from "@/components/team/TeamCard";
 import { getServerT } from "@/i18n/server";
@@ -13,7 +15,7 @@ import { SETTINGS_VIEWS, settingsHref } from "@/lib/routes";
 export const dynamic = "force-dynamic";
 export const metadata = { get title() { return word("profile.label.settings"); } };
 
-// Settings (MESITA-7660, Pato 2026-12-22): two sub-pages, each its address.
+// Settings (MESITA-7660, Pato 2026-12-22): three sub-pages, each its address.
 //   team   who runs this place: its owner, editors and viewers, the open
 //          invites, and Invite. Everyone on the team sees it; the owner
 //          invites, changes roles and removes (MESITA-7554). An editor or
@@ -24,10 +26,12 @@ export const metadata = { get title() { return word("profile.label.settings"); }
 //          row with no account) and Remove this place. A Closing place whose account is open says
 //          where to end it once `commerce_terminate` is on, and support
 //          until then (MESITA-7699). Its owner's alone: for anyone else the address
-//          is a 404 and Settings has no bar. The owner is whoever holds the
+//          is a 404 and the bar leaves it out. The owner is whoever holds the
 //          owner seat (`seat`), Mesita staff or not: `role` says `superadmin`
 //          for staff who own the place, which hid this page from them. The
 //          places you own are business-my-places-get's.
+//   developers  Mesita's MCP and API, coming soon at every place, for the
+//          whole team (MESITA-8162, MESITA-8255). No key, no button.
 // The server enforces every rule (business-team-get and its doors,
 // business-place-transfer, business-place-remove); this only draws.
 // Notifications and language are the person's: they are on Account.
@@ -35,6 +39,10 @@ export default async function Page({ params }: { params: Promise<{ id: string; v
   const { id, view } = await params;
   const known = SETTINGS_VIEWS.find((v) => v === view);
   if (!known) notFound();
+  if (known === "developers") {
+    const t = await getServerT();
+    return <ComingSoon icon={CodeIcon} title={t("tabs.soonTitle")} body={t("tabs.developersSoon")} />;
+  }
   // The layout's request-cached read: your role here.
   const manage = await getManagePlace(id);
   const owner = manage?.seat === "owner";

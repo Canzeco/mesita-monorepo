@@ -3,7 +3,7 @@
 // A page that has sub-pages in the header but, in one state, is a single page
 // (Commerce once its account ended: the debt, at every address) says so here,
 // and the header drops those sub-pages from its bar (MESITA-7676). Partner's
-// Card is no part of the account, so it stays (MESITA-8162). The header is the layout's and
+// Card and Google are no part of the account, so they stay (MESITA-8162, MESITA-8255). The header is the layout's and
 // the state is the page's read, so the page tells it.
 
 import { useEffect, useSyncExternalStore } from "react";
