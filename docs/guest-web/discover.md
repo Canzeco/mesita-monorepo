@@ -8,14 +8,14 @@ Discover is the guest web's one browsing screen, Mesita Guide, at `/discover` an
 
 ## The four kinds of place
 
-Two separate facts make four kinds (MESITA-8156). **Premier** is a place that paid to be shown higher. **Partner** is a place that accepts prepayments. `placeKind` in `search-pins.ts` is the one rule the list, the map and the card read. A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row. Its number: its best bonus.
+Two separate facts make four kinds (MESITA-8156). **Premier** is a place that paid to be shown higher. **Partner** is a place that accepts prepayments. `placeKind` in `search-pins.ts` is the one rule the list, the map and the card read. A Partner is a place with a voucher on sale that carries a bonus (`cardOfferBoxes`), and never a Google-only row. Its number is its best voucher's bonus; smaller ones give less, so it reads "Up to 20%", never "+20%" (Pato, MESITA-8276).
 
 | Kind | On the map | In the list and on the card |
 | --- | --- | --- |
 | Normal | its round photo in a white ring | no tag |
-| Partner | that photo with "+N%" in green under it | the green **Partner** tag |
+| Partner | that photo over "Up to N%" in green | the green **Partner** tag |
 | Premier | its photo in a pink ring | the pink **Premier** tag |
-| Premier + Partner | the pink ring and the "+N%" | both tags |
+| Premier + Partner | both marks | both tags |
 
 **The room rule** (`pickPhotoPins`): a place is its photo wherever the photo has room at this zoom, the better ranked place first. A place without room, or with no photo, is a dot (ink, or green for a Partner) until the visitor zooms in. Premier always keeps its disc, with its emoji when it has no photo.
 
@@ -30,9 +30,9 @@ Two separate facts make four kinds (MESITA-8156). **Premier** is a place that pa
 - **The list**, scrolling.
 - **Add a place**, at its foot, to `/add`.
 
-While the visitor types, results replace the filters and the list.
+Typing replaces the filters and the list with results.
 
-The map is the other half and stays clean: only its places, its ring, the card, Google's mark and, at the foot's right, the zoom buttons, which reload the map.
+The map, the other half, stays clean: its places, ring, card, Google's mark and, at the foot's right, the zoom buttons, which reload it.
 
 ## Below `md`: the sheet
 
@@ -43,7 +43,7 @@ The map fills the screen under the phone's header. Over its top are the search f
 - A tap on the handle or a drag goes between the two; lowered, a drag from anywhere on it. The Tab key raises it when it lands on a row.
 - Selecting a place, or going to a city or a Location, lowers it.
 
-While the visitor types, the results cover the screen under the field. A row opens its place at once.
+Typing covers the screen under the field with results. A row opens its place at once.
 
 ## The filters
 
@@ -61,7 +61,7 @@ While the visitor types, the results cover the screen under the field. A row ope
 
 - **On a phone**: a rounded photo (the family emoji or initials with none), the name (a real link over the whole row), the price signs and kind, whether it is open and until when, and at the right the Premier and Partner tags.
 - **From `md`, one row is open and the rest are slim** (Pato, MESITA-8261): the selected place, else the list's first. It has a large photo, a big name, Reserve, Prepay, like and share.
-- **A slim row** has the zone after the kind, a Premier seal, and the hours with a Partner's "Prepay +20%".
+- **A slim row** has the zone after the kind, a Premier seal, and the hours with a Partner's "Prepay · Up to 20%".
 - A line with nothing known is not drawn.
 - A phone's last row is pink, **Add a place to Mesita Guide**, and opens `/add` (MESITA-8168). An area with no places shows one big pink-tinted card that asks for one (MESITA-7444), never on the first load or an error.
 
@@ -72,7 +72,7 @@ From `md` a click selects the place and shows its card; a second click, or Enter
 `MapPlaceCard.tsx`: photo, name, price and kind, open now, tags, a close button, and up to two buttons.
 
 - **Reserve**, black, where the place takes bookings (`isReservable`). It opens Mesita Go or the [app modal](frame.md#the-app-modals).
-- **Prepay**, green, where the place is a Partner, with its own bonus as a small white tag ("+20%"). It opens that place's vouchers at app.mesita.ai.
+- **Prepay**, green, where the place is a Partner, over a small "Up to 20%" (`PrepayWords.tsx`). It opens that place's vouchers at app.mesita.ai.
 - The photo and the name open the place.
 
 From `md` it sits under its pin, over or beside it when there is no room, always whole inside the clear window (`map-card-spot.ts`), and follows the pin; off the map, it is out of sight. On a phone it sits over the sheet. Close, Escape or a tap on the map closes it, and so does a filter or a reload that takes its place away. **A pin takes two taps**: the first selects it and shows its card, the second opens the place. Nothing is selected until the visitor asks.
@@ -109,7 +109,7 @@ The field finds any place, on Mesita or not, and any address, as the phone's Sea
 
 The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers and JSON styles (no `mapId`, no Places library). Each map load is billed by Google.
 
-- **The pins** ([the four kinds](#the-four-kinds-of-place)) are disk markers with haloed names (`SearchMapPinLabels.tsx`; from zoom 14, and never over another pin). `SearchMapFaces.tsx` lays the photo and the bonus over the marker's white disc, in the markers' own pane one step over it; the marker keeps the tap. A photo that fails leaves the place's emoji or initial. The selected pin wears an ink outline. No pin carries a Google rating.
+- **The pins** ([the four kinds](#the-four-kinds-of-place)) are disk markers with haloed names (`SearchMapPinLabels.tsx`; from zoom 14, and never over another pin). `SearchMapFaces.tsx` lays the photo and a Partner's "Up to 20%" over the marker's white disc, in the markers' own pane one step over it; the marker keeps the tap. A photo that fails leaves the place's emoji or initial. The selected pin wears an ink outline. No pin carries a Google rating.
 - **The stack**: the selected pin, the blue you-are-here dot, Premier, Partners, Normal, dots; within a kind, by rank.
 - **The search ring** (`SearchMapReticle.tsx`; MESITA-8191): one white ring in the middle of the clear map, 0.9 of its smaller side: what the next load searches; it pulses while loading. A city loads its own.
 - **The clear window** (`sight-frame.ts`): what floats over a phone's map is measured live, so the ring, centring, the load point, the card and "is it on screen" all use the clear part.

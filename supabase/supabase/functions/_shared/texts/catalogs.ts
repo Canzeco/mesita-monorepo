@@ -2895,6 +2895,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.search.listLabel": "Places on the map",
    "guest.search.partner": "Partner",
    "guest.search.prepay": "Prepay",
+   "guest.search.upToPct": "Up to {{pct}}%",
    "guest.search.closeCard": "Close",
    "guest.search.zoomIn": "Zoom in",
    "guest.search.zoomOut": "Zoom out",
@@ -3307,6 +3308,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "guest.search.listLabel": "Lugares en el mapa",
    "guest.search.partner": "Partner",
    "guest.search.prepay": "Prepay",
+   "guest.search.upToPct": "Hasta {{pct}}%",
    "guest.search.closeCard": "Cerrar",
    "guest.search.zoomIn": "Acercar",
    "guest.search.zoomOut": "Alejar",
@@ -3799,6 +3801,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "wordBonus": "Bonus",
    "wordOffersAt": "Offers at {place}: {offers}",
    "wordPrepayUpTo": "Prepay up to",
+   "wordUpToPct": "Up to {pct}%",
    "wordTheRestaurant": "The restaurant"
   },
   "es-MX": {
@@ -3976,6 +3979,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, Readonly<
    "wordBonus": "Bonus",
    "wordOffersAt": "Offers at {place}: {offers}",
    "wordPrepayUpTo": "Prepay up to",
+   "wordUpToPct": "Hasta {pct}%",
    "wordTheRestaurant": "El restaurante"
   }
  },
