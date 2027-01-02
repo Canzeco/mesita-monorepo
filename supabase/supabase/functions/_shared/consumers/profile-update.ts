@@ -102,6 +102,146 @@ async function removeAvatarObjects(admin: UserRequest["admin"], userId: string, 
   if (rm.error) console.error("avatar_cleanup_failed", JSON.stringify({ consumer_id: userId, orphan_path: paths[0] }));
 }
 
+/** What the guest typed, checked and ready to store. */
+type TypedFields = {
+  firstName: ReturnType<typeof optString>;
+  lastName: ReturnType<typeof optString>;
+  sex: Extract<ReturnType<typeof parseSex>, { ok: true }>["sex"];
+  birthday: Extract<ReturnType<typeof parseBirthday>, { ok: true }>["birthday"];
+  birthYear: number | undefined;
+  phone: Extract<ReturnType<typeof parseProfilePhone>, { ok: true }>["phone"];
+  locale: Extract<ReturnType<typeof parseLocale>, { ok: true }>["locale"];
+};
+type Refused = { ok: false; response: Response };
+const refuse = (response: Response): Refused => ({ ok: false, response });
+
+/** The body's text fields, before any read of the guest's row: the first one
+ *  refused answers. The cap on a name is read only by a save that carries a name. */
+async function typedFields(
+  body: UpdateProfileBody,
+  editionNameMax: () => Promise<number>,
+): Promise<{ ok: true; fields: TypedFields } | Refused> {
+  const removed = removedFieldResponse(body);
+  if (removed) return refuse(removed);
+
+  const blocked = notWritableKey(body);
+  if (blocked) {
+    return refuse(json({
+      ok: false,
+      code: "field_not_writable",
+      error: `${blocked} can't be changed from the app`,
+    }, 400));
+  }
+
+  // A name, sex or birthday is a string or null: an object or a number is
+  // refused, never turned into "[object Object]" (MESITA-6172).
+  for (const key of ["first_name", "last_name", "sex", "birthday"] as const) {
+    const sent = (body as Record<string, unknown>)[key];
+    if (sent !== undefined && sent !== null && typeof sent !== "string") {
+      return refuse(json({ ok: false, error: `${key} must be text` }, 400));
+    }
+  }
+  // A name longer than Edition's cap is cut, as it always was at 60.
+  const nameMax = body.first_name !== undefined || body.last_name !== undefined
+    ? await editionNameMax()
+    : GUEST_NAME_CHARS.max;
+  const firstName = optString(body.first_name, nameMax);
+  const lastName = optString(body.last_name, nameMax);
+  const sexRaw = optString(body.sex, 16);
+  const birthdayRaw = optString(body.birthday, 32);
+
+  // Either half may be written alone, but never blanked (see parseName).
+  const nameRes = parseName(body, firstName, lastName);
+  if (!nameRes.ok) return refuse(nameRes.response);
+
+  const sexRes = parseSex(sexRaw);
+  if (!sexRes.ok) return refuse(sexRes.response);
+  const { sex } = sexRes;
+
+  const birthdayRes = parseBirthday(birthdayRaw);
+  if (!birthdayRes.ok) return refuse(birthdayRes.response);
+  const { birthday } = birthdayRes;
+
+  // MESITA-4302: birth_year is the age source. Sent directly by the current
+  // forms; derived from `birthday` for a client that still sends the date.
+  const birthYearRes = parseBirthYear(body.birth_year);
+  if (!birthYearRes.ok) return refuse(birthYearRes.response);
+  // Null or "" is no year, never a wipe of the stored one (MESITA-6172); a
+  // date and a year that disagree are refused.
+  if (birthday && birthYearRes.birthYear !== null && Number(birthday.slice(0, 4)) !== birthYearRes.birthYear) {
+    return refuse(json({ ok: false, error: "birthday and birth_year don't match" }, 400));
+  }
+  const birthYear = birthYearRes.birthYear !== null
+    ? birthYearRes.birthYear
+    : birthday
+    ? Number(birthday.slice(0, 4))
+    : undefined;
+
+  const phoneRes = parseProfilePhone(body.phone);
+  if (!phoneRes.ok) return refuse(phoneRes.response);
+
+  // MESITA-5707: checked here, before the row is read or created, so a
+  // refused language writes nothing.
+  const localeRes = parseLocale(body.locale);
+  if (!localeRes.ok) return refuse(localeRes.response);
+  return { ok: true, fields: { firstName, lastName, sex, birthday, birthYear, phone: phoneRes.phone, locale: localeRes.locale } };
+}
+
+/** Edition's check of a typed name, then of a new photo (MESITA-6908), before
+ *  any write. */
+async function checkEdited(
+  admin: UserRequest["admin"],
+  userId: string,
+  typedName: (string | null | undefined)[],
+  newAvatarPath: string | null,
+  edition: CheckDeps,
+): Promise<{ ok: true; newAvatar: UploadedAvatar | null } | Refused> {
+  const nameRefused = refusalResponse(
+    "text",
+    await checkText(admin, { door: "guest-text", userId, placeId: null }, typedName, edition),
+  );
+  if (nameRefused) return refuse(nameRefused);
+  if (!newAvatarPath) return { ok: true, newAvatar: null };
+  const newAvatar = await readUploadedAvatar(admin, newAvatarPath);
+  // An object that cannot be read counts as a check that could not run.
+  const verdict: CheckVerdict = !newAvatar
+    ? { outcome: "unavailable", reason: "avatar_unreadable" }
+    : edition.config?.check_photos
+    ? await checkPhoto(admin, { door: "guest-photo", userId, placeId: null }, newAvatar, edition)
+    : { outcome: "pass" };
+  const photoRefused = refusalResponse("photo", verdict);
+  if (photoRefused) {
+    // A flagged photo leaves the public bucket at once.
+    if (verdict.outcome === "refused") await removeAvatarObjects(admin, userId, [newAvatarPath]);
+    return refuse(photoRefused);
+  }
+  return { ok: true, newAvatar };
+}
+
+/** Once an hour at most (Pato, 2026-12-01, MESITA-5342): each tap asks for a
+ *  fresh copy, so a second tap within the wait is refused. The wait is
+ *  Edition's setting (MESITA-6925), 60 minutes by default. */
+async function claimPhotoHour(
+  admin: UserRequest["admin"],
+  userId: string,
+  previousAsk: string | null,
+  gapMs: number,
+  copyCanStart: boolean,
+): Promise<{ ok: true; claim: Date | null } | Refused> {
+  const wait = photoAskWaitMinutes(previousAsk, new Date(), gapMs);
+  if (wait > 0) return refuse(photoTooSoon(wait));
+  // Stamped only when the copy can start: no key, no copy, no cooldown.
+  // MESITA-6597: the stamp is one conditional update, so of a burst of
+  // parallel taps exactly one wins the hour and starts the paid read; the
+  // rest get the answer a second tap gets.
+  if (!copyCanStart) return { ok: true, claim: null };
+  const at = new Date();
+  const claim = await claimInstagramPhotoAsk(admin, userId, at, gapMs);
+  if (!claim.ok) return refuse(failWithRequestId("consumer-profile-update", PROFILE_FAILED, claim.error));
+  if (!claim.claimed) return refuse(photoTooSoon(photoAskWaitMinutes(at.toISOString(), at, gapMs)));
+  return { ok: true, claim: at };
+}
+
 /** The whole update for the signed-in guest; `body` is the parsed JSON. */
 export async function updateProfile(
   ctx: UserRequest,
@@ -115,69 +255,9 @@ export async function updateProfile(
   let editionRead: EditionConfig | undefined = deps.edition?.config;
   const editionConfig = async () => editionRead ??= await loadEditionConfig(admin);
 
-  const removed = removedFieldResponse(body);
-  if (removed) return removed;
-
-  const blocked = notWritableKey(body);
-  if (blocked) {
-    return json({
-      ok: false,
-      code: "field_not_writable",
-      error: `${blocked} can't be changed from the app`,
-    }, 400);
-  }
-
-  // A name, sex or birthday is a string or null: an object or a number is
-  // refused, never turned into "[object Object]" (MESITA-6172).
-  for (const key of ["first_name", "last_name", "sex", "birthday"] as const) {
-    const sent = (body as Record<string, unknown>)[key];
-    if (sent !== undefined && sent !== null && typeof sent !== "string") {
-      return json({ ok: false, error: `${key} must be text` }, 400);
-    }
-  }
-  // A name longer than Edition's cap is cut, as it always was at 60.
-  const nameMax = body.first_name !== undefined || body.last_name !== undefined
-    ? (await editionConfig()).max_guest_name_chars
-    : GUEST_NAME_CHARS.max;
-  const firstName = optString(body.first_name, nameMax);
-  const lastName = optString(body.last_name, nameMax);
-  const sexRaw = optString(body.sex, 16);
-  const birthdayRaw = optString(body.birthday, 32);
-
-  // Either half may be written alone, but never blanked (see parseName).
-  const nameRes = parseName(body, firstName, lastName);
-  if (!nameRes.ok) return nameRes.response;
-
-  const sexRes = parseSex(sexRaw);
-  if (!sexRes.ok) return sexRes.response;
-  const { sex } = sexRes;
-
-  const birthdayRes = parseBirthday(birthdayRaw);
-  if (!birthdayRes.ok) return birthdayRes.response;
-  const { birthday } = birthdayRes;
-
-  // MESITA-4302: birth_year is the age source. Sent directly by the current
-  // forms; derived from `birthday` for a client that still sends the date.
-  const birthYearRes = parseBirthYear(body.birth_year);
-  if (!birthYearRes.ok) return birthYearRes.response;
-  // Null or "" is no year, never a wipe of the stored one (MESITA-6172); a
-  // date and a year that disagree are refused.
-  if (birthday && birthYearRes.birthYear !== null && Number(birthday.slice(0, 4)) !== birthYearRes.birthYear) {
-    return json({ ok: false, error: "birthday and birth_year don't match" }, 400);
-  }
-  const birthYear = birthYearRes.birthYear !== null
-    ? birthYearRes.birthYear
-    : birthday
-    ? Number(birthday.slice(0, 4))
-    : undefined;
-
-  const phoneRes = parseProfilePhone(body.phone);
-  if (!phoneRes.ok) return phoneRes.response;
-
-  // MESITA-5707: checked here, before the row is read or created, so a
-  // refused language writes nothing.
-  const localeRes = parseLocale(body.locale);
-  if (!localeRes.ok) return localeRes.response;
+  const typed = await typedFields(body, async () => (await editionConfig()).max_guest_name_chars);
+  if (!typed.ok) return typed.response;
+  const { fields } = typed;
 
   // MESITA-6174: the caller's folders in consumer-avatars: the random
   // avatar_key one, and the auth user id one older builds still upload to.
@@ -203,38 +283,19 @@ export async function updateProfile(
     return failWithRequestId("consumer-profile-update", PROFILE_FAILED, existing.error.message);
   }
   if (isDeletedConsumer(existing.data)) return accountDeletedResponse();
-  const refused = privacyRefusal(body, existing.data as SocialStanding | null, birthYear);
+  const refused = privacyRefusal(body, existing.data as SocialStanding | null, fields.birthYear);
   if (refused) return refused;
 
   // MESITA-6908: the typed name, then the new photo, before any write. The
   // settings are read once for both.
   const avatarUnchanged = typeof avatarUrl === "string" && avatarUrl === existing.data?.avatar_url;
   const newAvatarPath = typeof avatarUrl === "string" && !avatarUnchanged ? avatarObjectPath(avatarUrl, env.url) : null;
-  let newAvatar: UploadedAvatar | null = null;
-  const typedName = [body.first_name !== undefined ? firstName : null, body.last_name !== undefined ? lastName : null];
-  if (newAvatarPath || typedName.some(Boolean)) {
-    const edition: CheckDeps = { ...deps.edition, config: await editionConfig() };
-    const nameRefused = refusalResponse(
-      "text",
-      await checkText(admin, { door: "guest-text", userId, placeId: null }, typedName, edition),
-    );
-    if (nameRefused) return nameRefused;
-    if (newAvatarPath) {
-      newAvatar = await readUploadedAvatar(admin, newAvatarPath);
-      // An object that cannot be read counts as a check that could not run.
-      const verdict: CheckVerdict = !newAvatar
-        ? { outcome: "unavailable", reason: "avatar_unreadable" }
-        : edition.config?.check_photos
-        ? await checkPhoto(admin, { door: "guest-photo", userId, placeId: null }, newAvatar, edition)
-        : { outcome: "pass" };
-      const photoRefused = refusalResponse("photo", verdict);
-      if (photoRefused) {
-        // A flagged photo leaves the public bucket at once.
-        if (verdict.outcome === "refused") await removeAvatarObjects(admin, userId, [newAvatarPath]);
-        return photoRefused;
-      }
-    }
-  }
+  const typedName = [body.first_name !== undefined ? fields.firstName : null, body.last_name !== undefined ? fields.lastName : null];
+  const checked = newAvatarPath || typedName.some(Boolean)
+    ? await checkEdited(admin, userId, typedName, newAvatarPath, { ...deps.edition, config: await editionConfig() })
+    : { ok: true as const, newAvatar: null };
+  if (!checked.ok) return checked.response;
+  const { newAvatar } = checked;
   if (!existing.data) {
     const first = await insertFirstConsumerRow(admin, userId, user.phone ?? null);
     // A conflict carries on: the row a parallel request made takes the update.
@@ -244,15 +305,9 @@ export async function updateProfile(
   }
 
   const built = buildProfilePatch(body, {
-    firstName,
-    lastName,
-    sex,
-    birthday,
-    birthYear,
+    ...fields,
     avatarUrl,
     followersEmulated: emulatedRes.followersEmulated,
-    phone: phoneRes.phone,
-    locale: localeRes.locale,
   });
   if (!built.ok) return built.response;
   const patch = built.patch;
@@ -265,44 +320,32 @@ export async function updateProfile(
   // (MESITA-5233), and turning it off only stops future copies. A guest who
   // is not surely an adult never says yes: the write is forced to false.
   if (patch.use_instagram_photo === true) {
-    const year = birthYear !== undefined ? birthYear : (existing.data?.birth_year as number | null) ?? null;
+    const year = fields.birthYear !== undefined ? fields.birthYear : (existing.data?.birth_year as number | null) ?? null;
     if (!photoYesAllowed(year)) patch.use_instagram_photo = false;
   }
-  // Once an hour at most (Pato, 2026-12-01, MESITA-5342): each tap asks for a
-  // fresh copy, so a second tap within the wait is refused. The wait is
-  // Edition's setting (MESITA-6925), 60 minutes by default.
   const photoHandle = (existing.data?.instagram_handle as string | null) ?? null;
-  const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
-  if (patch.use_instagram_photo === true && !photoHandle) {
-    return json({ ok: false, code: "no_handle", error: "Add your Instagram first." }, 400);
-  }
   const previousAsk = (existing.data?.instagram_photo_asked_at as string | null) ?? null;
+  const apifyKey = Deno.env.get("APIFY_KEY")?.trim() ?? "";
   let photoClaim: Date | null = null;
   if (patch.use_instagram_photo === true) {
+    if (!photoHandle) return json({ ok: false, code: "no_handle", error: "Add your Instagram first." }, 400);
     const gapMs = (await editionConfig()).instagram_photo_gap_minutes * 60_000;
-    const wait = photoAskWaitMinutes(previousAsk, new Date(), gapMs);
-    if (wait > 0) return photoTooSoon(wait);
-    // Stamped only when the copy below can start: no key, no copy, no cooldown.
-    // MESITA-6597: the stamp is one conditional update, so of a burst of
-    // parallel taps exactly one wins the hour and starts the paid read; the
-    // rest get the answer a second tap gets.
-    if (apifyKey) {
-      const at = new Date();
-      const claim = await claimInstagramPhotoAsk(admin, userId, at, gapMs);
-      if (!claim.ok) return failWithRequestId("consumer-profile-update", PROFILE_FAILED, claim.error);
-      if (!claim.claimed) return photoTooSoon(photoAskWaitMinutes(at.toISOString(), at, gapMs));
-      photoClaim = at;
-    }
+    const asked = await claimPhotoHour(admin, userId, previousAsk, gapMs, apifyKey !== "");
+    if (!asked.ok) return asked.response;
+    photoClaim = asked.claim;
   }
+  /** A save that failed or threw starts no copy, so it gives its hour back. */
+  const releaseHour = async () => {
+    if (photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+  };
 
-  // A save that failed or threw starts no copy, so it gives its hour back.
   let update: Awaited<ReturnType<typeof writeConsumer>>;
   let savedPath: string | null = null;
   try {
     if (newAvatarPath && newAvatar) {
       savedPath = await storeSavedAvatar(admin, newAvatarPath, newAvatar);
       if (!savedPath) {
-        if (photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+        await releaseHour();
         return failWithRequestId("consumer-profile-update", PROFILE_FAILED, "avatar store failed");
       }
       patch.avatar_url = admin.storage.from(AVATAR_BUCKET).getPublicUrl(savedPath).data.publicUrl;
@@ -314,10 +357,10 @@ export async function updateProfile(
       select: CONSUMER_PROFILE_SELECT,
     });
   } catch (e) {
-    if (photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+    await releaseHour();
     throw e;
   }
-  if (!update.ok && photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+  if (!update.ok) await releaseHour();
   // The stored copy stays on a failure: the write may have landed and only its
   // re-read failed, and then the row already points at it.
   // MESITA-4858: another account verified this handle; a typed one never shows.

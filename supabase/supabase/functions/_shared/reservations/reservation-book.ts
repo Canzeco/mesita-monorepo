@@ -47,126 +47,21 @@ import { type CappedInsertArgs, type CappedInsertResult, type TicketRow } from "
 const TICKET_COLUMNS =
   "id, reference_code, reserved_at, party_size, state:status, notes, created_at, place_id, time_window_minutes, seating";
 
+/** A gate that refuses answers the Response; null lets the booking go on. */
+type Gate = Response | null;
+
 /** Gates, the capped insert and the hand-off to the Reservationist. */
 export async function createReservation(ctx: UserRequest, input: CreateInput): Promise<Response> {
-  const { env, admin, user } = ctx;
+  const { admin, user } = ctx;
   const consumerId = user.id;
-  const {
-    body,
-    placeId,
-    reservedAt,
-    reservedAtIso,
-    partySize,
-    callbackPhone,
-    timeWindow,
-    seating,
-    requestId,
-  } = input;
+  const { body, placeId, reservedAtIso } = input;
 
-  // ── One tap, one reservation (MESITA-3619) ──────────────────────────────
   // Before every other gate: a replay must return its ticket even if the
   // cap has since filled.
-  const guardStore: CreateGuardStore = {
-    async byRequest(cid, rid) {
-      const { data, error } = await admin
-        .from("reservations")
-        .select(TICKET_COLUMNS)
-        .eq("consumer_id", cid)
-        .eq("request_id", rid)
-        .maybeSingle();
-      if (error) throw new Error(`request lookup failed: ${error.message}`);
-      return fromPlaceIdRow(data ?? null) as CreateTicket | null;
-    },
-    async liveHere(cid, pid, since) {
-      const { data, error } = await admin
-        .from("reservations")
-        .select(TICKET_COLUMNS)
-        .eq("consumer_id", cid)
-        .eq("place_id", pid)
-        .gte("reserved_at", since)
-        .in("status", ["pending", "confirmed"])
-        .limit(1)
-        .maybeSingle();
-      if (error) throw new Error(`duplicate lookup failed: ${error.message}`);
-      return fromPlaceIdRow(data ?? null) as CreateTicket | null;
-    },
-  };
-  let guard;
-  try {
-    guard = await guardCreate(guardStore, {
-      consumerId,
-      placeId,
-      reservedAtIso,
-      requestId,
-    });
-  } catch (e) {
-    return json({ ok: false, error: errorMessage(e) }, 500);
-  }
-  if (guard.kind === "replay") {
-    const [withPlace] = await attachPlaces(admin, [guard.ticket as { project_id?: string | null }]);
-    return json({ ok: true, reservation: withPlace ?? guard.ticket, call_triggered: false, replayed: true });
-  }
-  if (guard.kind === "duplicate") {
-    return json({
-      ok: false,
-      code: ALREADY_RESERVED_CODE,
-      error: ALREADY_RESERVED_MESSAGE,
-      reservation_id: guard.ticket.id,
-    }, 409);
-  }
-
-  // ── The place must still exist ──────────────────────────────────────────
-  // Clients can hold a place id that has since been deleted — the swipe deck
-  // persists its card list in sessionStorage, and an admin reset re-creates
-  // places under FRESH uuids. Without this check the insert reaches Postgres
-  // and the raw FK message ("violates foreign key constraint
-  // reservations_place_id_fkey") is what the guest reads. Fail clean,
-  // and give the client a code it can act on (MESITA-1718).
-  const { data: placeRow, error: placeErr } = await admin
-    .from("places")
-    .select("id, content_state:content_status")
-    .eq("id", placeId)
-    .maybeSingle();
-  if (placeErr) return json({ ok: false, error: placeErr.message }, 500);
-  if (!placeRow) {
-    return json({
-      ok: false,
-      code: "place_not_found",
-      error: "That place isn't available anymore. Refresh to get the latest list.",
-    }, 404);
-  }
-  if (!isPlaceProfileReady((placeRow as { content_state?: unknown }).content_state)) {
-    return json({
-      ok: false,
-      code: "profile_not_ready",
-      error: "This place's profile hasn't been created yet.",
-    }, 409);
-  }
-
-  // ── The place must take reservations (MESITA-2156, MESITA-3622) ────────
-  // The switch on AND a number to call. Every client shows Reserve Off
-  // otherwise, but a stale tab or a direct call would still make a ticket
-  // nobody can ring.
-  const reservable = await readReservable(admin, placeId);
-  if (reservable.error) return json({ ok: false, error: reservable.error }, 500);
-  if (!reservable.reservable) {
-    return json({
-      ok: false,
-      code: RESERVATIONS_OFF_CODE,
-      error: RESERVATIONS_OFF_MESSAGE,
-    }, 409);
-  }
-
-  // ── The time must be inside the place's hours (MESITA-3953) ────────────
-  // The form offers only those times; a stale tab or a direct call doesn't.
-  if (slotInHours(reservable.hours, reservable.zone, reservedAt) === false) {
-    return json({ ok: false, code: PLACE_CLOSED_CODE, error: PLACE_CLOSED_MESSAGE }, 409);
-  }
-  // One calendar month ahead, on the place's clock (MESITA-4139). The form
-  // already stops there; a direct call must not book past it.
-  if (isBeyondBookingHorizon(reservedAt, new Date(), reservable.zone || DEFAULT_ZONE)) {
-    return json({ ok: false, error: "Pick a time within the next month." }, 400);
-  }
+  const refused = await oneTapGate(admin, consumerId, input) ??
+    await placeExistsGate(admin, placeId) ??
+    await placeTakesItGate(admin, placeId, input.reservedAt);
+  if (refused) return refused;
 
   const { data: consumerRow, error: consumerErr } = await admin
     .from("consumers")
@@ -176,22 +71,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   if (consumerErr) return json({ ok: false, error: consumerErr.message }, 500);
   if (isDeletedConsumer(consumerRow)) return accountDeletedResponse();
 
-  // ── The booking name (MESITA-1806) ──────────────────────────────────────
-  // THE gate for the last name. Onboarding stopped asking for it — it is four
-  // fields in front of someone who hasn't seen a place yet — and the
-  // reservation sheet asks instead, where the guest can see why. This is the
-  // half that actually enforces it: the client's field is a courtesy, and a
-  // client cached from before that shipped has no field at all.
-  //
-  // It is not cosmetic. internal-reservation-call-place books the table
-  // under the full name (host systems key on "last name + party size"), and
-  // when the place calls back, agent-place-reservation-find finds the booking
-  // by fuzzy first/last match. A first-name-only booking is a table nobody can
-  // find. Tickets deliberately did NOT gate this way — validate-web-get-ticket
-  // fell back to the first name at the door (retired, MESITA-2090).
-  const cleanName = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 60) : "");
-  const firstName = cleanName(body.first_name);
-  const lastName = cleanName(body.last_name);
+  const { firstName, lastName } = bookingName(body);
   // Both names, always (MESITA-3629, Pato: "first and last names must be
   // mandatory"): the profile's last name never stands in for them.
   if (!firstName || !lastName) {
@@ -234,19 +114,161 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     p_consumer_id: consumerId,
     p_place_id: placeId,
     p_reserved_at: reservedAtIso,
-    p_party_size: partySize,
+    p_party_size: input.partySize,
     p_notes: (body.notes ?? "").trim() || null,
     p_guest_first_name: firstName,
     p_guest_last_name: lastName,
-    p_request_id: requestId,
-    p_time_window_minutes: timeWindow,
-    p_seating: seating,
+    p_request_id: input.requestId,
+    p_time_window_minutes: input.timeWindow,
+    p_seating: input.seating,
     p_month_start: monthStart.toISOString(),
     p_cap: cap,
     p_live_since: liveSince,
     p_is_test: isTest,
-    p_consumer_phone: callbackPhone ?? null,
+    p_consumer_phone: input.callbackPhone ?? null,
   });
+  if (inserted.kind !== "created") return await notCreated(ctx, placeId, inserted, cap);
+  return await announce(ctx, placeId, inserted.row);
+}
+
+/** One tap, one reservation (MESITA-3619): a repeated request answers its
+ *  ticket, and a second live ticket at the same place is refused. */
+async function oneTapGate(admin: SupabaseClient, consumerId: string, input: CreateInput): Promise<Gate> {
+  const guardStore: CreateGuardStore = {
+    async byRequest(cid, rid) {
+      const { data, error } = await admin
+        .from("reservations")
+        .select(TICKET_COLUMNS)
+        .eq("consumer_id", cid)
+        .eq("request_id", rid)
+        .maybeSingle();
+      if (error) throw new Error(`request lookup failed: ${error.message}`);
+      return fromPlaceIdRow(data ?? null) as CreateTicket | null;
+    },
+    async liveHere(cid, pid, since) {
+      const { data, error } = await admin
+        .from("reservations")
+        .select(TICKET_COLUMNS)
+        .eq("consumer_id", cid)
+        .eq("place_id", pid)
+        .gte("reserved_at", since)
+        .in("status", ["pending", "confirmed"])
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(`duplicate lookup failed: ${error.message}`);
+      return fromPlaceIdRow(data ?? null) as CreateTicket | null;
+    },
+  };
+  let guard;
+  try {
+    guard = await guardCreate(guardStore, {
+      consumerId,
+      placeId: input.placeId,
+      reservedAtIso: input.reservedAtIso,
+      requestId: input.requestId,
+    });
+  } catch (e) {
+    return json({ ok: false, error: errorMessage(e) }, 500);
+  }
+  if (guard.kind === "replay") {
+    const [withPlace] = await attachPlaces(admin, [guard.ticket as { project_id?: string | null }]);
+    return json({ ok: true, reservation: withPlace ?? guard.ticket, call_triggered: false, replayed: true });
+  }
+  if (guard.kind === "duplicate") {
+    return json({
+      ok: false,
+      code: ALREADY_RESERVED_CODE,
+      error: ALREADY_RESERVED_MESSAGE,
+      reservation_id: guard.ticket.id,
+    }, 409);
+  }
+  return null;
+}
+
+/** The place must still exist.
+ *  Clients can hold a place id that has since been deleted — the swipe deck
+ *  persists its card list in sessionStorage, and an admin reset re-creates
+ *  places under FRESH uuids. Without this check the insert reaches Postgres
+ *  and the raw FK message ("violates foreign key constraint
+ *  reservations_place_id_fkey") is what the guest reads. Fail clean,
+ *  and give the client a code it can act on (MESITA-1718). */
+async function placeExistsGate(admin: SupabaseClient, placeId: string): Promise<Gate> {
+  const { data: placeRow, error: placeErr } = await admin
+    .from("places")
+    .select("id, content_state:content_status")
+    .eq("id", placeId)
+    .maybeSingle();
+  if (placeErr) return json({ ok: false, error: placeErr.message }, 500);
+  if (!placeRow) {
+    return json({
+      ok: false,
+      code: "place_not_found",
+      error: "That place isn't available anymore. Refresh to get the latest list.",
+    }, 404);
+  }
+  if (!isPlaceProfileReady((placeRow as { content_state?: unknown }).content_state)) {
+    return json({
+      ok: false,
+      code: "profile_not_ready",
+      error: "This place's profile hasn't been created yet.",
+    }, 409);
+  }
+  return null;
+}
+
+/** The place must take reservations (MESITA-2156, MESITA-3622): the switch on
+ *  AND a number to call. Every client shows Reserve Off otherwise, but a stale
+ *  tab or a direct call would still make a ticket nobody can ring. */
+async function placeTakesItGate(admin: SupabaseClient, placeId: string, reservedAt: Date): Promise<Gate> {
+  const reservable = await readReservable(admin, placeId);
+  if (reservable.error) return json({ ok: false, error: reservable.error }, 500);
+  if (!reservable.reservable) {
+    return json({
+      ok: false,
+      code: RESERVATIONS_OFF_CODE,
+      error: RESERVATIONS_OFF_MESSAGE,
+    }, 409);
+  }
+
+  // ── The time must be inside the place's hours (MESITA-3953) ────────────
+  // The form offers only those times; a stale tab or a direct call doesn't.
+  if (slotInHours(reservable.hours, reservable.zone, reservedAt) === false) {
+    return json({ ok: false, code: PLACE_CLOSED_CODE, error: PLACE_CLOSED_MESSAGE }, 409);
+  }
+  // One calendar month ahead, on the place's clock (MESITA-4139). The form
+  // already stops there; a direct call must not book past it.
+  if (isBeyondBookingHorizon(reservedAt, new Date(), reservable.zone || DEFAULT_ZONE)) {
+    return json({ ok: false, error: "Pick a time within the next month." }, 400);
+  }
+  return null;
+}
+
+/** The booking name (MESITA-1806).
+ *  THE gate for the last name. Onboarding stopped asking for it — it is four
+ *  fields in front of someone who hasn't seen a place yet — and the
+ *  reservation sheet asks instead, where the guest can see why. This is the
+ *  half that actually enforces it: the client's field is a courtesy, and a
+ *  client cached from before that shipped has no field at all.
+ *
+ *  It is not cosmetic. internal-reservation-call-place books the table
+ *  under the full name (host systems key on "last name + party size"), and
+ *  when the place calls back, agent-place-reservation-find finds the booking
+ *  by fuzzy first/last match. A first-name-only booking is a table nobody can
+ *  find. Tickets deliberately did NOT gate this way — validate-web-get-ticket
+ *  fell back to the first name at the door (retired, MESITA-2090). */
+function bookingName(body: CreateInput["body"]): { firstName: string; lastName: string } {
+  const cleanName = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 60) : "");
+  return { firstName: cleanName(body.first_name), lastName: cleanName(body.last_name) };
+}
+
+/** The answer when the insert made no new ticket, or made one it could not
+ *  read back. */
+async function notCreated(
+  { env, admin }: UserRequest,
+  placeId: string,
+  inserted: Exclude<CappedInsertResult, { kind: "created" }>,
+  cap: number | null,
+): Promise<Response> {
   if (inserted.kind === "replay") {
     const [withPlace] = await attachPlaces(admin, [inserted.row as { project_id?: string | null }]);
     return json({ ok: true, reservation: withPlace ?? inserted.row, call_triggered: false, replayed: true });
@@ -270,17 +292,17 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   if (inserted.kind === "error") {
     return json({ ok: false, error: inserted.error }, 500);
   }
-  if (inserted.kind === "created_unread") {
-    // The ticket exists, born scheduled and due now: hand it to the
-    // Reservationist as any new ticket (the minute cron would push it anyway),
-    // and answer with its id so a retry of the same request_id replays it.
-    console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "created_unread", reservation_id: inserted.reservationId, error: inserted.error }));
-    await tellPlace(admin, "reservation", inserted.reservationId, placeId);
-    await invokeInternalCaller(env, "consumer-reservation-create", "internal-reservation-call-place", { reservation_id: inserted.reservationId });
-    return json({ ok: false, error: "Your reservation was made but couldn't be shown. Check Tickets.", reservation_id: inserted.reservationId }, 500);
-  }
-  const reservation = inserted.row;
+  // The ticket exists, born scheduled and due now: hand it to the
+  // Reservationist as any new ticket (the minute cron would push it anyway),
+  // and answer with its id so a retry of the same request_id replays it.
+  console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "created_unread", reservation_id: inserted.reservationId, error: inserted.error }));
+  await tellPlace(admin, "reservation", inserted.reservationId, placeId);
+  await invokeInternalCaller(env, "consumer-reservation-create", "internal-reservation-call-place", { reservation_id: inserted.reservationId });
+  return json({ ok: false, error: "Your reservation was made but couldn't be shown. Check Tickets.", reservation_id: inserted.reservationId }, 500);
+}
 
+/** Tells the place, the guest and the Reservationist about a new ticket. */
+async function announce({ env, admin, user }: UserRequest, placeId: string, reservation: TicketRow): Promise<Response> {
   // MESITA-5892: a fresh booking reaches the place's open Business Console.
   // reservation_insert_capped writes outside writeReservation, so the door's
   // nudge never runs here; a replay returned above and moved nothing.
@@ -296,7 +318,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // answer: the row and the push never hold up or fail the booking.
   const place = (withPlace as { place?: { name?: string | null; photos?: unknown } | null } | undefined)?.place;
   runInBackground(notifyReservationOutcome(admin, {
-    consumerId,
+    consumerId: user.id,
     reservationId: reservation.id,
     referenceCode: typeof reservation.reference_code === "string" ? reservation.reference_code : null,
     outcome: "made",
