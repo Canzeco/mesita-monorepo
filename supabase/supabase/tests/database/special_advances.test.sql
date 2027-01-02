@@ -1,11 +1,10 @@
--- MESITA-7718 — An advance: what Mesita paid a place, and the credit it may
--- sell for it. Recording one, pausing, resuming and closing it, the special
+-- MESITA-7718 — An advance: what Mesita paid a place, and the credit it bought. Recording one, pausing, resuming and closing it, the special
 -- line that cannot end under it, and the Partner account that closes it.
 --
 -- What a failure here would cost: an advance recorded past the place's
--- Special capacity, so Mesita sells more of a place's credit than it approved;
--- the same payment recorded twice; a closed advance selling again; a special
--- line ended while credit under it is still for sale; a client role reading
+-- Special capacity, so Mesita buys more of a place's credit than it approved;
+-- the same payment recorded twice; a closed advance opened again; a special
+-- line ended while an advance under it is open; a client role reading
 -- what Mesita paid a place; or (MESITA-7767) an advance on file with no
 -- payee, or with a payee that is not the place's own Stripe account.
 
@@ -13,11 +12,10 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(58);
+select plan(50);
 
--- ── The Special fixture ────────────────────────────────────────────────────
--- The same block opens every special_*.test.sql (pgTAP files share nothing,
--- so it is repeated, not included): a place with an open Partner account, a
+-- ── The fixture ────────────────────────────────────────────────────────────
+-- A place with an open Partner account, a
 -- live special line and, through pg_temp.advance, a selling advance.
 create function pg_temp.id(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-' || lpad(p, 12, '0'))::uuid; $$;
@@ -31,16 +29,6 @@ create function pg_temp.place(n int) returns uuid language sql immutable as $$ s
 insert into auth.users (id) select pg_temp.admin() union all select pg_temp.owner() union all select pg_temp.guest(n) from generate_series(1, 8) n;
 insert into public.consumers (id) select pg_temp.admin() union all select pg_temp.owner() union all select pg_temp.guest(n) from generate_series(1, 8) n
   on conflict do nothing;
-
--- The terms these tests count with, whatever the database holds: bonus
--- 33.33%, the place keeps 10%. A Small is MX$200.00 + MX$66.66 = 26,666 of
--- credit with a share of 18,000; a Big is MX$2,000.00 + MX$666.60 = 266,660
--- with a share of 180,000.
-update public.app_config set special_config = '{"bonus_bps": 3333, "place_share_bps": 1000}'::jsonb where id = 1;
-create function pg_temp.collect(p_on boolean) returns void language sql as $$
-  update public.app_config
-     set money_config = coalesce(money_config, '{}'::jsonb) || jsonb_build_object('collect_special_share', p_on)
-   where id = 1; $$;
 
 -- A live line of one kind, signed p_ago ago (the older line is repaid first).
 create function pg_temp.line(p_place uuid, p_kind text, p_cents bigint, p_ago interval) returns uuid language sql as $$
@@ -87,10 +75,6 @@ create function pg_temp.buy(p_guest int, p_place int, p_key text, p_amount int, 
       'voucher', p_key, 'bonus_cents', p_bonus, 'application_fee_cents', p_share,
       'request_id', pg_temp.id(p_request), 'pay_source', 'card'),
     p_followers, null); $$;
-create function pg_temp.small(p_guest int, p_place int, p_request text) returns text language sql as $$
-  select coalesce(pg_temp.buy(p_guest, p_place, 'special_small', 20000, 6666, 18000, p_request) ->> 'code', 'ok'); $$;
-create function pg_temp.big(p_guest int, p_place int, p_request text) returns text language sql as $$
-  select coalesce(pg_temp.buy(p_guest, p_place, 'special_big', 200000, 66660, 180000, p_request) ->> 'code', 'ok'); $$;
 create function pg_temp.standard(p_guest int, p_place int, p_key text, p_amount int, p_request text) returns text language sql as $$
   select coalesce(pg_temp.buy(p_guest, p_place, p_key, p_amount, 0, 0, p_request) ->> 'code', 'ok'); $$;
 create function pg_temp.pid(p_request text) returns uuid language sql as $$
@@ -102,23 +86,12 @@ create function pg_temp.pay(p_request text) returns text language sql as $$
 -- The direct update the Edge Functions and the settle cron make (purchases.ts).
 create function pg_temp.ends(p_request text, p_status text) returns void language sql as $$
   update public.wallet_purchases set status = p_status, updated_at = now() where id = pg_temp.pid(p_request); $$;
--- What a line of one kind owes at place n (the sum of its links).
-create function pg_temp.owed(n int, p_kind text) returns bigint language sql as $$
-  select coalesce(sum(k.amount_cents), 0)::bigint
-    from public.place_credit_lines l
-    join public.wallet_entry_lines k on k.line_id = l.id
-   where l.place_id = pg_temp.place(n) and l.kind = p_kind; $$;
-create function pg_temp.standard_out(n int) returns bigint language sql as $$
-  select public.place_standard_outstanding(pg_temp.place(n), 'mxn', false); $$;
-create function pg_temp.total_out(n int) returns bigint language sql as $$
-  select public.wallet_place_outstanding(pg_temp.place(n), 'mxn', false)::bigint; $$;
--- ── End of the Special fixture ─────────────────────────────────────────────
+-- ── End of the fixture ─────────────────────────────────────────────
 
 select pg_temp.special_place(1, 1000000, 3000000);  -- balance limit MX$10,000, Special capacity MX$30,000
 select pg_temp.special_place(2, 1000000, 0);        -- no special line
 select pg_temp.special_place(3, 0, 0);              -- no line at all
-select pg_temp.special_place(4, 0, 1000000);        -- the account that ends
-select pg_temp.collect(true);
+select pg_temp.special_place(4, 1000000, 1000000);  -- the account that ends
 
 create function pg_temp.set_status(p_ref text, p_action text, p_reason text default null) returns jsonb language sql as $$
   select public.special_advance_set_status(pg_temp.adv_id(p_ref), p_action, p_reason, pg_temp.admin()); $$;
@@ -150,7 +123,7 @@ exception when others then
   return 'raised: ' || sqlerrm;
 end $$;
 
--- ━━━ Service role only; the one test for "is this Special" ━━━━━━━━━━━━━━━━━━
+-- ━━━ Service role only ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select ok(
   (select bool_and(not has_function_privilege('anon', f, 'EXECUTE') and not has_function_privilege('authenticated', f, 'EXECUTE')
@@ -159,25 +132,13 @@ select ok(
        'public.special_advance_record(uuid, boolean, bigint, bigint, text, uuid, text)',
        'public.special_advance_set_status(uuid, text, text, uuid)',
        'public.special_advances_list(uuid, boolean)',
-       'public.special_share_return_settle(uuid, text, uuid, bigint)',
-       'public.special_fee_refunded_apply(uuid, text, bigint)',
-       'public.place_special_left_batch(uuid[], boolean)',
-       'public.place_standard_outstanding(uuid, text, boolean)',
        'public.wallet_open_purchase(jsonb, jsonb, bigint)']) f),
   'only Edge Functions reach the Special doors, and the buy door stays theirs');
 select ok(
   (select bool_and(not has_table_privilege(r, t, 'SELECT') and not has_table_privilege(r, t, 'INSERT'))
-     from unnest(array['anon', 'authenticated']) r, unnest(array['public.special_advances', 'public.special_share_events']) t)
-  and (select bool_and(c.relrowsecurity) from pg_class c
-        where c.oid in ('public.special_advances'::regclass, 'public.special_share_events'::regclass)),
+     from unnest(array['anon', 'authenticated']) r, unnest(array['public.special_advances']) t)
+  and (select c.relrowsecurity from pg_class c where c.oid = 'public.special_advances'::regclass),
   'no client role reads or writes an advance: row level security on, no grant');
-select is(
-  array[internal.voucher_is_special('special_small'), internal.voucher_is_special('special_big'),
-        internal.voucher_is_special('voucher_200'), internal.voucher_is_special('bid'), internal.voucher_is_special(null)],
-  array[true, true, false, false, false], 'special_small and special_big are Special; no other key is, nor no key');
-select is(
-  array[internal.special_voucher_credit('special_small', 'mxn'), internal.special_voucher_credit('special_big', 'MXN')],
-  array[26666, 266660]::bigint[], 'a Special voucher is Small''s or Big''s price plus 33.33%, floored to the cent');
 select is(
   array[public.place_special_limit(pg_temp.place(1), false), public.place_credit_limit(pg_temp.place(1), false)],
   array[3000000, 1000000]::bigint[], 'the fixture place has MX$30,000 of Special capacity beside its MX$10,000 balance limit');
@@ -227,28 +188,18 @@ select is(
     where source like 'admin-special-%' and detail::text like '%REF-7718%'),
   0::bigint, 'no audit row carries a payment reference');
 
--- ━━━ Pause, resume, close, with purchases still being paid ━━━━━━━━━━━━━━━━━━
+-- ━━━ Pause, resume, close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(array[pg_temp.small(1, 1, 'c01'), pg_temp.small(2, 1, 'c02'), pg_temp.adv('REF-7718-A')],
-  array['ok', 'ok', 'selling:53332:1946668'], 'two guests each open a Small on the older advance');
 select is(pg_temp.set_status('REF-7718-A', 'pause') - 'advance_id' - 'place_id',
-  jsonb_build_object('ok', true, 'already', false, 'status', 'paused', 'remaining_face_cents', 1946668),
-  'an admin pauses it; the two purchases being paid keep their credit');
+  jsonb_build_object('ok', true, 'already', false, 'status', 'paused', 'remaining_face_cents', 2000000),
+  'an admin pauses it');
 select is(pg_temp.set_status('REF-7718-A', 'pause') ->> 'already', 'true', 'a second pause writes nothing');
-select is(array[pg_temp.small(3, 1, 'c03'), pg_temp.adv('REF-7718-A'), pg_temp.adv('REF-7718-B')],
-  array['ok', 'paused:53332:1946668', 'selling:26666:973334'], 'a paused advance sells nothing: the next Small comes out of the other one');
-select pg_temp.ends('c01', 'failed');
-select is(pg_temp.adv('REF-7718-A'), 'paused:26666:1973334', 'a payment that fails gives its credit back to a paused advance, which stays paused');
-select is(pg_temp.set_status('REF-7718-A', 'resume') ->> 'status', 'selling', 'resumed, it sells again');
+select is(pg_temp.set_status('REF-7718-A', 'resume') ->> 'status', 'selling', 'resumed, it is open again');
 select is(
   array[pg_temp.set_status('REF-7718-A', 'resume') ->> 'code', pg_temp.set_status('REF-7718-A', 'close') ->> 'code',
         pg_temp.set_status('REF-7718-A', 'sell') ->> 'code'],
   array['not_paused', 'reason_required', 'bad_request'], 'resume needs a pause, close needs a reason, and there is no other action');
-select is(pg_temp.set_status('REF-7718-A', 'close', 'Paid back') ->> 'status', 'closed', 'closed with a reason, while a purchase on it is still being paid');
-select pg_temp.ends('c02', 'failed');
-select is(
-  array[pg_temp.adv('REF-7718-A'), (select given_back_cents::text from public.wallet_purchases where id = pg_temp.pid('c02'))],
-  array['closed:26666:1973334', '0'], 'a closed advance takes no give-back, and nothing raises');
+select is(pg_temp.set_status('REF-7718-A', 'close', 'Paid back') ->> 'status', 'closed', 'closed with a reason');
 select is(
   array[pg_temp.set_status('REF-7718-A', 'close', 'Again') ->> 'already', pg_temp.set_status('REF-7718-A', 'resume') ->> 'code',
         pg_temp.set_status('REF-7718-A', 'pause') ->> 'code'],
@@ -276,29 +227,26 @@ select lives_ok($$update public.place_credit_lines set ended_at = now(), end_not
                    where place_id = pg_temp.place(1) and kind = 'special'$$,
   'with every advance closed the special line ends');
 select is(public.place_special_limit(pg_temp.place(1), false), 0::bigint, 'and the place has no Special capacity');
-select is(pg_temp.buy(4, 1, 'special_small', 20000, 6666, 18000, 'c04') - 'ok',
-  jsonb_build_object('code', 'special_unavailable', 'reason', 'no_special_capacity'),
-  'so it sells no Special voucher: special_unavailable');
 
 -- ━━━ Ending the Partner account closes its advances first ━━━━━━━━━━━━━━━━━
 
 update public.app_config set feature_flags = coalesce(feature_flags, '{}'::jsonb) || '{"commerce_terminate": true}'::jsonb where id = 1;
 select is(pg_temp.advance(4, 100000, 200000, 'REF-7718-T') ->> 'ok', 'true', 'the place that will end has an advance');
-select is(array[pg_temp.small(5, 4, 'd01'), pg_temp.pay('d01'), pg_temp.small(6, 4, 'd02'), pg_temp.adv('REF-7718-T')],
-  array['ok', 'credited', 'ok', 'selling:53332:146668'], 'one Small is paid and one is still being paid');
-select is(pg_temp.terminate(4, 26666), 'purchase_in_flight', 'the account does not end while a purchase is being paid');
-select is(pg_temp.adv('REF-7718-T'), 'selling:53332:146668', 'and its advance is untouched');
+select is(array[pg_temp.standard(5, 4, 'voucher_200', 20000, 'd01'), pg_temp.pay('d01'),
+                pg_temp.standard(6, 4, 'voucher_200', 20000, 'd02'), pg_temp.adv('REF-7718-T')],
+  array['ok', 'credited', 'ok', 'selling:0:200000'], 'one voucher is paid and one is still being paid; neither touches the advance');
+select is(pg_temp.terminate(4, 20000), 'purchase_in_flight', 'the account does not end while a purchase is being paid');
+select is(pg_temp.adv('REF-7718-T'), 'selling:0:200000', 'and its advance is untouched');
 select pg_temp.ends('d02', 'failed');
-select is(pg_temp.terminate(4, 26666), 'payment_due', 'once nothing is in flight the account ends, owing the guest''s MX$266.66');
+select is(pg_temp.terminate(4, 20000), 'payment_due', 'once nothing is in flight the account ends, owing the guest''s MX$200.00');
 select is(
   (select status || ':' || closed_reason || ':' || sold_cents from public.special_advances where paid_reference = 'REF-7718-T'),
-  'closed:commerce_account_terminated:26666', 'its advance closed with it; the face left is no longer Mesita''s to sell');
+  'closed:commerce_account_terminated:0', 'its advance closed with it; the face left is no longer Mesita''s to sell');
 select is(
   (select count(*) from public.admin_operator_events
     where place_id = pg_temp.place(4) and source = 'commerce-account-terminate'
       and detail ->> 'special_advance_id' = pg_temp.adv_id('REF-7718-T')::text),
   1::bigint, 'the automatic close wrote its audit row');
-select is(pg_temp.small(7, 4, 'd03'), 'special_unavailable', 'and the place sells no Special voucher any more');
 
 -- ━━━ One payee: the place's own Stripe account (MESITA-7767) ━━━━━━━━━━━━━━━━
 

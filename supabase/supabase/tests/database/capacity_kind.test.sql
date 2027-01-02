@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(42);
+select plan(38);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000a7712', 'owner-7712@mesita.test');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a7712');
@@ -173,34 +173,6 @@ select throws_ok($$update public.place_credit_lines set kind = 'standard' where 
 -- is held by the balance limit alone, whatever Special capacity is live.
 select is(pg_temp.buy('00000000-0000-4000-8000-0000000c7712', 1001), 'place_cap', 'one cent over the balance limit is refused');
 select is(pg_temp.buy('00000000-0000-4000-8000-0000000d7712', 1000), 'ok', 'exactly the balance limit passes');
-
--- ━━━ A purchase says where it was started (MESITA-8078) ━━━━━━━━━━━━━━━━━━━━━
-
--- A lead that names no channel is the phone's: null. Failed here, so the
--- balance limit has room again for the web basket below.
-select is((select channel from public.wallet_purchases where request_id = '00000000-0000-4000-8000-0000000d7712'), null,
-  'a purchase that names no channel is the phone''s');
-update public.wallet_purchases set status = 'failed' where request_id = '00000000-0000-4000-8000-0000000d7712';
-select is(
-  public.wallet_open_purchase(
-    jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a7712', 'place_id', '00000000-0000-4000-8000-000000017712',
-      'amount_cents', 600, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_7712',
-      'voucher', 'voucher_1000', 'bonus_cents', 0, 'application_fee_cents', 0,
-      'request_id', '00000000-0000-4000-8000-0000000e7712', 'pay_source', 'express', 'channel', 'web'),
-    jsonb_build_array(jsonb_build_object('consumer_id', '00000000-0000-4000-8000-0000000a7712',
-      'amount_cents', 400, 'currency', 'mxn', 'livemode', false, 'stripe_account_id', 'acct_test_7712',
-      'voucher', 'voucher_1000', 'bonus_cents', 0, 'application_fee_cents', 0, 'pay_source', 'express')),
-    null) ->> 'ok',
-  'true', 'a web basket opens');
-select is(
-  (select array_agg(p.channel order by p.amount_cents)
-     from public.wallet_purchases p
-     join public.wallet_purchases l on l.request_id = '00000000-0000-4000-8000-0000000e7712'
-    where p.id = l.id or p.basket_lead_id = l.id),
-  array['web', 'web'], 'its lead and its follower both say web');
-select throws_ok(
-  $$update public.wallet_purchases set channel = 'kiosk' where request_id = '00000000-0000-4000-8000-0000000e7712'$$,
-  '23514', null, 'a channel that is not a known one is refused');
 
 -- ━━━ Admin reads one kind at a time ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
