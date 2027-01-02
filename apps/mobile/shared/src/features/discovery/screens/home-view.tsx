@@ -228,7 +228,6 @@ function Body({
                 ? { pre: rank.preShuffle[item.id] ?? null, shown: index + 1 }
                 : null
             }
-            ground={colors.page}
             table={props.tables?.get(item.id) ?? null}
             onOpen={() => {
               props.onOpenCard?.(item, index + 1);

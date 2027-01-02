@@ -6,15 +6,8 @@ import { Text } from "@/components/text";
 import { colors, radius, shadow, space, text, tracking, weight } from "@/theme";
 
 import type { CatalogPlace } from "../model";
-import { CARD_BUTTON, CARD_PHOTO, PlaceCard } from "./place-card";
+import { CARD_BUTTON, CARD_HEIGHT, CARD_PAD, CARD_PHOTO, PlaceCard } from "./place-card";
 import { useT } from "@/lib/i18n/useT";
-
-/** The box's own steps: 10 at the sides, 8 between its parts. */
-const PAD = 10;
-const STEP = 8;
-/** EVERY MAP CARD ONE HEIGHT (Pato, 2026-12-08, MESITA-6319): the
- *  place, then the ticket line and its buttons, whether or not it has them, so a place with neither never shrinks the rail. */
-const MAP_CARD_HEIGHT = PAD + CARD_PHOTO.map.height + STEP + PAD + CARD_BUTTON.map + PAD;
 
 type Props = {
   place: CatalogPlace;
@@ -29,14 +22,14 @@ type Props = {
 };
 
 /** One card on Search's rail: THE HOME CARD, ON THE MAP (Pato, 2026-11-29,
- *  MESITA-5171), smaller: the place, Like and Share, the ticket line, then Reserve and Prepay (MESITA-8205). */
+ *  MESITA-5171), a touch smaller (MESITA-8274). EVERY MAP CARD IS ONE
+ *  HEIGHT (Pato, 2026-12-08, MESITA-6319), so none shrinks the rail. */
 export function SearchCard({ place, width, onOpen, onReserve, onPrepay, saved, onSave, onShare }: Props) {
   return (
     <View style={[styles.frame, styles.fill, { width }]}>
       <PlaceCard
         map
         place={place}
-        ground={colors.mapLand}
         saved={saved}
         onOpen={onOpen}
         onReserve={onReserve}
@@ -65,6 +58,8 @@ export function SearchCardSkeleton({ width }: { width: number }) {
         </View>
       </View>
       <View style={styles.skeletonButtons}>
+        <Skeleton style={styles.skeletonRound} />
+        <Skeleton style={styles.skeletonRound} />
         <Skeleton style={styles.skeletonButton} />
         <Skeleton style={styles.skeletonButton} />
       </View>
@@ -154,16 +149,17 @@ export function EmptyAddCard(props: Parameters<typeof AddCard>[0] & { width: num
 
 const styles = StyleSheet.create({
   hidden: { opacity: 0 },
-  frame: { minHeight: MAP_CARD_HEIGHT, borderRadius: radius["2xl"], boxShadow: shadow.elev },
+  frame: { minHeight: CARD_HEIGHT.map, borderRadius: radius["2xl"], boxShadow: shadow.elev },
   // Every card on the rail one height: the page stretches to the tallest (MESITA-5177).
   fill: { flex: 1 },
   // No border on the map's cards (Pato, MESITA-7387): the shadow lifts them.
-  skeleton: { overflow: "hidden", gap: STEP, padding: PAD, backgroundColor: colors.paper },
-  skeletonRow: { flexDirection: "row", alignItems: "center", gap: PAD },
-  skeletonPhoto: { ...CARD_PHOTO.map, borderRadius: radius.md },
-  skeletonWords: { flex: 1, gap: STEP },
-  skeletonButtons: { marginTop: "auto", flexDirection: "row", gap: STEP },
-  skeletonButton: { flex: 1, height: CARD_BUTTON.map, borderRadius: radius.full },
+  skeleton: { overflow: "hidden", backgroundColor: colors.paper },
+  skeletonRow: { height: CARD_PHOTO.map, flexDirection: "row" },
+  skeletonPhoto: { flex: 1, height: "100%", borderRadius: 0 },
+  skeletonWords: { flex: 1, justifyContent: "center", gap: space.sm, padding: space.md },
+  skeletonButtons: { flexDirection: "row", gap: space.sm, padding: CARD_PAD, borderTopWidth: 1, borderColor: colors.hairline },
+  skeletonRound: { width: CARD_BUTTON, height: CARD_BUTTON, borderRadius: radius.full },
+  skeletonButton: { flex: 1, height: CARD_BUTTON, borderRadius: radius.full },
   // The Add card: a place card's height, always (MESITA-5292).
   add: {
     alignItems: "center",
