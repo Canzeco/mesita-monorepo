@@ -23,7 +23,7 @@ export function PanelAddPlace() {
   return (
     <Link
       href="/add"
-      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 text-ds-callout font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
+      className="border-ds-separator text-ds-ink hover:bg-ds-fill focus-visible:ring-ds-ink text-ds-callout hidden h-[60px] shrink-0 items-center justify-center gap-2 border-t px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:[@media(min-height:500px)]:flex"
       data-panel-add
     >
       <Plus
@@ -43,7 +43,7 @@ function AddYours() {
   return (
     <Link
       href="/add"
-      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg my-3 flex min-h-16 shrink-0 items-center gap-3 py-2.5 pr-4 pl-2.5 text-ds-subhead font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
+      className="bg-ds-tint-soft text-ds-ink focus-visible:ring-ds-ink rounded-ds-lg text-ds-subhead my-3 flex min-h-16 shrink-0 items-center gap-3 py-2.5 pr-4 pl-2.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset md:hidden"
       data-search-add-yours
     >
       <span className="bg-ds-tint text-ds-on-tint flex size-11 shrink-0 items-center justify-center rounded-full">
@@ -69,7 +69,6 @@ export function SearchListPanel({
   scrolls,
   onSelect,
   kind,
-  family,
   onShowAll,
   cityName,
   heading,
@@ -84,9 +83,8 @@ export function SearchListPanel({
   /** A phone's lowered sheet does not scroll. */
   scrolls: boolean;
   onSelect: (place: Place) => void;
-  /** The filters on: an empty list under one offers all. */
+  /** The filter on: an empty list under one offers all. */
   kind: KindFilter;
-  family: boolean;
   onShowAll: () => void;
   /** The city the map was sent to, until the visitor moves it. */
   cityName: string | null;
@@ -100,7 +98,7 @@ export function SearchListPanel({
   const firstLoad = loading && places.length === 0;
   // The big row from md: the selected place, else the first one.
   const openId = places.some((p) => p.id === selectedId) ? selectedId : null;
-  const none = family ? "filters" : kind === "all" ? null : kind;
+  const none = kind === "all" ? null : kind;
   return (
     <div
       className={cn(
@@ -113,7 +111,7 @@ export function SearchListPanel({
       {heading === undefined ? null : heading === "guide" ? (
         <h1 className="sr-only">{t("guest.title.discover")}</h1>
       ) : (
-        <h1 className="text-ds-ink shrink-0 pt-3 pb-1 text-ds-body font-bold text-balance md:sr-only">
+        <h1 className="text-ds-ink text-ds-body shrink-0 pt-3 pb-1 font-bold text-balance md:sr-only">
           {t("guest.title.city", heading)}
         </h1>
       )}
@@ -138,7 +136,7 @@ export function SearchListPanel({
             <button
               type="button"
               onClick={onShowAll}
-              className="bg-ds-fill text-ds-ink focus-visible:ring-ds-ink h-11 cursor-pointer rounded-full px-5 text-ds-subhead font-semibold outline-none focus-visible:ring-2"
+              className="bg-ds-fill text-ds-ink focus-visible:ring-ds-ink text-ds-subhead h-11 cursor-pointer rounded-full px-5 font-semibold outline-none focus-visible:ring-2"
             >
               {t("guest.search.kinds.showAll")}
             </button>
@@ -160,7 +158,7 @@ export function SearchListPanel({
                   ? t("guest.search.add.nothingIn", { city: cityName })
                   : t("guest.search.add.nothing")}
               </span>
-              <span className="bg-ds-tint text-ds-ink flex min-h-12 items-center rounded-full px-5 text-ds-subhead font-bold">
+              <span className="bg-ds-tint text-ds-ink text-ds-subhead flex min-h-12 items-center rounded-full px-5 font-bold">
                 {t("guest.addYours")}
               </span>
             </Link>

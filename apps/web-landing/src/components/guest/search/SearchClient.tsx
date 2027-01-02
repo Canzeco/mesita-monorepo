@@ -62,7 +62,6 @@ import {
 } from "@/lib/api/search-suggest";
 import { openApp } from "@/lib/anonymous";
 import { cn } from "@/lib/utils";
-import { clearMapFamilies, useMapFilters } from "@/lib/use-map-filters";
 import {
   useOnUserFix,
   useUserLocation,
@@ -141,11 +140,8 @@ export function SearchClient({
   const userLocation = useUserLocation();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // The family chips (none, or one family) ride this store and the catalog
-  // call. How many is the operator's; the server ranks best first and this
-  // component never recuts the catalog.
-  const filters = useMapFilters();
-  const family = filters.familyKeys[0] ?? null;
+  // The filter rides the catalog call. How many is the operator's; the server
+  // ranks best first and this component never recuts the catalog.
   const [kind, setKind] = useState<KindFilter>("all");
   // The chosen location (Distrito Tec by default, Home's) wins over the device
   // fix as the place the map opens.
@@ -199,7 +195,6 @@ export function SearchClient({
     onUserViewport,
   } = useCatalogLoad({
     supabase,
-    filters,
     kind,
     chosen,
     opening,
@@ -518,16 +513,9 @@ export function SearchClient({
 
   // An area with no places asks for one with its own big card.
   const nothingHere =
-    !catalogLoading &&
-    !fetchFailed &&
-    catalog.length === 0 &&
-    kind === "all" &&
-    !family;
+    !catalogLoading && !fetchFailed && catalog.length === 0 && kind === "all";
 
-  const showAll = () => {
-    setKind("all");
-    clearMapFamilies();
-  };
+  const showAll = () => setKind("all");
 
   // The search field: over a phone's map, in the panel's bar from md. One
   // copy, so the field keeps one ref.
@@ -547,9 +535,7 @@ export function SearchClient({
       clearLabel={t("guest.search.clear")}
     />
   );
-  const filterRow = (
-    <FilterChips kind={kind} family={family} onKind={setKind} onAll={showAll} />
-  );
+  const filterRow = <FilterChips kind={kind} onKind={setKind} />;
 
   // OVER A PHONE'S MAP: the field with the cities at its right, then the
   // filters. From md nothing is over
@@ -758,7 +744,6 @@ export function SearchClient({
                   places={catalog}
                   wide={wide}
                   kind={kind}
-                  family={family !== null}
                   onShowAll={showAll}
                   cityName={city?.name ?? null}
                   heading={heading}

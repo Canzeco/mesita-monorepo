@@ -11,6 +11,7 @@ import type { AreaPoolPlace, AreaPoolSummary, PoolRow } from "./area-pool-shape.
 import { type CatalogRankRpc, CatalogReadError, cardsForIds, KNOWN_FAMILY_SLUGS, type RankedPoolDeps } from "./area-read.ts";
 import { catalogRankLanesArgs, ids } from "./rank-lanes-sql.ts";
 import { mapRankLanesArgs, selectAreaPool } from "./area-pipeline.ts";
+import { KIND_RANK_LIMIT, type MapKind, matchesKind } from "./map-kind.ts";
 
 type CatalogRankSummary = AreaPoolSummary & {
   /** Rows that passed the gates and were ranked (`ranked`). `read` is the
@@ -62,6 +63,8 @@ export const CATALOG_ORDER_CAP = 1000;
 type PoolDeps<T extends PoolRow> = RankedPoolDeps<T> & {
   /** `discovery_growth_bases`. Absent: card scores use the established base. */
   growthBases?: CatalogRankRpc;
+  /** The guest's filter (MESITA-8271) and every Partner's id, as the Map's. */
+  only?: { kind: MapKind; partners: ReadonlySet<string> } | null;
 };
 
 /** One SQL rank and the growth terms, read together; a failed rank is pass 1,
@@ -86,13 +89,19 @@ async function poolOf<T extends PoolRow>(
   seed: number,
   seen?: readonly string[],
 ): Promise<CatalogPool> {
-  const regular = ids(answer.ids);
   const premier = new Set(ids(answer.premier));
+  const only = deps.only;
+  // Over the ranked ids, before the cut, so a Partner far down still shows.
+  const wanted = (list: string[]) =>
+    only
+      ? list.filter((id) => matchesKind(only.kind, { premier: premier.has(id), partner: only.partners.has(id) }))
+      : list;
+  const regular = wanted(ids(answer.ids));
   const { order, adIds, laneOf, weaves, rankOf, ranked, capped } = orderFeed({
     feed,
     row: feedRow(feed, deps.cfg),
     regular,
-    slotted: ids(answer.inorganic),
+    slotted: wanted(ids(answer.inorganic)),
     premier,
     seed,
     seen: new Set(seen ?? []),
@@ -242,7 +251,7 @@ export async function selectCityPool<T extends PoolRow>(
     seed: number;
   },
 ): Promise<CatalogPool> {
-  const args = { ...mapRankLanesArgs(deps.cfg, deps.center, deps.radiusKm, deps.families, "city"), p_limit: CATALOG_ORDER_CAP };
+  const args = { ...mapRankLanesArgs(deps.cfg, deps.center, deps.radiusKm, deps.families, "city"), p_limit: deps.only ? KIND_RANK_LIMIT : CATALOG_ORDER_CAP };
   const ranked = await rankAndGrowth(deps, deps.rankMap, args);
   return poolOf({ ...deps, location: { kind: "none" } }, "city", ranked, deps.seed);
 }

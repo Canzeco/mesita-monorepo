@@ -80,14 +80,15 @@ export function SearchCardSkeleton({ width }: { width: number }) {
 export function AddCard({
   width,
   empty,
-  filterLabel,
+  none,
   onAdd,
   compact = false,
 }: {
   /** Omitted: the box it lies in (Home's banner, MESITA-6956). */
   width?: number;
   empty: boolean;
-  filterLabel: string | null;
+  /** What an empty list under a filter says; null for All. */
+  none: string | null;
   onAdd: () => void;
   /** Home's half-height banner (MESITA-6959): the headline beside Add a
    *  place on one row, no second line. Search never sets it. */
@@ -95,8 +96,8 @@ export function AddCard({
 }) {
   const t = useT();
   const line =
-    empty && filterLabel
-      ? t("search.add.nothingFor", { family: filterLabel })
+    empty && none
+      ? none
       : empty
         ? t("search.add.nothing")
         : t("search.add.notYet");

@@ -60,7 +60,7 @@ export function HomeBanner({ onPlace }: { onPlace: () => void }) {
     <View testID="home-banner">
       <HalfPlaceCardHeight />
       <View style={StyleSheet.absoluteFill}>
-        <AddCard compact empty={false} filterLabel={null} onAdd={onPlace} />
+        <AddCard compact empty={false} none={null} onAdd={onPlace} />
       </View>
     </View>
   );

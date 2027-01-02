@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
+import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Skeleton } from "@/components/skeleton";
 import { colors, radius, space } from "@/theme";
 
@@ -7,15 +8,12 @@ import { listPadding } from "./list-gap";
 
 // Home's loading silhouettes (screens/home-view.tsx).
 
-/** The strip's silhouette: seven 56-wide columns, a 44 circle over a 10 × 32 bar. */
-export function StripSkeleton() {
+/** The filter bar's silhouette: three equal capsules in Home's 56 band. */
+export function KindSkeleton() {
   return (
-    <View style={styles.strip} testID="strip-skeleton">
-      {Array.from({ length: 7 }, (_, i) => (
-        <View key={i} style={styles.stripColumn}>
-          <Skeleton style={styles.stripCircle} />
-          <Skeleton style={styles.stripName} />
-        </View>
+    <View style={styles.kinds} testID="kind-skeleton">
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} style={styles.kind} />
       ))}
     </View>
   );
@@ -54,20 +52,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // The card list's own 8 edge and gap (MESITA-7638), so nothing moves when the places land.
   list: listPadding,
-  strip: {
+  kinds: {
     flexDirection: "row",
-    gap: 2,
-    height: 84,
+    gap: 8,
+    height: HEADER_HEIGHT,
     alignItems: "center",
     paddingHorizontal: 8,
-    overflow: "hidden",
     backgroundColor: colors.paper,
     borderBottomWidth: 1,
     borderColor: colors.border,
   },
-  stripColumn: { width: 56, alignItems: "center", gap: 2, paddingBottom: 4 },
-  stripCircle: { width: 44, height: 44, borderRadius: radius.full },
-  stripName: { width: 32, height: 10 },
+  kind: { flex: 1, height: HEADER_CONTROL, borderRadius: radius.full },
   row: { flexDirection: "row" },
   rowGap: { marginTop: space.sm },
   photo: {

@@ -1,68 +1,43 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { CreditCard, LayoutGrid } from "lucide-react";
 import { PremierRosette } from "@mesita/place-profile";
 
 import { useT } from "@/i18n/useT";
-import type { FamilyKey } from "@/lib/place-families";
-import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
-import { toggleMapFamily } from "@/lib/use-map-filters";
 import { cn } from "@/lib/utils";
 
 import type { KindFilter } from "./search-pins";
-import { keepInSight, slideWithWheel } from "./slide-row";
 
-// THE FILTERS (MESITA-8161, MESITA-8176): one row that scrolls sideways, for
-// the list and the map together: All, Premier, Partners, then every family
-// with its emoji. White chips over a phone's map; from md a circle over its
-// word in the panel, black when on (Pato, MESITA-8197: "put categories in
-// circle").
-//
-// HOW THEY COMBINE: one of Premier and Partners, and one family, at a time;
-// both on asks for both (a Partner that serves coffee). The lit chip again
-// lets it go, and All clears everything. All three of the first show even
-// while no place is one (Pato, 2026-12-30: "es all, Premiere y Partners").
+// THE FILTERS (MESITA-8271): All, Premier, Partners, a third of the row each,
+// for the list and the map together. White chips over a phone's map; from md a
+// circle over its word in the panel, black when on (Pato, MESITA-8197). The
+// lit one again goes back to All. All three show even while no place is one.
+// A place's families stay in its Tags box and filter nothing here.
 
 export function FilterChips({
   kind,
-  family,
   onKind,
-  onAll,
 }: {
   kind: KindFilter;
-  /** The family on, or null. It rides the useMapFilters store. */
-  family: FamilyKey | null;
   onKind: (next: KindFilter) => void;
-  onAll: () => void;
 }) {
   const t = useT();
-  const line = useRef<HTMLDivElement>(null);
-  // A family kept from before the reload may sit far along the row.
-  useEffect(() => keepInSight(line.current, "[data-family-on]"), [family]);
-
-  const chip = (
-    key: string,
-    on: boolean,
-    onClick: () => void,
-    icon: ReactNode,
-    word: string,
-    isFamily = false,
-  ) => (
-    <button
-      key={key}
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      data-family-on={(isFamily && on) || undefined}
-      className={cn(
-        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-1.5 md:px-0 md:py-0.5 md:text-ds-footnote",
-        on
-          ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
-          : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
-      )}
-    >
-      {icon ? (
+  const chip = (key: KindFilter, icon: ReactNode, word: string) => {
+    const on = key === kind;
+    return (
+      <button
+        key={key}
+        type="button"
+        aria-pressed={on}
+        onClick={() => onKind(on ? "all" : key)}
+        className={cn(
+          "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group text-ds-subhead md:text-ds-footnote flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-2 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:flex-col md:gap-1.5 md:px-0 md:py-0.5",
+          on
+            ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
+            : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
+        )}
+      >
         <span
           className={cn(
             "flex items-center md:size-14 md:justify-center md:rounded-full md:transition-colors",
@@ -75,31 +50,24 @@ export function FilterChips({
         >
           {icon}
         </span>
-      ) : null}
-      <span>{word}</span>
-    </button>
-  );
-  const pick = (next: KindFilter) => onKind(next === kind ? "all" : next);
+        <span>{word}</span>
+      </button>
+    );
+  };
   return (
     <div
-      ref={line}
       role="group"
       aria-label={t("guest.search.kinds.label")}
-      onWheel={slideWithWheel}
-      className="scrollbar-hide pointer-events-auto relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)] px-4 py-1 md:gap-0 md:[mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] md:pt-3 md:pr-14 md:pb-2.5 md:pl-1.5 lg:pl-[18px]"
+      className="pointer-events-auto flex min-w-0 flex-1 gap-2 px-4 py-1 md:gap-0 md:px-1.5 md:pt-3 md:pb-2.5 lg:px-[18px]"
       data-guide-filters
     >
       {chip(
         "all",
-        kind === "all" && !family,
-        onAll,
         <LayoutGrid aria-hidden className="size-[22px]" />,
         t("guest.search.kinds.all"),
       )}
       {chip(
         "premier",
-        kind === "premier",
-        () => pick("premier"),
         <PremierRosette
           decorative
           className="size-[18px] md:size-6"
@@ -109,8 +77,6 @@ export function FilterChips({
       )}
       {chip(
         "partner",
-        kind === "partner",
-        () => pick("partner"),
         <CreditCard
           aria-hidden
           className={cn(
@@ -120,18 +86,6 @@ export function FilterChips({
           strokeWidth={2.4}
         />,
         t("guest.search.kinds.partner"),
-      )}
-      {FILTERABLE_PLACE_FAMILIES.map(({ key, emoji }) =>
-        chip(
-          key,
-          family === key,
-          () => toggleMapFamily(key),
-          <span aria-hidden className="text-ds-body leading-none md:text-ds-title-2">
-            {emoji}
-          </span>,
-          t(`guest.search.families.${key}`),
-          true,
-        ),
       )}
     </div>
   );
