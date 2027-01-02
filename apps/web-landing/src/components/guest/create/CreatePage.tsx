@@ -193,14 +193,14 @@ export function CreatePage() {
             better"). */}
         <div aria-hidden className="flex-1 md:hidden" />
         <div className="flex w-full max-w-[820px] min-w-0 flex-col gap-4 md:items-center md:gap-8">
-          <h1 className="text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance md:text-[56px] md:leading-none md:tracking-[-0.04em] lg:text-[56px] xl:text-[56px]">
+          <h1 className="text-ds-money-large font-bold text-balance md:text-ds-money-huge md:leading-none lg:text-ds-money-huge xl:text-ds-money-huge">
             {t("guest.create.title")}
           </h1>
           <ol className="flex flex-col gap-3">
             {STEPS.map((k) => (
               <li
                 key={k}
-                className="text-ds-ink text-[17px] leading-6 font-semibold tracking-[-0.01em] lg:text-xl"
+                className="text-ds-ink text-ds-body font-semibold lg:text-ds-title-3"
               >
                 {t(`guest.create.steps.${k}`)}
               </li>
@@ -231,13 +231,13 @@ export function CreatePage() {
                 aria-label={t("guest.create.placeholder")}
                 autoComplete="off"
                 ref={field}
-                className="placeholder:text-ds-muted h-11 min-w-0 flex-1 bg-transparent text-base text-ellipsis outline-none md:h-14 md:text-xl"
+                className="placeholder:text-ds-muted h-11 min-w-0 flex-1 bg-transparent text-ds-callout text-ellipsis outline-none md:h-14 md:text-ds-title-3"
               />
             </div>
             <button
               type="submit"
               disabled={rows.length === 0}
-              className="text-ds-ink inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[15px] font-bold transition hover:opacity-90 active:scale-[0.98] md:h-14 md:text-[17px]/[22px]"
+              className="text-ds-ink inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-ds-subhead font-bold transition hover:opacity-90 active:scale-[0.98] md:h-14 md:text-ds-body"
               style={{ background: PINK }}
             >
               <Sparkles
@@ -251,7 +251,7 @@ export function CreatePage() {
           {/* THE PRICE (MESITA-8168): the server's, right under the field, in
               sight while someone types. Its height is held while the read is
               out; it stays empty when the read fails or adding is free. */}
-          <p className="text-ds-ink -mt-1 min-h-6 w-full pl-5 text-[17px] leading-6 md:-mt-4 md:pl-0">
+          <p className="text-ds-ink -mt-1 min-h-6 w-full pl-5 text-ds-body md:-mt-4 md:pl-0">
             {pricing?.paid ? (
               <>
                 <strong className="font-bold">
@@ -269,12 +269,12 @@ export function CreatePage() {
               data-create-results
             >
               {busy && rows.length === 0 ? (
-                <p className="text-ds-muted flex items-center gap-2 px-6 py-5 text-[15px]">
+                <p className="text-ds-muted flex items-center gap-2 px-6 py-5 text-ds-subhead">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   {t("guest.create.results.searching")}
                 </p>
               ) : rows.length === 0 && asked ? (
-                <p className="text-ds-muted px-6 py-5 text-[15px]">
+                <p className="text-ds-muted px-6 py-5 text-ds-subhead">
                   {t("guest.create.results.none")}
                 </p>
               ) : (
@@ -299,22 +299,22 @@ export function CreatePage() {
                           />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-[17px] font-bold">
+                          <span className="truncate text-ds-body font-bold">
                             {row.mainText}
                           </span>
                           {row.secondaryText ? (
-                            <span className="text-ds-muted truncate text-[15px]/5">
+                            <span className="text-ds-muted truncate text-ds-subhead">
                               {row.secondaryText}
                             </span>
                           ) : null}
                         </span>
                         {pageOf(row) ? (
-                          <span className="bg-ds-status-green text-ds-status-green-ink inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-[13px] font-bold">
+                          <span className="bg-ds-status-green text-ds-status-green-ink inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-ds-footnote font-bold">
                             {t("guest.create.results.onMesita")}
                             <ChevronRight className="h-4 w-4" aria-hidden />
                           </span>
                         ) : waitFor(row) ? (
-                          <span className="bg-ds-fill text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-[13px] font-bold">
+                          <span className="bg-ds-fill text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-ds-footnote font-bold">
                             <Loader2
                               className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
                               aria-hidden
@@ -323,7 +323,7 @@ export function CreatePage() {
                           </span>
                         ) : (
                           <span
-                            className="text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold"
+                            className="text-ds-ink inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-ds-footnote font-bold"
                             style={{ background: PINK }}
                           >
                             <Sparkles

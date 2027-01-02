@@ -45,7 +45,7 @@ type Maps = {
 };
 
 const PILL =
-  "absolute top-[38px] left-1/2 -translate-x-1/2 rounded-full bg-(--ds-buy-credits) px-1.5 text-[12px] leading-[18px] font-bold whitespace-nowrap text-(--ds-on-buy-credits) shadow-ds-card";
+  "absolute top-[38px] left-1/2 -translate-x-1/2 rounded-full bg-(--ds-buy-credits) px-1.5 text-ds-caption-1 font-bold whitespace-nowrap text-(--ds-on-buy-credits) shadow-ds-card";
 
 function faceElement(face: MapFace): HTMLElement {
   const el = document.createElement("div");
@@ -53,7 +53,7 @@ function faceElement(face: MapFace): HTMLElement {
   el.className = "absolute size-12 -translate-x-1/2 -translate-y-1/2";
   const disc = document.createElement("div");
   disc.className = [
-    "bg-ds-paper text-ds-ink shadow-ds-float flex size-full items-center justify-center overflow-hidden rounded-full border-[3px] text-[20px] leading-none font-semibold",
+    "bg-ds-paper text-ds-ink shadow-ds-float flex size-full items-center justify-center overflow-hidden rounded-full border-[3px] text-ds-title-3 leading-none font-semibold",
     face.premier ? "border-ds-tint" : "border-ds-paper",
     face.held ? "outline-ds-ink outline-[3px]" : "",
   ].join(" ");

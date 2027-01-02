@@ -73,7 +73,7 @@ export function CityLine({
                 onPick(city);
               }}
               className={cn(
-                "focus-visible:ring-ds-ink flex h-full shrink-0 items-center gap-2 border-b-3 pt-[3px] text-[15px] leading-5 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                "focus-visible:ring-ds-ink flex h-full shrink-0 items-center gap-2 border-b-3 pt-[3px] text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset",
                 on
                   ? "border-ds-ink text-ds-ink"
                   : "text-ds-muted hover:text-ds-ink border-transparent",

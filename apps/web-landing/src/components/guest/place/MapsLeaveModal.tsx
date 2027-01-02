@@ -53,10 +53,10 @@ export function MapsLeaveModal({
       <div className="flex flex-col gap-4 p-6">
         <IconTile Icon={MapPin} />
         <div className="flex flex-col gap-2">
-          <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">
+          <p className="text-ds-title-2 font-bold">
             {t("mapsTitle")}
           </p>
-          <p className="text-ds-muted text-[15px] leading-[22px]">
+          <p className="text-ds-muted text-ds-subhead">
             {placeName
               ? t("mapsLeaveTo", { place: placeName })
               : t("mapsLeave")}

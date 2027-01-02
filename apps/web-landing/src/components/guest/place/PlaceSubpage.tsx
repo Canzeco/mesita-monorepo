@@ -46,11 +46,11 @@ export function PlaceSubpage({
         >
           <ChevronLeft className="h-6 w-6" strokeWidth={2.25} />
         </button>
-        <h1 className="pointer-events-none absolute inset-x-14 truncate text-center text-base font-semibold">
+        <h1 className="pointer-events-none absolute inset-x-14 truncate text-center text-ds-callout font-semibold">
           {title}
         </h1>
       </header>
-      <p className="text-muted-foreground shrink-0 truncate px-4 pt-2 pb-1 text-center text-[12px]/4">
+      <p className="text-muted-foreground shrink-0 truncate px-4 pt-2 pb-1 text-center text-ds-caption-1">
         {placeName}
       </p>
       <div

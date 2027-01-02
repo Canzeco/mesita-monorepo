@@ -193,11 +193,11 @@ export function CreateDialog({
           aria-hidden
         />
         <div className="absolute inset-x-5 bottom-4 flex flex-col gap-1 md:inset-x-6 md:bottom-[18px]">
-          <h2 className="text-ds-on-dark text-[22px] leading-[1.1] font-bold tracking-[-0.025em] md:text-[28px]">
+          <h2 className="text-ds-on-dark text-ds-title-2 font-bold md:text-ds-title-1">
             {name}
           </h2>
           {where ? (
-            <p className="text-ds-on-dark-muted truncate text-[13px] md:text-[15px]/5">
+            <p className="text-ds-on-dark-muted truncate text-ds-footnote md:text-ds-subhead">
               {where}
             </p>
           ) : null}
@@ -220,13 +220,13 @@ export function CreateDialog({
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
                   {listCents === null ? (
                     <span
-                      className="rounded-ds-sm bg-ds-fill animate-pulse text-[34px] leading-[1.1] font-bold tracking-[-0.035em] text-transparent select-none motion-reduce:animate-none md:text-[44px]"
+                      className="rounded-ds-sm bg-ds-fill animate-pulse text-ds-large-title font-bold text-transparent select-none motion-reduce:animate-none md:text-ds-money-large"
                       aria-hidden
                     >
                       {usdCents(2000)}
                     </span>
                   ) : (
-                    <span className="text-[34px] leading-[1.1] font-bold tracking-[-0.035em] whitespace-nowrap md:text-[44px]">
+                    <span className="text-ds-large-title font-bold whitespace-nowrap md:text-ds-money-large">
                       {show(listCents)}
                     </span>
                   )}
@@ -248,7 +248,7 @@ export function CreateDialog({
                       >
                         <span
                           className={cn(
-                            "group-focus-visible:ring-ds-ink flex h-9 items-center rounded-full px-3 text-[15px]/5 font-semibold transition-colors group-focus-visible:ring-2 md:px-4",
+                            "group-focus-visible:ring-ds-ink flex h-9 items-center rounded-full px-3 text-ds-subhead font-semibold transition-colors group-focus-visible:ring-2 md:px-4",
                             pesos === mx
                               ? "bg-ds-ink text-ds-on-dark"
                               : "text-ds-muted",
@@ -265,7 +265,7 @@ export function CreateDialog({
                   </div>
                 ) : null}
               </div>
-              <span className="text-ds-muted text-[15px]/5 text-balance">
+              <span className="text-ds-muted text-ds-subhead text-balance">
                 {pesos ? `${t("guest.create.currency.today")} · ` : ""}
                 {t("guest.create.choice.once")}
               </span>
@@ -274,7 +274,7 @@ export function CreateDialog({
               {["built", "facts", "map", "reserve", "claim"].map((k) => (
                 <li
                   key={k}
-                  className="text-ds-muted flex gap-3 text-[15px] leading-[1.35] md:text-[15px]"
+                  className="text-ds-muted flex gap-3 text-ds-subhead md:text-ds-subhead"
                 >
                   <Check
                     className="text-ds-tint mt-px size-[18px] shrink-0"
@@ -292,7 +292,7 @@ export function CreateDialog({
           {error ? (
             <p
               role="alert"
-              className="text-ds-danger text-[15px] font-semibold"
+              className="text-ds-danger text-ds-subhead font-semibold"
             >
               {error}
             </p>
@@ -315,7 +315,7 @@ export function CreateDialog({
                 })
               : t("guest.addPlace.payNoPrice")}
           </button>
-          <p className="text-ds-muted text-center text-[13px] leading-[1.45] text-balance">
+          <p className="text-ds-muted text-center text-ds-footnote text-balance">
             {pesos && listCents !== null
               ? t("guest.create.currency.foot", {
                   price: usdCents(listCents),

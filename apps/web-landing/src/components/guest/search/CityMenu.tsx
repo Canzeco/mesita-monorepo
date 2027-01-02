@@ -189,7 +189,7 @@ export function CityMenu({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="bg-ds-fill text-ds-ink hover:bg-ds-separator focus-visible:ring-ds-ink flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[15px] leading-5 font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
+        className="bg-ds-fill text-ds-ink hover:bg-ds-separator focus-visible:ring-ds-ink flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-ds-subhead font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
         data-cities-menu-button
       >
         {t("guest.search.cities.all")}
@@ -229,7 +229,7 @@ export function CityMenu({
                       ? `cities-menu-area-${cursor}`
                       : undefined
                 }
-                className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+                className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-ds-subhead outline-none"
               />
               <button
                 type="button"
@@ -252,7 +252,7 @@ export function CityMenu({
             className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:var(--ds-border)_transparent] overflow-y-auto overscroll-contain px-2 pb-4 lg:px-5"
           >
             {count === 0 ? (
-              <p className="text-muted-foreground px-3 py-8 text-center text-[15px]">
+              <p className="text-muted-foreground px-3 py-8 text-center text-ds-subhead">
                 {t(
                   busy ? "guest.search.searching" : "guest.search.cities.none",
                 )}
@@ -266,7 +266,7 @@ export function CityMenu({
                 role="group"
                 aria-label={t(continent.labelKey)}
               >
-                <p className="text-muted-foreground bg-ds-paper sticky top-0 z-10 px-3 pt-3 pb-2 text-[12px] font-bold tracking-[0.08em] uppercase">
+                <p className="text-muted-foreground bg-ds-paper sticky top-0 z-10 px-3 pt-3 pb-2 text-ds-caption-1 font-bold uppercase">
                   {t(continent.labelKey)}
                 </p>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
@@ -303,13 +303,13 @@ export function CityMenu({
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span
                             className={cn(
-                              "truncate text-[15px] leading-5",
+                              "truncate text-ds-subhead",
                               on ? "font-bold" : "font-semibold",
                             )}
                           >
                             {c.name}
                           </span>
-                          <span className="text-muted-foreground truncate text-[13px] leading-[18px]">
+                          <span className="text-muted-foreground truncate text-ds-footnote">
                             {t(country.labelKey)}
                           </span>
                         </span>
@@ -352,10 +352,10 @@ export function CityMenu({
                     <MapIcon aria-hidden className="size-4" strokeWidth={2.2} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[15px] leading-5 font-semibold">
+                    <span className="truncate text-ds-subhead font-semibold">
                       {area.mainText}
                     </span>
-                    <span className="text-muted-foreground truncate text-[13px] leading-[18px]">
+                    <span className="text-muted-foreground truncate text-ds-footnote">
                       {locationLine(t, area)}
                     </span>
                   </span>

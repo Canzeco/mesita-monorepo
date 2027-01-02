@@ -77,7 +77,7 @@ export function PlaceMenuPage({
       {menu ? (
         <MenuViewerBody key={menu.url} menu={menu} />
       ) : (
-        <p className="text-muted-foreground px-5 py-8 text-center text-[15px]/5">
+        <p className="text-muted-foreground px-5 py-8 text-center text-ds-subhead">
           {t("menuUnavailable")}
         </p>
       )}
@@ -121,15 +121,15 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-ds-ink truncate text-base font-extrabold tracking-tight">
+          <p className="text-ds-ink truncate text-ds-callout font-bold">
             {menu.name}
           </p>
           {nutritionLine(menu.nutrition) ? (
-            <p className="truncate text-[12px]/4 tabular-nums">
+            <p className="truncate text-ds-caption-1 tabular-nums">
               {nutritionLine(menu.nutrition)}
             </p>
           ) : null}
-          <p className="text-ds-muted truncate text-[13px]">
+          <p className="text-ds-muted truncate text-ds-footnote">
             {kindLabel}
             {menu.kind === "pdf" && pageCount > 0
               ? ` · ${words("place.page.pages", { count: pageCount })}`
@@ -212,7 +212,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
       {/* THE PRICE CAVEAT ON EVERY MENU (MESITA-6052): an image or PDF menu
           is as old as a Drive one; the zoom row sits under it. */}
       {zoomable ? (
-        <p className="border-ds-separator text-ds-muted shrink-0 border-t px-4 pt-3 text-[13px] leading-snug">
+        <p className="border-ds-separator text-ds-muted shrink-0 border-t px-4 pt-3 text-ds-footnote leading-snug">
           {t("menuPricesDiffer")}
         </p>
       ) : null}
@@ -229,7 +229,7 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
           >
             <Minus className="h-4 w-4" />
           </button>
-          <span className="text-ds-muted w-12 text-center text-[12px]/4 font-bold tabular-nums">
+          <span className="text-ds-muted w-12 text-center text-ds-caption-1 font-bold tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
           <button
@@ -246,14 +246,14 @@ function MenuViewerBody({ menu }: { menu: MenuViewerItem }) {
         </div>
       ) : (
         <div className="border-ds-separator flex shrink-0 items-center justify-between gap-3 border-t px-4 py-3">
-          <p className="text-ds-muted text-[13px] leading-snug">
+          <p className="text-ds-muted text-ds-footnote leading-snug">
             {t("menuPricesDiffer")}
           </p>
           <a
             href={menu.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-ds-ink text-ds-on-dark inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-bold"
+            className="bg-ds-ink text-ds-on-dark inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-ds-footnote font-bold"
           >
             {t("menuOpenFull")}
             <ExternalLink className="h-3 w-3" />

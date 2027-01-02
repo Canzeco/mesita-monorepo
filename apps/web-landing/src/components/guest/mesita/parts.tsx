@@ -21,12 +21,12 @@ export const SECTION = cn(
 /** A section that ends under its words, not under a screen. */
 export const FOOT = "pb-16 lg:pb-[120px]";
 export const TITLE =
-  "text-[44px] leading-[46px] font-bold tracking-[-0.045em] text-balance lg:text-[80px] lg:leading-[84px]";
+  "text-ds-money-large font-bold text-balance lg:text-ds-display";
 export const LINE =
-  "mt-4 max-w-[640px] text-[20px] leading-[27px] tracking-[-0.01em] text-balance lg:mt-5 lg:text-[28px] lg:leading-9";
+  "mt-4 max-w-[640px] text-ds-title-3 text-balance lg:mt-5 lg:text-ds-title-1";
 
 const PINK_LINK =
-  "text-ds-tint-text focus-visible:ring-ds-ink rounded-ds-sm inline-flex min-h-11 items-center gap-1 text-[19px] outline-none hover:underline focus-visible:ring-2";
+  "text-ds-tint-text focus-visible:ring-ds-ink rounded-ds-sm inline-flex min-h-11 items-center gap-1 text-ds-body outline-none hover:underline focus-visible:ring-2";
 
 /** Where a product with no button says why. */
 export function Capsule({
@@ -39,7 +39,7 @@ export function Capsule({
   return (
     <span
       className={cn(
-        "bg-ds-fill text-ds-ink inline-flex h-9 items-center rounded-full px-4 text-[15px] leading-5 font-semibold",
+        "bg-ds-fill text-ds-ink inline-flex h-9 items-center rounded-full px-4 text-ds-subhead font-semibold",
         className,
       )}
     >
@@ -120,7 +120,7 @@ export function Footer() {
       aria-label={t("guest.mesita.footer.label")}
       className={cn(
         WRAP,
-        "border-ds-separator text-ds-muted flex flex-wrap justify-center gap-x-7 border-t py-3 text-[13px]",
+        "border-ds-separator text-ds-muted flex flex-wrap justify-center gap-x-7 border-t py-3 text-ds-footnote",
       )}
     >
       <Link href={INVESTORS_HREF} className={FOOT_LINK}>

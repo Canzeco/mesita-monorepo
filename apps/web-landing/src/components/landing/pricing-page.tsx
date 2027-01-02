@@ -143,17 +143,17 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
       <main id="main" className="scroll-mt-16">
         <article className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-5 py-14 md:py-20">
           <header className="flex flex-col gap-4">
-            <h1 className="font-display text-[34px]/[41px] font-semibold tracking-tight md:text-[44px]/[48px]">
+            <h1 className="font-display text-ds-large-title font-semibold md:text-ds-money-large">
               {w.title}
             </h1>
-            <p className="text-muted-foreground text-[17px] leading-relaxed">
+            <p className="text-muted-foreground text-ds-body leading-relaxed">
               {w.lede}
             </p>
           </header>
 
           <div className="flex flex-col gap-3">
             <div className="border-border bg-card shadow-ds-card rounded-ds-xl overflow-hidden border">
-              <table className="w-full text-left text-[15px]">
+              <table className="w-full text-left text-ds-subhead">
                 <thead className="sr-only">
                   <tr>
                     <th scope="col">{w.plan}</th>
@@ -171,13 +171,13 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
                         {name}
                         {/* On a phone the description sits under the name
                             (MESITA-4992). */}
-                        <span className="text-muted-foreground mt-1 block text-[15px] leading-relaxed font-normal md:hidden">
+                        <span className="text-muted-foreground mt-1 block text-ds-subhead leading-relaxed font-normal md:hidden">
                           {what}
                         </span>
                       </th>
                       <td className="px-5 py-4 text-right font-semibold whitespace-nowrap tabular-nums md:px-8 md:text-left">
                         {usd(key, LOCALE[lang])}
-                        <span className="text-muted-foreground block text-[15px]/5 font-normal">
+                        <span className="text-muted-foreground block text-ds-subhead font-normal">
                           {per}
                         </span>
                       </td>
@@ -189,14 +189,14 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
                 </tbody>
               </table>
             </div>
-            <p className="text-muted-foreground text-[15px]/5">{w.currency}</p>
+            <p className="text-muted-foreground text-ds-subhead">{w.currency}</p>
           </div>
 
           <section className="flex flex-col gap-3">
-            <h2 className="font-display text-[22px]/7 font-semibold tracking-tight">
+            <h2 className="font-display text-ds-title-2 font-semibold">
               {w.premierTitle}
             </h2>
-            <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
+            <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-ds-callout leading-relaxed">
               <li>{w.term}</li>
               <li>{w.noCancel}</li>
               <li id="premier-order">
@@ -212,10 +212,10 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
           </section>
 
           <section className="flex flex-col gap-3">
-            <h2 className="font-display text-[22px]/7 font-semibold tracking-tight">
+            <h2 className="font-display text-ds-title-2 font-semibold">
               {w.controlTitle}
             </h2>
-            <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed">
+            <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-ds-callout leading-relaxed">
               <li>{w.addNotOwner}</li>
               <li>{w.payNotControl}</li>
               <li>{w.whoPays}</li>
@@ -241,7 +241,7 @@ export function PricingPage({ lang }: { lang: AppLanguage }) {
 
           <Link
             href="/"
-            className="text-muted-foreground hover:text-foreground text-[15px]/5 transition"
+            className="text-muted-foreground hover:text-foreground text-ds-subhead transition"
           >
             {w.back}
           </Link>

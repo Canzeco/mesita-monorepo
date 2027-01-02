@@ -43,10 +43,10 @@ export function ShareModal({
       <CloseButton onClick={close} />
       <div className="flex flex-col gap-4 p-6" data-place-share>
         <div className="flex flex-col gap-2 pr-10">
-          <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">
+          <p className="text-ds-title-2 font-bold">
             {t("shareTitle", { place: placeName ?? "" })}
           </p>
-          <p className="text-ds-muted text-[15px] leading-[22px]">
+          <p className="text-ds-muted text-ds-subhead">
             {t("shareLine")}
           </p>
         </div>
@@ -56,13 +56,13 @@ export function ShareModal({
             className="text-ds-muted size-[17px] shrink-0"
             strokeWidth={2}
           />
-          <span className="min-w-0 flex-1 truncate text-[15px]">{shown}</span>
+          <span className="min-w-0 flex-1 truncate text-ds-subhead">{shown}</span>
           <button
             type="button"
             onClick={() => {
               if (url) void copyToClipboard(url).then(setCopied);
             }}
-            className="rounded-ds-sm bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink flex h-[38px] shrink-0 items-center gap-2 px-4 text-[15px]/5 font-bold transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="rounded-ds-sm bg-ds-ink text-ds-on-dark focus-visible:ring-ds-ink flex h-[38px] shrink-0 items-center gap-2 px-4 text-ds-subhead font-bold transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <Copy aria-hidden className="size-[15px]" strokeWidth={2.2} />
             {t("copyLink")}
@@ -71,7 +71,7 @@ export function ShareModal({
         {copied !== null ? (
           <p
             role="status"
-            className={`flex items-center gap-2 text-[13px] font-semibold ${copied ? "text-ds-status-green-ink" : "text-ds-danger"}`}
+            className={`flex items-center gap-2 text-ds-footnote font-semibold ${copied ? "text-ds-status-green-ink" : "text-ds-danger"}`}
           >
             {copied ? (
               <Check aria-hidden className="size-4" strokeWidth={2.8} />

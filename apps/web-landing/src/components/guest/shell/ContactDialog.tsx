@@ -19,7 +19,7 @@ import { CloseButton } from "../modal/parts";
 // `border` edge and a 12px corner, 17px words (a phone never zooms), the
 // edge `tint-text` and 2px on focus.
 const FIELD =
-  "w-full rounded-ds-md border border-ds-border bg-ds-paper px-4 text-[17px] text-ds-ink outline-none placeholder:text-ds-faint focus-visible:border-ds-tint-text focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ds-tint-text";
+  "w-full rounded-ds-md border border-ds-border bg-ds-paper px-4 text-ds-body text-ds-ink outline-none placeholder:text-ds-faint focus-visible:border-ds-tint-text focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ds-tint-text";
 
 const MESSAGE_MAX = 1000;
 
@@ -78,14 +78,14 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
           <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ds-tint text-ds-on-tint">
             <Check aria-hidden className="size-7" strokeWidth={2.8} />
           </span>
-          <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("guest.contact.sent")}</p>
-          <p className="text-[15px] leading-5 break-words text-ds-muted">{t("guest.contact.sentLine", { email: sentTo })}</p>
+          <p className="text-ds-title-2 font-bold">{t("guest.contact.sent")}</p>
+          <p className="text-ds-subhead break-words text-ds-muted">{t("guest.contact.sentLine", { email: sentTo })}</p>
         </div>
       ) : (
         <form onSubmit={send} noValidate className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-6 *:shrink-0" data-contact-form>
           <div className="flex flex-col gap-2 pr-10 pb-1">
-            <p className="text-[22px] leading-[26px] font-extrabold tracking-[-0.02em]">{t("guest.contact.title")}</p>
-            <p className="text-[15px] leading-5 text-ds-muted">{t("guest.contact.line")}</p>
+            <p className="text-ds-title-2 font-bold">{t("guest.contact.title")}</p>
+            <p className="text-ds-subhead text-ds-muted">{t("guest.contact.line")}</p>
           </div>
           <input
             className={`${FIELD} h-12`}
@@ -118,14 +118,14 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
             required
           />
           {error ? (
-            <p role="alert" className="text-[13px] leading-[18px] text-ds-danger">
+            <p role="alert" className="text-ds-footnote text-ds-danger">
               {error}
             </p>
           ) : null}
           <button
             type="submit"
             disabled={busy}
-            className="mt-1 flex h-[50px] items-center justify-center rounded-full bg-ds-tint text-[17px] font-semibold text-ds-on-tint transition outline-none active:opacity-ds-pressed focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 disabled:opacity-ds-disabled"
+            className="mt-1 flex h-[50px] items-center justify-center rounded-full bg-ds-tint text-ds-body font-semibold text-ds-on-tint transition outline-none active:opacity-ds-pressed focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2 disabled:opacity-ds-disabled"
           >
             {busy ? t("guest.contact.sending") : t("guest.contact.send")}
           </button>

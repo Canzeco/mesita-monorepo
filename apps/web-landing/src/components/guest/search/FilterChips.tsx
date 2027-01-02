@@ -56,7 +56,7 @@ export function FilterChips({
       onClick={onClick}
       data-family-on={(isFamily && on) || undefined}
       className={cn(
-        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] leading-5 font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-1.5 md:px-0 md:py-0.5 md:text-[13px] md:leading-[18px]",
+        "max-md:shadow-ds-card focus-visible:ring-ds-ink md:rounded-ds-sm group flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-ds-subhead font-semibold whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset md:h-auto md:w-[84px] md:flex-col md:gap-1.5 md:px-0 md:py-0.5 md:text-ds-footnote",
         on
           ? "max-md:bg-ds-ink max-md:text-ds-on-dark max-md:focus-visible:ring-ds-pink-200 md:text-ds-ink"
           : "max-md:bg-ds-paper max-md:text-ds-ink max-md:hover:bg-ds-fill md:text-ds-muted md:hover:text-ds-ink",
@@ -126,7 +126,7 @@ export function FilterChips({
           key,
           family === key,
           () => toggleMapFamily(key),
-          <span aria-hidden className="text-[18px] leading-none md:text-[24px]">
+          <span aria-hidden className="text-ds-body leading-none md:text-ds-title-2">
             {emoji}
           </span>,
           t(`guest.search.families.${key}`),

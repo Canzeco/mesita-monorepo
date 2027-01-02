@@ -57,7 +57,7 @@ export function GiftLinkView({
   if (view.state === "gone") {
     return (
       <Frame>
-        <p className="text-base" data-gift-state="gone">
+        <p className="text-ds-callout" data-gift-state="gone">
           {t("guest.gift.gone")}
         </p>
       </Frame>
@@ -68,12 +68,12 @@ export function GiftLinkView({
     return (
       <Frame>
         <span
-          className={`rounded-full px-3 py-1 text-[12px]/4 font-semibold ${PILL[view.statusWord]}`}
+          className={`rounded-full px-3 py-1 text-ds-caption-1 font-semibold ${PILL[view.statusWord]}`}
           data-gift-state="taken_back"
         >
           {view.statusWord}
         </span>
-        <p className="text-muted-foreground text-[15px]/5">
+        <p className="text-muted-foreground text-ds-subhead">
           {t("guest.gift.takenBack")}
         </p>
       </Frame>
@@ -84,18 +84,18 @@ export function GiftLinkView({
     return (
       <Frame>
         <h1
-          className="text-[17px]/[22px] font-semibold"
+          className="text-ds-body font-semibold"
           data-gift-state="error"
         >
           {t("guest.gift.failed")}
         </h1>
-        <p className="text-muted-foreground text-[15px]/5">
+        <p className="text-muted-foreground text-ds-subhead">
           {t("guest.gift.failedBody")}
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="border-border text-foreground rounded-ds-md border px-5 py-3 text-[15px]/5 font-semibold"
+          className="border-border text-foreground rounded-ds-md border px-5 py-3 text-ds-subhead font-semibold"
         >
           {t("guest.gift.retry")}
         </button>
@@ -121,34 +121,34 @@ export function GiftLinkView({
         amount={amount}
         claimed={claimed}
       />
-      <p className="text-base font-semibold">
+      <p className="text-ds-callout font-semibold">
         {senderName
           ? t("guest.gift.from", { name: senderName })
           : t("guest.gift.fromFriend")}
       </p>
       <span
-        className={`rounded-full px-3 py-1 text-[12px]/4 font-semibold ${PILL[view.statusWord]}`}
+        className={`rounded-full px-3 py-1 text-ds-caption-1 font-semibold ${PILL[view.statusWord]}`}
         data-gift-state={view.state}
       >
         {view.statusWord}
       </span>
-      <p className="text-muted-foreground text-[15px]/5">{line}</p>
+      <p className="text-muted-foreground text-ds-subhead">{line}</p>
       {view.canTake && view.takeHref ? (
         <>
           <Link
             href={view.takeHref}
-            className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-base font-semibold"
+            className="bg-foreground text-background rounded-ds-md flex h-12 w-full items-center justify-center px-5 text-ds-callout font-semibold"
             data-gift-take
           >
             {t("guest.gift.take")}
           </Link>
-          <p className="text-muted-foreground text-[15px]/5">
+          <p className="text-muted-foreground text-ds-subhead">
             {t("guest.gift.after")}
           </p>
           {appLink ? (
             <a
               href={appLink}
-              className="text-foreground text-[15px]/5 font-medium underline underline-offset-4"
+              className="text-foreground text-ds-subhead font-semibold underline underline-offset-4"
             >
               {t("guest.gift.openInApp")}
             </a>

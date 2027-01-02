@@ -19,9 +19,9 @@ import { PINK_BUTTON } from "../pitch/look";
 
 const R = "guest.apps.investors.raise";
 const LABEL =
-  "flex flex-col gap-2 text-[15px] leading-5 font-semibold text-ds-ink";
+  "flex flex-col gap-2 text-ds-subhead font-semibold text-ds-ink";
 const FIELD =
-  "w-full rounded-ds-md border border-ds-faint bg-ds-paper px-4 text-[17px] font-normal text-ds-ink outline-none focus-visible:border-ds-ink focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ds-ink";
+  "w-full rounded-ds-md border border-ds-faint bg-ds-paper px-4 text-ds-body font-normal text-ds-ink outline-none focus-visible:border-ds-ink focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ds-ink";
 
 export function InvestorContactDialog({
   open,
@@ -97,10 +97,10 @@ export function InvestorContactDialog({
       <CloseButton onClick={close} />
       <div className="flex min-h-0 flex-col gap-6 overflow-y-auto overscroll-contain p-6 sm:p-10">
         <div>
-          <h2 className="pr-10 text-[26px] leading-8 font-bold tracking-[-0.022em] text-balance">
+          <h2 className="pr-10 text-ds-title-1 font-bold text-balance">
             {t(`${R}.title`)}
           </h2>
-          <p className="text-ds-muted mt-2 text-[17px] leading-6 text-pretty">
+          <p className="text-ds-muted mt-2 text-ds-body text-pretty">
             {t(`${R}.line`)}
           </p>
         </div>
@@ -114,10 +114,10 @@ export function InvestorContactDialog({
               <Check aria-hidden className="size-6" strokeWidth={2.5} />
             </span>
             <div className="min-w-0">
-              <p className="text-[17px] leading-[22px] font-semibold">
+              <p className="text-ds-body font-semibold">
                 {t(`${R}.sent`)}
               </p>
-              <p className="text-ds-muted text-[15px] leading-5 break-words">
+              <p className="text-ds-muted text-ds-subhead break-words">
                 {t(`${R}.sentLine`, { email: sentTo })}
               </p>
             </div>
@@ -179,7 +179,7 @@ export function InvestorContactDialog({
             {error ? (
               <p
                 role="alert"
-                className="rounded-ds-md bg-ds-status-red text-ds-status-red-ink px-4 py-3 text-[15px] font-semibold"
+                className="rounded-ds-md bg-ds-status-red text-ds-status-red-ink px-4 py-3 text-ds-subhead font-semibold"
               >
                 {error}
               </p>

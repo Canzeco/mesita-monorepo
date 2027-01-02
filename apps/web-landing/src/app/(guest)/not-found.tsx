@@ -21,12 +21,12 @@ export default function GuestNotFound() {
     >
       <PhoneMesitaHeader />
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-5 pb-16 text-center">
-        <h1 className="text-[28px] leading-8 font-extrabold tracking-[-0.03em] text-balance">
+        <h1 className="text-ds-title-1 font-bold text-balance">
           {t("guest.notFound.line")}
         </h1>
         <Link
           href={routeHref("discover")}
-          className="bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink flex h-12 items-center rounded-full px-6 text-[15px] leading-5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          className="bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink flex h-12 items-center rounded-full px-6 text-ds-subhead font-bold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
           {t("guest.notFound.guide")}
         </Link>

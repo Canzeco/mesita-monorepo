@@ -55,11 +55,11 @@ export function SearchResultRow({
           {mark}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="text-foreground block truncate text-[15px]/5 font-semibold">
+          <span className="text-foreground block truncate text-ds-subhead font-semibold">
             {title}
           </span>
           {subtitle ? (
-            <span className="text-muted-foreground block truncate text-[12px]/4">
+            <span className="text-muted-foreground block truncate text-ds-caption-1">
               {subtitle}
             </span>
           ) : null}
@@ -72,7 +72,7 @@ export function SearchResultRow({
           onClick={action.onClick}
           aria-label={action.spoken}
           className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12px]/4 font-semibold transition active:scale-[0.97]",
+            "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-ds-caption-1 font-semibold transition active:scale-[0.97]",
             action.kind === "open" ? "bg-muted text-foreground" : "text-ds-ink",
           )}
           style={action.kind === "add" ? { background: PINK } : undefined}

@@ -203,8 +203,8 @@ export function SearchListRow({
         ) : (
           <span
             className={cn(
-              "text-ds-ink flex size-full items-center justify-center text-[20px] leading-none font-semibold select-none",
-              open && "md:text-[48px]",
+              "text-ds-ink flex size-full items-center justify-center text-ds-title-3 leading-none font-semibold select-none",
+              open && "md:text-ds-money-large",
             )}
           >
             {placeholder.kind === "emoji"
@@ -215,7 +215,7 @@ export function SearchListRow({
       </span>
       <span
         className={cn(
-          "text-ds-muted flex min-w-0 flex-1 flex-col text-[13px] leading-[18px] md:text-[15px] md:leading-5",
+          "text-ds-muted flex min-w-0 flex-1 flex-col text-ds-footnote md:text-ds-subhead",
           open && "md:justify-center",
         )}
       >
@@ -239,9 +239,9 @@ export function SearchListRow({
             }}
             aria-current={selected ? "true" : undefined}
             className={cn(
-              "text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-lg truncate text-[17px] leading-[22px] font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 md:after:z-10",
+              "text-ds-ink focus-visible:after:ring-ds-ink after:rounded-ds-lg truncate text-ds-body font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-2 md:after:z-10",
               open &&
-                "md:text-[20px] md:leading-[26px] md:font-bold min-[87.5rem]:text-[26px] min-[87.5rem]:leading-8 min-[87.5rem]:tracking-[-0.015em]",
+                "md:text-ds-title-3 md:font-bold min-[87.5rem]:text-ds-title-1",
             )}
           >
             {place.name}
@@ -271,7 +271,7 @@ export function SearchListRow({
       {open ? null : (
         <SlimStatus
           place={place}
-          className="text-ds-muted hidden shrink-0 flex-col items-end text-[15px] leading-5 xl:flex"
+          className="text-ds-muted hidden shrink-0 flex-col items-end text-ds-subhead xl:flex"
         />
       )}
       <PlaceTags

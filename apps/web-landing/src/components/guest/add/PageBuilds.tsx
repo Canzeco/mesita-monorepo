@@ -134,7 +134,7 @@ ${each(
 }`;
 
 const PILL =
-  "flex h-full items-center justify-center gap-1 text-[11px] leading-[13px] font-semibold";
+  "flex h-full items-center justify-center gap-1 text-ds-caption-2 font-semibold";
 
 /** A plate with something on it. The food is drawn, so its colours are its
  *  own. */
@@ -283,7 +283,7 @@ export function PageBuilds({
               </div>
             );
           })}
-          <span className="text-ds-ink absolute top-[107px] right-3 left-3 truncate text-[15px] leading-[18px] font-bold tracking-[-0.2px]">
+          <span className="text-ds-ink absolute top-[107px] right-3 left-3 truncate text-ds-subhead font-bold">
             {name}
           </span>
           <div className="rounded-ds-xl absolute inset-0 overflow-hidden">

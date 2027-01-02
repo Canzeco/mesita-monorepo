@@ -52,7 +52,7 @@ export function Faq({ of }: { of: keyof typeof QUESTIONS }) {
     <div className="border-ds-separator border-t">
       {QUESTIONS[of].map((q) => (
         <details key={q} className="border-ds-separator group border-b">
-          <summary className="focus-visible:ring-ds-ink rounded-ds-xs flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] leading-[22px] font-semibold outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+          <summary className="focus-visible:ring-ds-ink rounded-ds-xs flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-ds-body font-semibold outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
             {t(`${F}.${q}.q`)}
             <ChevronDown
               aria-hidden

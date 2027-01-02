@@ -218,7 +218,7 @@ const noPhoto = (wait: Wait) => {
 const ROUND_X =
   "flex size-11 shrink-0 items-center justify-center rounded-full transition outline-none focus-visible:ring-2 focus-visible:ring-ds-ink";
 const PILL =
-  "text-ds-ink flex h-[50px] w-full items-center justify-center rounded-full px-5 text-[17px] leading-[22px] font-semibold transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2";
+  "text-ds-ink flex h-[50px] w-full items-center justify-center rounded-full px-5 text-ds-body font-semibold transition outline-none hover:opacity-90 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ds-ink focus-visible:ring-offset-2";
 
 function useOpenPlace(wait: Wait): () => void {
   const router = useRouter();
@@ -282,10 +282,10 @@ function WaitWindow({ wait, photo }: { wait: Wait; photo: string | null }) {
             role="status"
             className="flex flex-col gap-2 text-center text-balance"
           >
-            <h2 className="text-[22px] leading-7 font-bold tracking-[-0.2px]">
+            <h2 className="text-ds-title-2 leading-7 font-bold">
               {title}
             </h2>
-            <p className="text-ds-muted text-[15px] leading-5">{line}</p>
+            <p className="text-ds-muted text-ds-subhead">{line}</p>
           </div>
           {ready || failed ? null : <Progress wait={wait} />}
           <div className="flex flex-col gap-3">
@@ -307,7 +307,7 @@ function WaitWindow({ wait, photo }: { wait: Wait; photo: string | null }) {
               )}
             </button>
             {ready || failed ? null : (
-              <p className="text-ds-muted text-center text-[13px] leading-[18px]">
+              <p className="text-ds-muted text-center text-ds-footnote">
                 {t("guest.addPlace.wait.goesOn")}
               </p>
             )}
@@ -411,10 +411,10 @@ function WaitBar({
         >
           <Thumb wait={wait} photo={photo} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-            <span className="truncate text-[15px] leading-5 font-semibold">
+            <span className="truncate text-ds-subhead font-semibold">
               {title}
             </span>
-            <span className="text-ds-muted truncate text-[13px] leading-[18px]">
+            <span className="text-ds-muted truncate text-ds-footnote">
               {line}
             </span>
           </span>
@@ -430,7 +430,7 @@ function WaitBar({
           <button
             type="button"
             onClick={openPlace}
-            className="bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink flex h-11 shrink-0 items-center rounded-full px-5 text-[15px] leading-5 font-semibold transition outline-none hover:opacity-90 focus-visible:ring-2"
+            className="bg-ds-tint text-ds-on-tint focus-visible:ring-ds-ink flex h-11 shrink-0 items-center rounded-full px-5 text-ds-subhead font-semibold transition outline-none hover:opacity-90 focus-visible:ring-2"
           >
             {t("guest.addPlace.wait.seeShort")}
           </button>

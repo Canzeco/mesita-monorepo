@@ -58,14 +58,14 @@ export function PlaceRouteError({ retry }: { retry: () => void }) {
         className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center"
         role="alert"
       >
-        <p className="text-foreground text-base font-semibold">
+        <p className="text-foreground text-ds-callout font-semibold">
           {t("errorTitle")}
         </p>
-        <p className="text-muted-foreground text-[15px]/5">{t("errorLine")}</p>
+        <p className="text-muted-foreground text-ds-subhead">{t("errorLine")}</p>
         <button
           type="button"
           onClick={retry}
-          className="bg-foreground text-background mt-2 h-11 rounded-full px-6 text-[15px]/5 font-semibold"
+          className="bg-foreground text-background mt-2 h-11 rounded-full px-6 text-ds-subhead font-semibold"
         >
           {t("tryAgain")}
         </button>

@@ -33,9 +33,9 @@ export function ThesisPage() {
           className="scroll-mt-14 pt-12 lg:scroll-mt-16 lg:pt-20"
           data-thesis="thesis"
         >
-          <div className="mx-auto w-[calc(100%-40px)] max-w-[680px] text-[18px] leading-[30px] lg:text-[19px] lg:leading-8">
+          <div className="mx-auto w-[calc(100%-40px)] max-w-[680px] text-ds-body lg:text-ds-body">
             <p
-              className="text-[21px] leading-8 font-medium tracking-[-0.012em] text-pretty lg:text-[23px] lg:leading-9"
+              className="text-ds-title-2 font-semibold text-pretty lg:text-ds-title-2"
               data-thesis-line
             >
               {t(`${I}.thesis.line`)}
@@ -47,7 +47,7 @@ export function ThesisPage() {
             ))}
             {PARTS.map((part) => (
               <section key={part.id} data-thesis-part={part.id}>
-                <h2 className="mt-[52px] mb-[18px] text-[27px] leading-[33px] font-bold tracking-[-0.028em] text-balance lg:mt-16 lg:text-[30px] lg:leading-9">
+                <h2 className="mt-[52px] mb-[18px] text-ds-title-1 font-bold text-balance lg:mt-16 lg:text-ds-title-1">
                   {t(`${I}.thesis.${part.id}.title`)}
                 </h2>
                 {part.paragraphs.map((p, i) => {

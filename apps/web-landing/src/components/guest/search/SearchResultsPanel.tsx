@@ -41,8 +41,8 @@ function Tag({ on, children }: { on: boolean; children: string }) {
     <span
       className={
         on
-          ? "bg-ds-status-green text-ds-status-green-ink inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold"
-          : "bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full px-2 text-[11px] font-bold"
+          ? "bg-ds-status-green text-ds-status-green-ink inline-flex h-5 items-center rounded-full px-2 text-ds-caption-2 font-bold"
+          : "bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full px-2 text-ds-caption-2 font-bold"
       }
     >
       {children}
@@ -108,7 +108,7 @@ export function SearchResultsPanel({
       <div className="scrollbar-thin-dark min-h-0 overflow-y-auto px-3 py-1 md:px-5 lg:px-8">
         {nothing && busy ? (
           <p
-            className="text-muted-foreground flex items-center justify-center gap-2 py-4 text-[15px]/5"
+            className="text-muted-foreground flex items-center justify-center gap-2 py-4 text-ds-subhead"
             data-search-busy
           >
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -122,13 +122,13 @@ export function SearchResultsPanel({
             <span className="bg-muted text-muted-foreground rounded-ds-md flex h-10 w-10 items-center justify-center">
               <SearchX className="h-4 w-4" aria-hidden />
             </span>
-            <p className="mt-3 text-[15px]/5 font-semibold">
+            <p className="mt-3 text-ds-subhead font-semibold">
               {failed ? t("guest.search.failed") : t("guest.search.noMatch")}
             </p>
             <button
               type="button"
               onClick={onClearSearch}
-              className="text-foreground border-border hover:bg-muted/60 mt-3 inline-flex h-9 items-center rounded-full border px-4 text-[12px]/4 font-semibold transition active:scale-[0.98]"
+              className="text-foreground border-border hover:bg-muted/60 mt-3 inline-flex h-9 items-center rounded-full border px-4 text-ds-caption-1 font-semibold transition active:scale-[0.98]"
             >
               {t("guest.search.clear")}
             </button>
@@ -217,14 +217,14 @@ export function SearchResultsPanel({
             )}
             {busy ? (
               <p
-                className="text-muted-foreground flex items-center gap-2 py-3 text-[12px]/4"
+                className="text-muted-foreground flex items-center gap-2 py-3 text-ds-caption-1"
                 data-search-busy
               >
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                 {t("guest.search.searching")}
               </p>
             ) : failed ? (
-              <p className="text-muted-foreground py-3 text-[12px]/4">
+              <p className="text-muted-foreground py-3 text-ds-caption-1">
                 {t("guest.search.failed")}
               </p>
             ) : null}
