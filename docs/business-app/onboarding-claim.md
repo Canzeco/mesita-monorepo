@@ -25,7 +25,7 @@ The screen shows the onboarding strip at step 3, the place's photo, name and add
 
 ## Test calls
 
-The `claim_calls_live` flag decides whether the call is real. **Off:** Call the place dials nobody; the panel reads "Type the test code" and "Calls are off while we test", and the code is always 123456, which makes the caller the owner. **On:** the phone gets a real call with a random code and 123456 is refused. While it is off, any Google account can take any unclaimed place with a phone on its listing.
+The `claim_calls_live` flag decides whether the call is real. **Off:** Call the place dials nobody and opens the hand check, with "We couldn't call this place, so a person at Mesita checks." Only Mesita staff see the panel "Type the test code", "Calls are off while we test", where 123456 makes them the owner. **On:** the phone gets a real call with a random code and 123456 is refused.
 
 ## Outcomes
 

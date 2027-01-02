@@ -6,8 +6,9 @@
 // 'phone_code', owner while the seat is free). With an owner there already,
 // it asks them and gives no seat (MESITA-7447). Wrong → one of
 // five tries is used (counted in the DB, so parallel guesses each pay). A
-// code lives 10 minutes. While the claim_calls_live flag is off the test code
-// 123456 passes; on, only a code a call said does (MESITA-5688).
+// code lives 10 minutes. Only a code a call said passes, except that while the
+// claim_calls_live flag is off a super-admin's test code 123456 does
+// (MESITA-5688, MESITA-8225).
 //
 // MESITA-6467: a verified code that made the caller the owner writes
 // claim_verified on their open upgrade flow for this place (found by user and

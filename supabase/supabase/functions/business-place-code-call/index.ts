@@ -8,7 +8,8 @@
 // caller asks that owner to let them in (MESITA-7447), and the right code
 // makes a request, never a seat.
 // Real calls are the claim_calls_live feature flag (MESITA-5688). Off, no
-// call goes out: the code is TEST_CODE and the reply says `test: true`.
+// call goes out: a super-admin gets TEST_CODE and a reply with `test: true`,
+// anyone else `call_failed`, and the app opens the hand check (MESITA-8225).
 //
 // Body: { place_id: uuid, flow_id?: uuid, join?: true }
 //   flow_id (MESITA-6467): the upgrade flow consumer-premier-upgrade-start
