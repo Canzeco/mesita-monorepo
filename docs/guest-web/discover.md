@@ -49,7 +49,7 @@ While the visitor types, the results cover the screen under the field. A row ope
 
 `FilterChips.tsx`: **All · Premier · Partner** and nothing else (Pato, MESITA-8271), a third of the row each, with no scrolling: chips over a phone's map, circles over their words in the panel, black when on, away while the visitor types.
 
-- One of Premier and Partners, and one family, at a time: a Partner that serves coffee.
+- One at a time.
 - The lit one again lets it go. **All** clears everything, and is lit when nothing is on.
 - They filter the list and the map together. The server filters (`kind` on `consumer-places-list`) over every place in view, before the cut to the best ones.
 - The filter lasts until the page is left. A place's families filter nothing here; they show in its Tags box ([Families](../families/README.md)).
