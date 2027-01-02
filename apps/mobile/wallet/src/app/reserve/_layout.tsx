@@ -1,10 +1,1 @@
-import { Stack } from "expo-router";
-
-export { RouteError as ErrorBoundary } from "@/features/auth";
-
-/** Reserve's folder is a route of its own (MESITA-6689), so the root Stack's
- *  "reserve" screen exists and its members-only guard applies.
- *  The Reserve page draws its own top band. */
-export default function ReserveLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
-}
+export { default, ErrorBoundary } from "@/routes/reserve/_layout";

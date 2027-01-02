@@ -35,6 +35,7 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
     plugins/               config plugins of our own
     assets/                fonts, splash, the Android foreground, icons, pictures
     src/
+      routes/              the routes Mesita and Mesita Wallet both have, each written once
       features/            THE PRODUCT. One folder per noun
       components/          THE DESIGN SYSTEM. Primitives that know nothing of Mesita's data
       lib/                 PLUMBING. supabase, edge, query, storage, realtime/, i18n/, toast, report
@@ -42,7 +43,7 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
       theme.ts             the tokens screens use
 ```
 
-`@/` is `shared/src` in every app; in Mesita Business `@/features/business` and `@/generated/business` are its own folder. Below, `features/`, `components/`, `lib/` and `generated/` are `shared/src`'s, and `app` is any app's route tree.
+`@/` is `shared/src` in every app; in Mesita Business `@/features/business` and `@/generated/business` are its own folder. Below, `features/`, `components/`, `lib/` and `generated/` are `shared/src`'s, and `app` is any app's route tree. `shared/src/routes/` is a route layer too: the routes Mesita and Mesita Wallet both have, held to every route rule below ([The phone apps](two-apps.md)).
 
 `app`, `components`, `lib` and `theme.ts` are the names Expo's template and guides use. The one addition is `features/`: folders by role (`components`, `screens`, `hooks`) would turn into hundreds of loose files at this size. File names are kebab-case.
 

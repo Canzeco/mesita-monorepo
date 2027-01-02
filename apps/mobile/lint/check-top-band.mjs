@@ -129,6 +129,7 @@ const WALLET_OWN_TOP_BAND = {
   ),
 };
 
+const app = dirname(dirname(fileURLToPath(import.meta.url)));
 const LAYOUT = "_layout.tsx";
 
 /** Every layout under `dir`. */
@@ -157,10 +158,18 @@ function screenFiles(dir, name) {
   return existsSync(path) ? leaves(path) : null;
 }
 
+/** The file a layout is written in: one both guest apps have is in
+ *  shared/src/routes, and the app's own file only names it (MESITA-8069). */
+function written(file) {
+  const shared = /^export \{ default, ErrorBoundary \} from "@\/(routes\/[^"]+)";$/m.exec(readFileSync(file, "utf8"));
+  return shared ? join(app, "shared/src", `${shared[1]}.tsx`) : file;
+}
+
 /** The screens a layout hides the header of ("*": all of them), and the
  *  lines where it hides one in a way this cannot read. Anything but
  *  `headerShown: true` hides: a condition is hidden some of the time. */
-function hiddenScreens(file) {
+function hiddenScreens(layout) {
+  const file = written(layout);
   const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const names = new Set();
   const unread = [];
@@ -250,7 +259,6 @@ function topBandProblems(src, list, bands = [src]) {
   return problems;
 }
 
-const app = dirname(dirname(fileURLToPath(import.meta.url)));
 const failures = [];
 
 // The fixture breaks the rule four ways; each must be refused, and nothing else.
