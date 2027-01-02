@@ -42,8 +42,6 @@ A guest sees nothing of Mesita Capital.
 2. A migration turns the flag on: `feature_flags || '{"mesita_capital": true}'` ([Feature flags](../operations/feature-flags.md)).
 3. Staff record the advance in Admin › Approvals.
 
-## What the deleted sale left
-
-The database still holds the Special sale's SQL with no caller: `app_config.special_config`, the share and give-back columns of `wallet_purchases`, `special_share_events`, and the Special branches of `wallet_open_purchase`. All are empty, and MESITA-8254 drops them. The `special` in the names that stay (the table, the doors, the line's `kind`) is the old name of Mesita Capital.
+The `special` in the names (the table, the doors, the line's `kind`) is the old name of Mesita Capital. `special_advances.sold_cents` stays 0 until something sells this credit.
 
 Tested by `_shared/admin/special-advances.test.ts` (Deno) and `special_advances.test.sql` (pgTAP).
