@@ -57,11 +57,11 @@ Then, when Pato was asked about the stored data (2027-01-02: "REMOVE IT", MESITA
 
 - **The newest likers:** the table `place_like_preview`, its trigger and functions, and its reader `place_recent_likers`. They were copies of stored likes.
 - **The feed's SQL:** `social_feed_page`, `social_place_page`, `place_activity_history_by`, the two functions that sent to `feed:all`, and `app_config.social_private_likes_since`.
+- **The blocks:** the table `social_blocks`, which was empty, in `20270212012300_drop_social_blocks.sql` (MESITA-8245).
 
 ## What stays, and why
 
 - **Likes and opens** (`place_activity`, `place_events`, `place_like_counts`). The heart, the private Liked list, both totals and Mesita Business read them.
-- **`social_blocks`**, empty, until it is dropped (MESITA-8245).
 - **Three functions that answer empty:** `consumer-activity-list`, `consumer-person-get` and `consumer-person-report`. Installed phones still call them ([The three empty answers](../social/the-functions.md#the-three-empty-answers)).
 - **The Private or Public setting.** It decides what a place's team sees.
 

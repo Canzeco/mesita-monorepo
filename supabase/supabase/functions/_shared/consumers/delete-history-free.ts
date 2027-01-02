@@ -133,8 +133,6 @@ export const KEPT: Record<string, string> = {
   "super_admins.added_by": "an admin's own record",
   "admin_operator_events.actor_user_id": "an operator's audit log",
   "app_config.updated_by": "an operator's audit log",
-  "social_blocks.consumer_id": "empty, nothing writes it; the table is dropped next (MESITA-8245)",
-  "social_blocks.blocked_id": "empty, nothing writes it; the table is dropped next (MESITA-8245)",
 };
 
 /** Every stored photo of theirs. Best effort: the account is closed either way. */

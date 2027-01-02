@@ -19,7 +19,6 @@ Likes and views are a handful of Postgres tables that only Edge Functions can re
 
 ## Kept, and read by no guest
 
-Social is gone, and so is what only it read: the newest likers of each place, the feed's SQL and the sender for `feed:all` (Pato, 2027-01-02: "REMOVE IT", MESITA-8244). [Social](../future/social.md) says what each did.
+Social is gone, and so is what only it read: the newest likers of each place, the feed's SQL, the sender for `feed:all` and who blocked whom (Pato, 2027-01-02: "REMOVE IT", MESITA-8244 and MESITA-8245). [Social](../future/social.md) says what each did.
 
-- **`social_blocks`** held who blocked whom. It is empty and nothing reads or writes it; it is dropped next (MESITA-8245).
-- **`reports`**, category `person_reported`: none is stored and no new one can be sent. Admin › [Reports](../admins/reports.md) still knows the category.
+**`reports`**, category `person_reported`: none is stored and no new one can be sent. Admin › [Reports](../admins/reports.md) still knows the category.
