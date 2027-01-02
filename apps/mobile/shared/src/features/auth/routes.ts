@@ -21,7 +21,6 @@ export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number]
 /** Me's pages, every one but index: the addresses a link may open under Me. */
 export const ME_PAGES: readonly string[] = [
   "profile",
-  "phone",
   "reservations",
   // A redirect to Reservations (MESITA-6795, MESITA-6959).
   "bookings",
@@ -62,7 +61,7 @@ export const WALLET_ROUTE_GROUPS = {
 export type WalletRootRoute = (typeof WALLET_ROUTE_GROUPS)[keyof typeof WALLET_ROUTE_GROUPS][number];
 
 /** Mesita Wallet's Me pages, every one but index. */
-export const WALLET_ME_PAGES: readonly string[] = ["profile", "phone", "reservations", "notifications", "feedback", "settings", "contact", "integrations", "delete"];
+export const WALLET_ME_PAGES: readonly string[] = ["profile", "reservations", "notifications", "feedback", "settings", "contact", "integrations", "delete"];
 
 /** The addresses Mesita Wallet opens. No place's page and no list of places: `/place`
  *  has only Buy Credits and Add this card. */

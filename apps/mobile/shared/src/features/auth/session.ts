@@ -125,17 +125,6 @@ export async function sendCode(phone: string) {
   return (await supabase.auth.signInWithOtp({ phone })).error;
 }
 
-/** Me › Phone (MESITA-5349): Auth texts a code to the
- *  number already saved on the profile, a "phone_change". */
-export async function sendPhoneChange(phone: string) {
-  return (await supabase.auth.updateUser({ phone })).error;
-}
-
-/** The typed code makes it the account's number: Verified, and a way in. */
-export async function verifyPhoneChange(phone: string, token: string) {
-  return (await supabase.auth.verifyOtp({ phone, token, type: "phone_change" })).error;
-}
-
 /** Check the code, then make the guest's row. A code is spent once it is
  *  right, so after a failed second step Verify runs that step again for the
  *  same number instead of the code (MESITA-6318). */

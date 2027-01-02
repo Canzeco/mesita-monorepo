@@ -428,8 +428,6 @@
       "keepMyAccount": "Keep my account",
       "seeMyRefund": "See my Refund",
       "feedback": "Feedback",
-      "save": "Save",
-      "verify": "Verify",
       "profile": "Profile",
       "reservations": "Reservations",
       "notifications": "Notifications",
@@ -438,14 +436,6 @@
       "addingYourPhoto": "Adding your photo",
       "changeProfilePhoto": "Change profile photo",
       "profile2": "Profile: {{name}}",
-      "noPhoneYet": "No phone yet",
-      "addPhone": "Add phone",
-      "change": "Change",
-      "verified": "Verified",
-      "notVerified": "Not verified",
-      "digitCode": "{{digits}}-digit code",
-      "textMeTheCode": "Text me the code",
-      "notNow": "Not now",
       "removing": "Removing…",
       "removeCard": "Remove card",
       "signOut": "Sign out",
@@ -959,14 +949,6 @@
       "onAndroid": "Android only",
       "backToCards": "Back to payment methods",
       "removed": "Card removed."
-    },
-    "phone": {
-      "enterCode": "Enter the {{digits}}-digit code we texted you.",
-      "line": "Optional. Only you and Mesita see it.",
-      "saveFailed": "Couldn't save your phone.",
-      "texted": "We texted a {{digits}}-digit code to <phone>{{phone}}</phone>.",
-      "willText": "We'll text a {{digits}}-digit code to <phone>{{phone}}</phone>.",
-      "rereadFailed": "Your number is verified, but this screen didn't update. Try again."
     },
     "delete": {
       "askTitle": "Delete your account?",

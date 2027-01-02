@@ -44,7 +44,7 @@ consumer/src/app/
     me/
       _layout.tsx             Me's stack
       index.tsx               Me
-      profile plan phone notifications reservations saved settings
+      profile notifications reservations saved settings
       contact integrations delete feedback
       bookings.tsx            redirects to /me/reservations (MESITA-6959)
       calendar.tsx            redirects to /me/integrations, where the calendars are
@@ -85,7 +85,7 @@ wallet/src/app/
   (tabs)/                                     Wallet · Buy · Pay · Me
     (wallet)/index.tsx                        the Wallet (answers "/")
     buy/index.tsx  pay/index.tsx
-    me/ index profile phone notifications reservations settings contact integrations feedback delete
+    me/ index profile notifications reservations settings contact integrations feedback delete
   place/[id]/ add offers                      Add this card; Buy Credits
   pay/ places code methods saved-card gift/[token]
   tickets/ index visit credit gift refund receipt report
