@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CreditCard, LayoutGrid } from "lucide-react";
+import { CreditCard, Store } from "lucide-react";
 import { PremierRosette } from "@mesita/place-profile";
 
 import { useT } from "@/i18n/useT";
@@ -61,7 +61,7 @@ export function FilterChips({
     >
       {chip(
         "all",
-        <LayoutGrid aria-hidden className="size-[18px] md:size-[22px]" />,
+        <Store aria-hidden className="size-[18px] md:size-[22px]" />,
         t("guest.search.kinds.all"),
       )}
       {chip(

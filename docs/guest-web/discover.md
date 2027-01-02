@@ -47,7 +47,7 @@ Typing covers the screen under the field with results. A row opens its place at 
 
 ## The filters
 
-`FilterChips.tsx`: **All · Premier · Partners** and nothing else (Pato, MESITA-8271), a third of the row each, with no scrolling: chips over a phone's map, circles over their words in the panel, black when on, away while the visitor types.
+`FilterChips.tsx`: **All · Premier · Partners** and nothing else (Pato, MESITA-8271), a third of the row each, with no scrolling. All wears a storefront, never a grid, which reads as a menu (Pato, MESITA-8279): chips over a phone's map, circles over their words in the panel, black when on, away while the visitor types.
 
 - One of Premier and Partners, and one family, at a time: a Partner that serves coffee.
 - The lit one again lets it go. **All** clears everything, and is lit when nothing is on.
