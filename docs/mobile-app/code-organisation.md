@@ -10,14 +10,14 @@ apps/mobile/               ONE pnpm workspace: one install, one lockfile, one ho
   pnpm-workspace.yaml      the three app packages, the hoisted linker
   eslint.config.mjs        expo's rules plus the layer rule
   lint/                    layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-fixture, check-top-band, check-keys, check-exports, device, sim, shot
-  scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, preflight.mjs (the credential check step-end runs), the release and step-end scripts
+  scripts/                 typecheck.mjs, with-env.mjs, sync-icons.mjs, the release scripts
   test/                    jest setup and the tests that span the app
   CLAUDE.md                package law
   consumer/                MESITA, the guest's app
     package.json           its dependencies and its own scripts (start, export, install-check)
     app.config.ts          what is its own: ids, names, schemes, EAS project
     eas.json               build profiles, update channels, submit settings
-    .eas/workflows/        the Expo Workflows: deliver, step-end, screens, release
+    .eas/workflows/        the one Expo Workflow: release
     .maestro/              end-to-end flows
     assets/icon.png        its icon
     locales/               the system permission strings in Spanish

@@ -1,18 +1,17 @@
 # The builder's loop
 
-How an agent builds, checks and tests the phone app without Xcode. There are three speeds: seconds (`pnpm check`, what CI runs), live (a remote iPhone simulator with Metro on this Mac and Fast Refresh) and minutes (the `screens` workflow on the last builds). Everything runs through `package.json` scripts. Builds and release are [Environments, builds, release](environments-builds-release.md).
+How an agent checks and tests the phone app. There are two speeds: seconds (`pnpm check`, what CI runs) and live (a remote iPhone simulator with Metro on this Mac and Fast Refresh). Everything runs through `package.json` scripts. Builds and release are [Environments, builds, release](environments-builds-release.md).
 
-## Three speeds
+## Two speeds
 
 - **Seconds.** `pnpm check` runs lint, `tsc`, jest, `expo export` and `expo install --check`, the same commands as CI.
 - **Live.** An Expo Simulators session (a remote iPhone simulator an agent can drive) holding the `development` or `simulator` build, with Metro on this Mac: an edit shows by Fast Refresh, and a screenshot is one command. Metro is a phone app's bundler and is allowed; the root rule bans local *web* dev servers.
-- **Minutes.** `pnpm screens` runs the `screens` workflow: it reuses the last simulator build and APK with this branch's JavaScript and runs the Maestro screens flow without building. `pnpm step-end` closes a step ([Environments, builds, release](environments-builds-release.md)).
 
-Expo Simulators and Expo Workflows' Maestro jobs need a paid Expo plan.
+Expo Simulators need a paid Expo plan. A new build is made on Pato's Mac and only when he asks ([Environments, builds, release](environments-builds-release.md)).
 
 ## Commands
 
-The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `install-check`, `icons`, `start` (Mesita's Metro, development variant), `start:wallet` and `start:business` (the other two apps'), `sim`, `shot`, `step-end`, `screens`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive --json`.
+The `package.json` scripts are the only commands: `check`, `lint`, `typecheck`, `test`, `export`, `install-check`, `icons`, `start` (Mesita's Metro, development variant), `start:wallet` and `start:business` (the other two apps'), `sim`, `shot`. Packages are added with `pnpm exec expo install`, never by hand. The app runs on Node 22 like the web apps (`engines`, and pnpm's runtime in `devEngines`). `eas` runs through `pnpm dlx eas-cli` at a pinned version, as Expo advises, and every `eas` command carries `--non-interactive`.
 
 ## Screenshots of the phone
 
@@ -29,7 +28,7 @@ A link ending in `?pairState=` changes the backend's answers at the fetch layer 
 
 ## Upgrades
 
-An SDK upgrade is its own issue: `expo install --fix`, `expo-doctor`, one `step-end` run. Dependabot ignores every package Expo pins and offers only the rest.
+An SDK upgrade is its own issue: `expo install --fix`, `expo-doctor`. Dependabot ignores every package Expo pins and offers only the rest.
 
 ## End-to-end flows
 

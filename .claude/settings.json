@@ -41,7 +41,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|apply_patch",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|apply_patch|mcp__.*__(build_run|build_submit|workflow_run)",
         "hooks": [
           {
             "type": "command",

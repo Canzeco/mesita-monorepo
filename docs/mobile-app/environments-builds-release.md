@@ -1,6 +1,6 @@
 # Environments, builds, release
 
-There is one backend (no staging) and three variants of the app: a development client, a preview build for testers, and the production build for the stores. Builds run in Expo's cloud, never on a local Xcode. Until store release 1, testers install from TestFlight (iPhone) or an APK (Android), and JavaScript fixes reach them as Expo Updates on the `preview` channel. This page covers the variants, configuration, CI, the Expo Workflows, crash reports, rolling back and cutting a store release. Day-to-day building is [The builder's loop](dev-loop.md).
+There is one backend (no staging) and three variants of the app: a development client, a preview build for testers, and the production build for the stores. Builds run on Pato's Mac, never in Expo's cloud, and nothing is built or published unless he asks. Until store release 1, testers install from TestFlight (iPhone) or an APK (Android), and JavaScript fixes reach them as Expo Updates on the `preview` channel. This page covers the variants, configuration, CI, who may build or publish, crash reports, rolling back and cutting a store release. Day-to-day building is [The builder's loop](dev-loop.md).
 
 ## Variants and profiles
 
@@ -21,7 +21,7 @@ The development client has its own id and a "Dev" name so it installs beside the
 
 `development` and `simulator` set `EXPO_PUBLIC_PAIR_STATES=1`; `preview` and `production` never do.
 
-Mesita Wallet (`wallet/`) and Mesita Business (`business/`) are packages of their own ([The phone apps](two-apps.md)): each `app.config.ts` gives its own name, ids, schemes and EAS project, and each `eas.json` has the same four profiles. An EAS command for an app runs in its folder. The Expo Workflows (`consumer/.eas/workflows`) build and update Mesita only; the other two are built by an EAS command in their folder.
+Mesita Wallet (`wallet/`) and Mesita Business (`business/`) are packages of their own ([The phone apps](two-apps.md)): each `app.config.ts` gives its own name, ids, schemes and EAS project, and each `eas.json` has the same four profiles. An EAS command for an app runs in its folder.
 
 ## Configuration
 
@@ -29,22 +29,23 @@ Only public config is in the bundle; no secret ever is. `EXPO_PUBLIC_SUPABASE_UR
 
 `shared/src/lib/env.ts` checks the Supabase values at startup and fails naming the missing one, so an update can never ship without its backend address. `shared/app-config.js` stops an EAS build of preview, simulator or production that has no Maps key, and a production build with no Sentry DSN; local runs, exports, updates and development builds never stop there.
 
-No agent command may stop at a prompt: Pato stores the App Store Connect API key in Expo once, every `eas` command carries `--non-interactive --json`, and a preflight step at the start of a workflow fails naming the missing credential (`scripts/preflight.mjs`).
+No agent command may stop at a prompt: Pato stores the App Store Connect API key in Expo once, and every `eas` command carries `--non-interactive`.
 
 ## CI
 
 The required check `mobile · lint · typecheck · test · export` (`.github/workflows/mobile.yml`) runs when a PR touches `apps/mobile/**`: ESLint and the app's lint checks, `tsc`, jest, `expo export` for iOS and Android, for every app (it bundles the JavaScript, which catches what `tsc` cannot) and `expo install --check`. `expo-doctor` runs too but never blocks, because it calls the network.
 
-## The Expo Workflows
+## Building and publishing
 
-Four workflows live in `apps/mobile/consumer/.eas/workflows/`. All run by hand (`workflow_dispatch`); builds are made only when Pato asks, so no Expo credits are spent on every merge.
+Nothing reaches Expo by itself (Pato, 2027-01-01, MESITA-8221). No merge, CI job or schedule builds, updates or submits, and no agent does either unless Pato asks for that one. "Finish every issue" is not that ask.
 
-- **`deliver`** compares the native fingerprint with the last builds. Unchanged, it publishes an update to the `preview` channel; changed, it builds the iOS `simulator` and Android `preview` builds.
-- **`step-end`** is run by the building agent at the end of a step, through `pnpm step-end`, on a committed branch. It reuses the last `simulator` builds when the fingerprint is unchanged (repacking them with this JavaScript) and builds them otherwise, then runs the Maestro flows `smoke.yaml` (sign in with the test number, see the tabs, sign out) and `screens.yaml` (the sign-in, update and onboarding screens, screenshotted) on an iPhone simulator and an Android emulator, each retried once. `--testflight` also builds the store-signed iPhone app. Its preflight checks the test number still signs in and that the test account is refused by `consumer-gift-send` with 403 `test_guest`. The result is posted on the commit as a status; red means the PR is not merged.
-- **`screens`** (`pnpm screens`) runs the screens flow on the last builds with this branch's JavaScript, in minutes, without building.
-- **`release`** applies the release decision of [Surviving a backend that changes daily](surviving-backend-changes.md). Before store release 1 it holds and publishes nothing; run it with `MOBILE_STORE_RELEASE` unset.
+- **A build is local.** On Pato's Mac, in the app's folder: `PATO_ASKED=MESITA-<id> pnpm dlx eas-cli@27.11.0 build --local --platform ios --profile preview --non-interactive`. It needs Xcode, CocoaPods and fastlane; an Android build needs the Android SDK and NDK. The file lands in the folder the command runs in. `--local` builds one platform at a time and cannot read an EAS variable whose visibility is Secret: set that one in the shell.
+- **The Mac is off or unreachable: wait.** Say on the issue that the build waits for the Mac. Never fall back to Expo's cloud.
+- **An update or a submit** is the same kind of ask: `eas update --channel preview`, or `eas submit --path <file>` for a build made on the Mac.
 
-`deliver` and `release` share one queue, so two publishes never race.
+`scripts/preflight.sh` (the Claude Code hook) enforces it. It refuses `eas build` without `--local`, a local build from a cloud session, `eas workflow:run`, and the Expo connector's build, submit and workflow tools. It refuses a local build, an update or a submit that does not carry `PATO_ASKED=MESITA-<id>`, the issue that quotes Pato's words.
+
+One Expo Workflow is left, `release` (`apps/mobile/consumer/.eas/workflows/release.yml`), run by hand. It applies the release decision of [Surviving a backend that changes daily](surviving-backend-changes.md) and publishes nothing. `deliver`, `step-end` and `screens` built on Expo's machines and were removed; a test keeps any workflow that builds, publishes or starts by itself out.
 
 ## Seeing it break
 
@@ -55,7 +56,7 @@ Sentry starts only when the build has a DSN (`shared/src/lib/report.ts`). It sen
 A bad update is taken back by publishing the one before it again; no server change is needed. It is a publish, so only when Pato asks. From `apps/mobile`:
 
 1. **Find it.** `pnpm dlx eas-cli@27.11.0 update:list --branch preview --limit 10 --non-interactive --json`. Each entry has its commit message, `platforms` and `group`. iPhone and Android are separate groups with different runtime versions; take the last good one of each, with the runtime version of the bad one.
-2. **Put it back**, once per group: `pnpm dlx eas-cli@27.11.0 update:republish --group <group> --message "Back to <commit>" --non-interactive --json`.
+2. **Put it back**, once per group: `PATO_ASKED=MESITA-<id> pnpm dlx eas-cli@27.11.0 update:republish --group <group> --message "Back to <commit>" --non-interactive --json`.
 3. **Check it.** The list shows the new entry first. On a phone, close the app fully and open it twice (the first open downloads it): the change is gone.
 
 It takes back everything merged since that update, not only the bad change; what must stay is sent again from a branch cut at the last good commit. A rollback does not touch `MOBILE_MIN_CONTRACT`: unset means old apps are still served. Lowering it lets older JavaScript back in, which is only safe if the backend change it could not read is reverted too. A bad binary is fixed forward. Rolling JavaScript back past the sealed-storage change signs guests out ([Stack](stack.md)).
@@ -69,7 +70,7 @@ Store reviewers and the flows sign in as one test guest, whose phone code lives 
 `submit.production` in each app's `eas.json` names both stores: iOS by `ascAppId`, Android on the `internal` track as a `draft`, so a submitted Android build waits until Pato promotes it in the Play Console. `eas submit` reads the App Store Connect API key and the Google service account key from EAS credentials, where Pato uploads them; neither is ever committed. The order:
 
 1. **Listings ready (Pato).** The developer accounts, the App Store Connect record and the Play Console app exist, and the texts of [The store listings](store-listing.md) are pasted with current screenshots.
-2. **Production builds (on Pato's ask).** `eas build -p ios --profile production --non-interactive --json`, then the same with `-p android`. The Maps key and Sentry DSN must be in the EAS `production` environment first.
-3. **Submit.** `eas submit -p ios --profile production --latest --non-interactive --json`, then `-p android`. Google Play's first upload may have to be done by hand; if `eas submit` refuses for that reason, Pato uploads that one `.aab`.
+2. **Production builds (on Pato's ask).** On his Mac: `eas build --local -p ios --profile production --non-interactive`, then the same with `-p android`. The Maps key and Sentry DSN must be in the EAS `production` environment first.
+3. **Submit.** `eas submit -p ios --profile production --path <file> --non-interactive`, then `-p android`. Google Play's first upload may have to be done by hand; if `eas submit` refuses for that reason, Pato uploads that one `.aab`.
 4. **Review (Pato).** Apple answers in App Store Connect; Pato promotes the Android draft to production. Both stores must accept before step 5.
 5. **Flip the release flags, in one PR.** `STORE_RELEASED` becomes `true` in `apps/mobile/shared/src/lib/build.ts`, and Pato sets `MOBILE_STORE_RELEASE=1` in the EAS `preview` environment that `release` reads. From then on the backend rule applies.

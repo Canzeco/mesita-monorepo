@@ -26,9 +26,7 @@
     "start:business": "pnpm --dir business start",
     "start:wallet": "pnpm --dir wallet start",
     "sim": "node lint/sim.mjs",
-    "shot": "node lint/shot.mjs",
-    "step-end": "node scripts/step-end.mjs",
-    "screens": "pnpm --dir consumer screens"
+    "shot": "node lint/shot.mjs"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.1",

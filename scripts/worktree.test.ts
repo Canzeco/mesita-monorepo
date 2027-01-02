@@ -1268,6 +1268,67 @@ Deno.test("the Claude Code hook reads its payload with jq, deno or python3, and 
   }
 });
 
+Deno.test("the gate refuses an Expo cloud build everywhere, and a local build, an update or a submit Pato did not ask for (MESITA-8221)", async () => {
+  const f = await makeFixture();
+  const run = (command: string, cloud = "0") =>
+    claudeHook(
+      { cwd: f.tmp, tool_name: "Bash", tool_input: { command } },
+      { MESITA_CLOUD: cloud },
+      { cwd: f.tmp },
+    );
+  const asked = "PATO_ASKED=MESITA-1 ";
+  for (
+    const command of [
+      "eas build -p ios --profile preview --auto-submit",
+      `${asked}pnpm dlx eas-cli@27.11.0 build --platform ios --json`,
+      `cd apps/mobile/consumer && ${asked}npx eas-cli build`,
+      `${asked}eas build --local -p ios && ${asked}eas build -p android`,
+      `${asked}./node_modules/.bin/eas workflow:run .eas/workflows/x.yml`,
+      "eas build --local -p ios",
+      "eas submit -p ios --latest",
+      "pnpm dlx eas-cli@27.11.0 update --channel preview; echo done",
+      "eas update:republish --group x",
+      "bash -c 'eas update --channel preview'",
+      "eas \\\n  update --channel preview",
+    ]
+  ) {
+    const ran = await run(command);
+    assertEquals(ran.code, 2, command);
+    assertStringIncludes(ran.stderr, "EXPO", command);
+  }
+  for (
+    const command of [
+      `${asked}eas build --local -p ios --profile preview`,
+      `${asked}pnpm dlx eas-cli@27.11.0 submit -p ios --path app.ipa`,
+      `cd apps && ${asked}eas update --channel preview`,
+      "pnpm dlx eas-cli@27.11.0 build:list --limit 1 --json",
+      "eas update:list --branch preview",
+      "grep -rn 'eas build' docs",
+      "gh pr view 1 --json body # eas build",
+      "ls apps/mobile/consumer/.eas build",
+    ]
+  ) {
+    const ran = await run(command);
+    assertEquals(ran.code, 0, `${command}: ${ran.stderr}`);
+  }
+  // A cloud clone is not his Mac, asked or not.
+  assertEquals((await run(`${asked}eas build --local -p ios`, "1")).code, 2);
+  // The connector, whatever id it is mounted under: the configured matcher reaches it and the gate refuses it.
+  const settings = JSON.parse(
+    await Deno.readTextFile(
+      join(PREFLIGHT_SH, "..", "..", ".claude/settings.json"),
+    ),
+  );
+  const matcher = new RegExp(`^(?:${settings.hooks.PreToolUse[0].matcher})$`);
+  for (const verb of ["build_run", "build_submit", "workflow_run"]) {
+    const tool_name = `mcp__f3daaa34-1__${verb}`;
+    assert(matcher.test(tool_name), tool_name);
+    const ran = await claudeHook({ cwd: f.tmp, tool_name, tool_input: {} });
+    assertEquals(ran.code, 2, tool_name);
+  }
+  assert(!matcher.test("mcp__f3daaa34-1__build_list"));
+});
+
 Deno.test("the hook commands the configs spell find the gate from the checkout when the project dir is unset, stale or another repository, and refuse the call when there is no gate to run", async () => {
   const f = await makeFixture();
   // The commands run a checkout's own copy of the gate, so the fixture tracks one, like every real branch.

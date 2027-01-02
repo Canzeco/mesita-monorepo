@@ -2,8 +2,8 @@ name: mobile
 
 # The three phone apps (apps/mobile: Mesita in consumer/, Mesita Wallet in wallet/, Mesita Business in
 # business/, both built on shared/). One required check: everything that can be
-# proven without a device, for every app. Builds and device flows are Expo
-# Workflows (apps/mobile/consumer/.eas/workflows).
+# proven without a device, for every app. It never builds or publishes on Expo:
+# builds are local and only when Pato asks (Rules §0).
 on:
   push:
     branches: [main]

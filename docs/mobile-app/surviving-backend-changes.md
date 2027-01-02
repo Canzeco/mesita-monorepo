@@ -41,6 +41,5 @@ Before store release 1 there is no rule: only testers hold the app, and the back
 
 - Without `MOBILE_STORE_RELEASE=1` it **holds**: it logs `Store release 1 has not shipped. MOBILE_MIN_CONTRACT stays unset.`, publishes nothing and exits 0.
 - With it, it **refuses** unless it has a published update id and a readable install count above the 90 percent share. Nothing reads Expo's install count yet, so today it always refuses after store release 1 and the slow order applies.
-- It shares a queue (`mobile-publish`) with `deliver`, so two publishes never race.
 
 Publishing the update and raising the secret are not automated yet; until they are, whoever runs a fast order does those steps by hand in the order above, then runs both probes. Rolling back is [Environments, builds, release](environments-builds-release.md).

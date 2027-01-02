@@ -5,6 +5,7 @@
 #   bash scripts/preflight.sh claude            Claude Code PreToolUse (stdin JSON); exit 2 refuses the write.
 #                                               File tools, and a shell command that writes. A command
 #                                               that does not write is allowed, including in the lobby.
+#                                               Also refuses an Expo build, update or submit (judge_expo).
 #   bash scripts/preflight.sh pre-commit        git pre-commit hook (also pre-merge-commit and pre-rebase), installed by `deno task boot` / `worktree add` (or `install-hook`); exit 1 refuses the commit
 #   bash scripts/preflight.sh session-start     Claude Code SessionStart: installs the git hook (and deno in a cloud clone), prints the verdict as context
 #   bash scripts/preflight.sh install-hook [p]  write the pre-commit wrapper into the fleet's common hooks dir
@@ -501,6 +502,35 @@ judge_shell() {
   judge_targets "$targets" "$at"
 }
 
+# ── Expo ─────────────────────────────────────────────────────────────────────
+# Rules §0 (Pato, 2027-01-01, MESITA-8221): a build, an update or a submit happens only when Pato asks
+# for that one, and a build runs on his Mac, never on Expo's machines. Sets V_MSG and returns 1 when
+# the command breaks it. Reading (build:list, update:list) is never refused.
+EXPO_LAW="Rules §0: nothing goes to Expo unless Pato asks for that one, and builds run on his Mac; if it is off, wait (docs/mobile-app/environments-builds-release.md)"
+judge_expo() {
+  local text seg sub
+  case "$1" in *eas*) ;; *) return 0 ;; esac
+  text=$(shell_text "$1")
+  while IFS= read -r seg; do
+    [ -n "$seg" ] || continue
+    sub=$(printf '%s' "$seg" | sed -E 's/^.?eas(-cli(@[^[:space:]]+)?)?[[:space:]]+//; s/[[:space:]].*$//')
+    case "$sub" in
+      build)
+        if ! printf '%s' "$seg" | grep -qE '[[:space:]]--local([[:space:]]|$)'; then
+          say "EXPO CLOUD BUILD: eas build without --local — $EXPO_LAW"; return 1
+        fi
+        if in_cloud; then say "EXPO BUILD OFF THE MAC: this is a cloud clone — $EXPO_LAW"; return 1; fi
+        ;;
+      build:dev | build:resign | workflow:run) say "EXPO CLOUD BUILD: eas $sub runs on Expo's machines — $EXPO_LAW"; return 1 ;;
+    esac
+    if ! printf '%s' "$text" | grep -qE '(^|[[:space:]])PATO_ASKED=MESITA-[0-9]+[[:space:]]'; then
+      say "EXPO DEPLOY: eas $sub — $EXPO_LAW — when he did ask, put PATO_ASKED=MESITA-<id> before the command, the issue that quotes him"
+      return 1
+    fi
+  done < <(printf '%s\n' "$text" | grep -oE '(^|[[:space:];&|(`/])eas(-cli(@[^[:space:]]+)?)?[[:space:]]+(build|build:dev|build:resign|workflow:run|submit|deploy|update|update:(republish|rollback|roll-back-to-embedded|edit|revert-update-rollout))([[:space:]][^;&|]*)?$|(^|[[:space:];&|(`/])eas(-cli(@[^[:space:]]+)?)?[[:space:]]+(build|build:dev|build:resign|workflow:run|submit|deploy|update|update:(republish|rollback|roll-back-to-embedded|edit|revert-update-rollout))([[:space:]][^;&|]*)?[;&|]' || true)
+  return 0
+}
+
 # ── the verdict ──────────────────────────────────────────────────────────────
 
 # verdict <path>: 0 = this checkout may receive writes, 1 = it may not. V_MSG explains either way.
@@ -641,7 +671,12 @@ mode_claude() {
   cmd=$(jget "$input" tool_input.command)
   [ -n "$cmd" ] || cmd=$(jget "$input" command)
   case "$tool" in
+    # Expo's connector, whatever name it is mounted under: its builds and workflows run on Expo.
+    mcp__*__build_run | mcp__*__workflow_run | mcp__*__build_submit)
+      claude_refuse "$tool" "EXPO DEPLOY: the Expo connector — $EXPO_LAW"
+      ;;
     Bash | PowerShell | Shell)
+      judge_expo "$cmd" || claude_refuse "$tool → $cwd" "$V_MSG"
       # The way home is never refused (MESITA-6813): a plain `git switch|checkout <branch>` onto the
       # branch carrying the checkout's own claimed id. A workspace that slipped onto another branch
       # used to refuse every write, this switch included, and needed a human to unlock it.

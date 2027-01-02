@@ -10,8 +10,7 @@
   "scripts": {
     "start": "node ../scripts/with-env.mjs development expo start --dev-client",
     "export": "node ../scripts/with-env.mjs production expo export --platform ios --platform android --output-dir dist",
-    "install-check": "expo install --check",
-    "screens": "pnpm dlx eas-cli@27.11.0 workflow:run .eas/workflows/screens.yml --wait --non-interactive"
+    "install-check": "expo install --check"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
