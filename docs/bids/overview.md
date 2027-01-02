@@ -2,7 +2,7 @@
 
 > **Not in the MVP** (MESITA-8235): bids are [switched off](launching-bids.md). This is how they work when on.
 
-A bid is a guest's offer of cash for a place's credit, sent to the places the guest picks, at a bonus fixed by its size. This page covers the offer, the fixed bonus, which places can receive a bid, a place's bids left, the guest taking it back, the expiry cron, the doors and the tables. What happens when a place presses Accept is [Accepting a bid and the charge](accepting.md); the whole lifecycle on one page is [The bid lifecycle](lifecycle.md).
+A bid is a guest's offer of cash for a place's credit, sent to the places the guest picks, at a bonus fixed by its size. What happens when a place presses Accept is [Accepting a bid and the charge](accepting.md); the whole lifecycle on one page is [The bid lifecycle](lifecycle.md).
 
 ## Why it exists
 
