@@ -15,20 +15,20 @@ const link = (query: string) => appReturnLink(new URLSearchParams(query));
 describe("the app return address", () => {
   it("sends an app path on, with the flow's parameters after its own", () => {
     expect(link("to=%2Fplace%2Fabc%2Fupgrade&refill=cs_test_1")).toBe("mesita://place/abc/upgrade?refill=cs_test_1");
-    expect(link("to=%2Freserve%2Fabc%3Fpro%3D1&plan=cs_test_2")).toBe("mesita://reserve/abc?pro=1&plan=cs_test_2");
+    expect(link("to=%2Freserve%2Fabc%3Fparty%3D4&refill=cs_test_2")).toBe("mesita://reserve/abc?party=4&refill=cs_test_2");
     expect(link("to=%2Fplace%2Fadd-done&place_create=row-1&cancel=1")).toBe("mesita://place/add-done?place_create=row-1&cancel=1");
-    expect(link("to=%2Fme%2Fplan")).toBe("mesita://me/plan");
+    expect(link("to=%2Fplace%2Fabc%2Fupgrade")).toBe("mesita://place/abc/upgrade");
   });
 
   it("sends another build to its own scheme, and only for a known app=", () => {
-    expect(link("to=%2Fme%2Fplan&app=dev&plan=cs_1")).toBe("mesita-dev://me/plan?plan=cs_1");
+    expect(link("to=%2Fplace%2Fabc%2Fupgrade&app=dev&refill=cs_1")).toBe("mesita-dev://place/abc/upgrade?refill=cs_1");
     expect(link("to=%2Fbusiness%2Fadd&app=business&place_create=1")).toBe("mesita-business://business/add?place_create=1");
     expect(link("to=%2Fbusiness%2Fadd&app=business-dev")).toBe("mesita-business-dev://business/add");
     expect(link("to=%2Fwallet&app=wallet&refill=cs_1")).toBe("mesita-wallet://wallet?refill=cs_1");
     expect(link("to=%2Fwallet&app=wallet-dev")).toBe("mesita-wallet-dev://wallet");
     // An app this page does not know is not sent into Mesita (MESITA-8062).
-    expect(link("to=%2Fme%2Fplan&app=https%3A%2F%2Fevil.example")).toBeNull();
-    expect(link("to=%2Fme%2Fplan&app=constructor")).toBeNull();
+    expect(link("to=%2Fplace%2Fabc%2Fupgrade&app=https%3A%2F%2Fevil.example")).toBeNull();
+    expect(link("to=%2Fplace%2Fabc%2Fupgrade&app=constructor")).toBeNull();
   });
 
   it("refuses anything that is not a path of the app", () => {
@@ -56,8 +56,8 @@ describe("the app return address", () => {
   });
 
   it("encodes what the flow appended, so it cannot change the address", () => {
-    const out = link(`to=%2Fme%2Fplan&plan=${encodeURIComponent('"><script>x</script>')}`);
-    expect(out).toBe("mesita://me/plan?plan=%22%3E%3Cscript%3Ex%3C%2Fscript%3E");
+    const out = link(`to=%2Fplace%2Fabc%2Fupgrade&refill=${encodeURIComponent('"><script>x</script>')}`);
+    expect(out).toBe("mesita://place/abc/upgrade?refill=%22%3E%3Cscript%3Ex%3C%2Fscript%3E");
     expect(appReturnPage(out ?? "")).not.toContain("<script>x");
   });
 
@@ -68,12 +68,12 @@ describe("the app return address", () => {
   });
 
   it("answers a page that leaves for the app and keeps the button", async () => {
-    const res = GET(new Request("https://landing.mesita.ai/app/return?to=%2Fme%2Fplan&plan=cs_test_3"));
+    const res = GET(new Request("https://landing.mesita.ai/app/return?to=%2Fplace%2Fabc%2Fupgrade&refill=cs_test_3"));
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('href="mesita://me/plan?plan=cs_test_3"');
+    expect(html).toContain('href="mesita://place/abc/upgrade?refill=cs_test_3"');
     expect(html).toContain("Open Mesita");
-    expect(html).toContain('window.location.replace("mesita://me/plan?plan=cs_test_3")');
+    expect(html).toContain('window.location.replace("mesita://place/abc/upgrade?refill=cs_test_3")');
   });
 });
 

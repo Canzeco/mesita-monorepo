@@ -29,7 +29,7 @@ Testers use their own phones, so their numbers never sit in the console. **Who M
 
 In both test modes the Reserve page adds its yellow Test step and Sent says Mesita calls a test phone, not the place ([The Reserve page](reserve-page.md)). An absent `target` reads as the test number. A ticket keeps the number its first call dialled (`place_phone`), so changing the mode never moves a ticket already in progress. Guest phones are stored as bare digits and the dialler adds the "+" (`dialable`).
 
-Every booking made while test mode is on is stored `is_test = true`: it stays out of the guest's monthly cap, the calendar feed and the plan's counts, and wears the Test chip here ([The monthly cap and cancels](reservation-cap.md)). Only the limit's own switch on Admin › Settings › Reservations lifts the cap; a posted `unlimitedReservations` value is accepted on save and dropped. Mesita's own test guest account (used by store reviewers and end-to-end runs) can book only at places marked as test places.
+Every booking made while test mode is on is stored `is_test = true`: it stays out of the guest's monthly cap, the calendar feed and the month's count, and wears the Test chip here ([The monthly cap and cancels](reservation-cap.md)). Only the limit's own switch on Admin › Settings › Reservations lifts the cap; a posted `unlimitedReservations` value is accepted on save and dropped. Mesita's own test guest account (used by store reviewers and end-to-end runs) can book only at places marked as test places.
 
 ## Where the work runs
 

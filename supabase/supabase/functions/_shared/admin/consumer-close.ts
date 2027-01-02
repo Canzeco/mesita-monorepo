@@ -1,9 +1,8 @@
 // MESITA-7377: an operator closes one guest's account from Admin › Objects ›
 // Consumers. It is exactly the guest's own close (consumer-account-delete),
 // run for them: the same guard (is_admin, runs_a_place), the same unpaid
-// refund warning, the same blessed door (deleteConsumerAccount: Mesita One
-// ends at Stripe first, then history → soft close, history-free → hard
-// delete). Money and reservation history stay; nothing is refunded. Two more
+// refund warning, the same blessed door (deleteConsumerAccount:
+// history → soft close, history-free → hard delete). Money and reservation history stay; nothing is refunded. Two more
 // refusals than the guest's own close: the test guest (smoke tests keep their
 // account) and an account that is already closed (410). One admin operator
 // event names the admin, the guest and the result.
@@ -13,7 +12,6 @@ import type { AuthedUser } from "../core/auth.ts";
 import { failWithRequestId, json } from "../core/http.ts";
 import { closeGuard, isSuperAdmin, managesPlace, unpaidRefundWarning } from "../consumers/close-guard.ts";
 import { deleteConsumerAccount } from "../consumers/delete-history-free.ts";
-import { endGuestPlan } from "../consumers/guest-plan.ts";
 import { readLockedCredit } from "../wallet/locked-credit.ts";
 import { paymentsLivemode, secretKeyFor, stripeClient } from "../integrations/stripe/stripe.ts";
 import { recordAdminOperatorEvent } from "../places/admin-operator-events.ts";
@@ -77,9 +75,8 @@ export async function adminCloseConsumer(input: AdminConsumerCloseInput, deps: A
 
   const closed = await deps.close();
   if (!closed.ok) {
-    await deps.record("failed", { action: "consumer_close", consumer_id: consumerId, code: closed.code ?? null, error: closed.error });
-    if ((closed.status ?? 500) === 500) return failWithRequestId(FN, FAIL, closed.error, closed.code ? { code: closed.code } : {});
-    return json({ ok: false, error: closed.error, ...(closed.code ? { code: closed.code } : {}) }, closed.status);
+    await deps.record("failed", { action: "consumer_close", consumer_id: consumerId, error: closed.error });
+    return failWithRequestId(FN, FAIL, closed.error);
   }
   await deps.record("succeeded", {
     action: "consumer_close",
@@ -116,7 +113,7 @@ export function liveAdminConsumerCloseDeps(admin: SupabaseClient, actor: AuthedU
         isSuperAdmin: () => isSuperAdmin(admin, consumerId, emailLower),
       }),
     lockedCredit: () => readLockedCredit(admin, consumerId, paymentsLivemode()),
-    close: () => deleteConsumerAccount(admin, consumerId, { endPlan: () => endGuestPlan(admin, consumerId, stripeFor), stripeFor }),
+    close: () => deleteConsumerAccount(admin, consumerId, { stripeFor }),
     record: (outcome, detail) =>
       recordAdminOperatorEvent(admin, { verb: "edit", outcome, actorUserId: actor.id, source: FN, detail }),
   };
