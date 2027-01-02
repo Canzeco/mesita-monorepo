@@ -366,7 +366,9 @@ async function readPlaceBidStatRows(admin: SupabaseClient, placeId: string, live
 /** business-bid-list's body. `live`: the bids this place can accept now
  *  (status Live as it reads them), oldest first. `scope: "full"` adds `history` (every
  *  ended bid, newest first, BID_HISTORY_PAGE at a time, `next` the cursor
- *  for the page after) and `stats` (the four numbers). */
+ *  for the page after) and `stats` (the four numbers). With the `bids` flag
+ *  off (MESITA-8235) `live` answers 404, and `full` keeps the past bids of a
+ *  place that was sent one, with nothing live; 404 where none ever was. */
 export async function listPlaceBids(
   admin: SupabaseClient,
   placeId: string,
@@ -376,14 +378,15 @@ export async function listPlaceBids(
   // MESITA-6771: whether this caller may press Accept (canEdit since
   // MESITA-6944, decided by the door). False, the apps grey Accept with VIEWER_REFUSED_LINE.
   const canAccept = opts.canAccept === true;
-  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const full = opts.scope === "full";
+  const on = await flagOn(admin, "bids");
+  if (!on && !full) return json(NOT_AVAILABLE, 404);
   const livemode = paymentsLivemode();
   const sentHere = () =>
     admin.from("wallet_bids").select(`${BID_COLUMNS}, wallet_bid_places!inner(place_id, answer)`)
       .eq("wallet_bid_places.place_id", placeId).eq("livemode", livemode);
 
   const liveQ = sentHere().in("status", ["live", "accepting"]).order("created_at", { ascending: false }).limit(100);
-  const full = opts.scope === "full";
   let historyQ = full ? sentHere().not("status", "in", "(live,accepting)") : null;
   // MESITA-6754: the page's period cuts History and the four numbers.
   const since = opts.since ?? null;
@@ -406,8 +409,9 @@ export async function listPlaceBids(
   ]);
   if (liveRes.error) throw new Error(`wallet_bids: ${liveRes.error.message}`);
   if (histRes?.error) throw new Error(`wallet_bids: ${histRes.error.message}`);
+  if (!on && (statRows ?? []).length === 0) return json(NOT_AVAILABLE, 404);
   type SentRow = BidRow & { wallet_bid_places?: Array<{ place_id: string; answer: BidAnswer | null }> | null };
-  const liveRows = (liveRes.data ?? []) as unknown as SentRow[];
+  const liveRows = (on ? liveRes.data ?? [] : []) as unknown as SentRow[];
   const histRows = (histRes?.data ?? []) as unknown as SentRow[];
   const all = [...liveRows, ...histRows];
   const ids = all.map((b) => b.id);

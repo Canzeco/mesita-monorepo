@@ -2,7 +2,8 @@
 //
 // MESITA-6542 (Bids 1), MESITA-6544 (Monitor › Bids): the bids guests sent to
 // one place. Any member of the place reads it. Behind the `bids` flag: off,
-// 404 not_available. Each bid carries its status as this place reads it
+// `full` answers the past bids of a place that was sent one, nothing live, and
+// anything else 404 not_available (MESITA-8235). Each bid carries its status as this place reads it
 // (Live · Paid, bonus pending · Completed · Expired · Cancelled · Failed ·
 // Taken by another place), the falling bonus now, what the place nets and
 // Mesita's fee as they are charged (MESITA-7595: money_config.collect_fee off,
