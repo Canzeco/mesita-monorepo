@@ -10,7 +10,7 @@
 //               bonus_bps: { voucher_200, voucher_1000, voucher_5000 } },
 //   voucher_stamp, voucher_updated_at,
 //   fee_bps: 500 (locked), bonus_wait_sec: 10800 (code),
-//   platform: { place_create_cents, premier_pro_cents, premier_max_cents }
+//   platform: { place_create_cents, premier_pro_cents }
 //     (each { default, [COUNTRY]: cents }, US$), platform_currency: "usd",
 //   platform_stamp, platform_updated_at, platform_updated_by,
 //   credit_line_sizes_usd_cents: [100000, 1000000],

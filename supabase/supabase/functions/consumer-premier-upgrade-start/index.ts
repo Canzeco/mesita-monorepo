@@ -33,7 +33,7 @@ serveJson("consumer-premier-upgrade-start", async (req) => {
   if (!isUuid(placeId)) return json({ ok: false, code: "place_invalid", error: "place_id must be a Mesita place id" }, 400);
 
   return await startUpgrade({
-    place: (id) => checkRefill(admin, id, 1, { upgradeOk: true }),
+    place: (id) => checkRefill(admin, id),
     funnel: upgradeFunnel(admin),
   }, user.id, placeId);
 });

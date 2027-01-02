@@ -26,7 +26,7 @@
 //                              row expire (or the row moves to paid if
 //                              Stripe completed it, F12)
 // Row answer: { ok, status, amount_cents, currency: "usd", name, place: { id, slug } | null,
-//   plan?: { tier: 1 | 2, status, place_cents, plan_cents, renews? } } (plan only on a
+//   plan?: { tier: 1, status, place_cents, plan_cents, renews? } } (plan only on a
 //   row that bought one; its status: pending → granted, or refunded when the
 //   plan could not start). A created row's owed plan is started past the answer.
 // Another guest's row, or none, is 404 `not_found`. Rows of the other Stripe

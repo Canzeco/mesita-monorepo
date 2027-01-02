@@ -188,9 +188,9 @@ function mapDots(
   return dots;
 }
 
-/** A Premier place (tier 1, or 2 for old Max days): the only kind that wears
+/** A Premier place (tier 1): the only kind that wears
  *  the blue seal in an ad slot (MESITA-5150). */
-const isPaid = (c: AreaCandidate) => c.premierTier === 1 || c.premierTier === 2;
+const isPaid = (c: AreaCandidate) => c.premierTier === 1;
 
 type Lane<T> = {
   item: { candidate: AreaCandidate; place: T & { distance_km: number | null } };

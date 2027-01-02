@@ -71,7 +71,7 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
         // MESITA-6375: the purchase gate needs the Admin › Pricing row.
         if (table === "platform_prices") {
           return {
-            data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "t", updated_by: "migration" },
+            data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, updated_at: "t", updated_by: "migration" },
             error: null,
           };
         }
@@ -132,7 +132,7 @@ async function gateOpens(seats: Seat[], who: string): Promise<boolean> {
   const w = world(seats);
   const res = await startRefill(
     { admin: w.admin, user: user(who) },
-    { placeId: PLACE, tier: 1, returnUrl: "https://mesita.ai/place/x" },
+    { placeId: PLACE, returnUrl: "https://mesita.ai/place/x" },
     { stripe: w.stripe, livemode: false },
   );
   const body = await res.json() as Record<string, unknown>;

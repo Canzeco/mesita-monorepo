@@ -12,7 +12,7 @@ import {
   PRICE_KEY_NOT_DEFAULT,
   PLATFORM_PRICE_SEED,
   platformPricesFrom,
-  premierPackCentsFor,
+  premierYearCentsFor,
   readPlatformPrices,
   readPlatformPricesForCharge,
 } from "./platform-prices.ts";
@@ -74,13 +74,13 @@ Deno.test("voucher save (money, MESITA-8092): Medium sells, so a save never move
 });
 
 Deno.test("one price (money, MESITA-6405): Premier is priced from default alone; a country entry left in an older row is never charged", () => {
-  const prices = platformPricesFrom({ premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000, MX: 49900 } });
-  assertEquals(premierPackCentsFor(prices), { 1: 10000, 2: 100000 });
+  const prices = platformPricesFrom({ premier_pro_cents: { default: 10000, MX: 4900 } });
+  assertEquals(premierYearCentsFor(prices), 10000);
   assertEquals(platformPricesFrom(null), PLATFORM_PRICE_SEED, "no row reads the seed");
 });
 
 Deno.test("one price (money, MESITA-6388): a save is one price per product; a country of its own is refused", () => {
-  assertEquals(PLATFORM_PRICE_SEED, { place_create_cents: { default: 2000 }, premier_pro_cents: { default: 20000 }, premier_max_cents: { default: 100000 } });
+  assertEquals(PLATFORM_PRICE_SEED, { place_create_cents: { default: 2000 }, premier_pro_cents: { default: 20000 } });
   assertEquals(countryPricesRuleBroken("Premier Pro", { default: 10000 }), null);
   assertEquals(countryPricesRuleBroken("Premier Pro", { default: 10000, MX: 4900 })?.code, PRICE_KEY_NOT_DEFAULT);
   assertEquals(countryPricesRuleBroken("Premier Pro", { MX: 4900 })?.error, "Premier Pro needs a price.");
@@ -111,18 +111,6 @@ Deno.test("save: the fee is locked, an empty save and a save with no stamp are r
   assertEquals(touched, 0);
 });
 
-Deno.test("Max is retired (money, MESITA-6818): a save naming premier_max_cents is refused before anything is read; Premier saves alone", async () => {
-  const saved = platformPricesFrom(null);
-  const r = mergePlatformInput({ premier_max_cents: { default: 200000 } }, saved);
-  assertEquals(r.ok ? null : [r.field, r.code], ["premier_max_cents", "plan_retired"]);
-  // Premier may now cost more than the stored Max: no Pro-under-Max order is left.
-  const up = mergePlatformInput({ premier_pro_cents: { default: 150000 } }, saved);
-  assertEquals(up.ok && [up.changed, up.prices.premier_max_cents], [["premier_pro_cents"], saved.premier_max_cents]);
-  const admin = new Proxy({}, { get: () => () => { throw new Error("no database call expected"); } }) as unknown as SupabaseClient;
-  const res = await adminPricingSave({ admin, user: { id: "u1" } }, { premier_max_cents: { default: 200000 }, expected_platform_stamp: "p:x" });
-  assertEquals([res.status, (await res.json()).code], [400, "plan_retired"]);
-});
-
 function pricesAdmin(answer: { data: unknown; error: { message: string } | null }) {
   const c: Record<string, unknown> = {};
   c.select = () => c;
@@ -132,7 +120,7 @@ function pricesAdmin(answer: { data: unknown; error: { message: string } | null 
 }
 
 Deno.test("reads (money, MESITA-6375): a charge door never prices from the seed; a door that shows prices does", async () => {
-  const row = { place_create_cents: { default: 2000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "t", updated_by: "x" };
+  const row = { place_create_cents: { default: 2000 }, premier_pro_cents: { default: 9900 }, updated_at: "t", updated_by: "x" };
   assertEquals((await readPlatformPricesForCharge(pricesAdmin({ data: row, error: null }))).prices.place_create_cents, { default: 2000 });
   for (const answer of [{ data: null, error: null }, { data: null, error: { message: "boom" } }]) {
     let threw = false;
