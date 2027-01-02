@@ -130,15 +130,6 @@ export const FLAGS = {
     reader:
       "business-credit-line-request (_shared/business/credit-line-send.ts specialRequestOff): off, a request with kind special answers 404 not_available after the body parses and before any read or write of lines; a standard request never reads the flag. The credit-line admin doors (admin-credit-line-decide, admin-credit-line-grant, admin-credit-lines-list) do not read it: a staff grant is how a pilot starts (MESITA-7712). specialGate (_shared/wallet/special.ts), with money_config.collect_special_share: consumer-voucher-buy and consumer-express-pay-setup refuse a Special voucher with special_off unless both are on; consumer-vouchers-list, consumer-voucher-purchase-get, consumer-wallet-get and business-payments-get answer Special rows only to a client that sends special: true while both are on. Alone: admin-special-advances-list, admin-special-advance-record, admin-special-advance-status and admin-special-share-settle (_shared/admin/special-advances.ts) answer 409 special_off while the flag is off (MESITA-7718), and business-place-advances-list answers 404 not_available (MESITA-7762)",
   },
-  // MESITA-8078: the one-place web app sells credits (Small, a typed card).
-  // It has no page: that app is gone (MESITA-8195).
-  // Turning it on is Pato's, after a pilot place is signed (MESITA-8076).
-  // docs/vouchers/buy-on-the-web.md.
-  place_web_buy: {
-    about: "One-place web app: a guest buys a Small voucher in the browser with a card, at the places Mesita has switched on. Off, nothing is sold on the web.",
-    reader:
-      "consumer-voucher-buy (_shared/core/web-places.ts webBuyOn, _shared/wallet/voucher-buy.ts): a buy with channel web opens only with the flag on and the place listed in app_config.web_places, else 404 not_available before any row, limit slot or Stripe call; a purchase already open is answered to its end. A buy with no channel never reads it (MESITA-8078)",
-  },
   // MESITA-8121, TEMPORARY: add a place on mesita.ai with no payment, to test.
   // docs/creation/paid-add.md. A later issue deletes it.
   free_test_add: {

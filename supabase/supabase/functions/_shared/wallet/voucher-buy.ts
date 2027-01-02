@@ -21,8 +21,6 @@ import { specialGate } from "./special.ts";
 import { offerLines } from "./vouchers.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
-import { webBuyOn } from "../core/web-places.ts";
-import type { PurchaseChannel } from "./voucher-card-gates.ts";
 
 /** MESITA-5760: what the guest reads when the purchases of the window are
  *  used up. No number: the limit is Pato's to change (app_limits). The
@@ -82,15 +80,11 @@ export async function buyVoucher(
     origin: PurchaseOrigin | null;
     express: boolean;
     cardPmId: string;
-    /** MESITA-8078: "web" for the one-place web app; absent, the phone. */
-    channel?: PurchaseChannel | null;
     /** MESITA-8140: from app.mesita.ai, the app in a browser. */
     browser?: boolean;
   },
 ): Promise<Response> {
   const { placeId, requestId, express, cardPmId } = input;
-  const channel = input.channel ?? null;
-  const web = channel === "web";
   // One row per unit, the lead first (the smallest kind).
   const units = basketUnits(input.items);
   const voucher = units[0];
@@ -120,9 +114,7 @@ export async function buyVoucher(
       const stripe = stripeClient(key);
       // MESITA-4384: the row's pay_source decides; an express replay needs no card.
       const replayExpress = replay.pay_source === "express";
-      // MESITA-8078: a web purchase is finished from the web, a phone one
-      // from the phone; the other one's tap waits for it.
-      if (replayExpress !== express || (replay.channel ?? null) !== channel) {
+      if (replayExpress !== express) {
         return json({ ok: false, code: "in_progress", error: "Your purchase is already on its way." }, 409);
       }
       let customer: string | null = null;
@@ -158,22 +150,14 @@ export async function buyVoucher(
       if (!res.ok) return json({ ok: false, code: res.code, error: res.error, ...(res.detail ?? {}) }, res.status);
       if ("express" in res) {
         console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: res.express.status, place_id: placeId, voucher, purchase_id: res.purchase_id, express: true, replay: true }));
-        return json({ ok: true, purchase_id: res.purchase_id, express: res.express, ...(web ? { channel } : {}) });
+        return json({ ok: true, purchase_id: res.purchase_id, express: res.express });
       }
       return json({ ok: true, purchase_id: res.purchase_id, card: res.card });
     }
   }
 
-  // MESITA-8078: the web sells only where it is switched on (the flag and the
-  // place's own entry). After the replay: a purchase already open goes on.
-  if (web && !(await webBuyOn(admin, placeId))) {
-    console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: "web_off", place_id: placeId }));
-    return json({ ok: false, code: "not_available", error: "Buying credits on the web is not open at this place." }, 404);
-  }
-
   // MESITA-4384: the kill switch stops a sheet that is already open too.
-  // The wallets' kill switch is not the web's: a web card is typed, never a wallet.
-  if (express && !web && money.express_wallets.length === 0) {
+  if (express && money.express_wallets.length === 0) {
     return json({ ok: false, code: "disabled", error: "Apple Pay and Google Pay are off right now. Pay with a card." }, 409);
   }
   // MESITA-7718: a Special voucher is sold only with the flag AND the share
@@ -237,7 +221,6 @@ export async function buyVoucher(
       publishableKey: paymentsPublishableKey(livemode),
       nowMs: Date.now(),
       origin: input.origin,
-      channel,
       // MESITA-7718: collect_special_share for a Special voucher, collect_fee
       // for every other one; never both (a Special voucher is bought alone).
       collectFee: collectSwitchFor(voucher, money),
@@ -261,7 +244,7 @@ export async function buyVoucher(
     const earlier = { ...(card.earlier ? { earlier: true } : {}), ...(card.resumed ? { resumed: true } : {}) };
     if ("express" in card) {
       console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.express.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, express: true, ...earlier }));
-      return json({ ok: true, purchase_id: card.purchase_id, express: card.express, ...(web ? { channel } : {}), ...earlier });
+      return json({ ok: true, purchase_id: card.purchase_id, express: card.express, ...earlier });
     }
     console.log("[consumer-voucher-buy]", JSON.stringify({ outcome: card.card.status, place_id: placeId, voucher, units: units.length, purchase_id: card.purchase_id, ...earlier }));
     return json({ ok: true, purchase_id: card.purchase_id, card: card.card, ...earlier });
